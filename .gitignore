@@ -1,0 +1,27 @@
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+local.properties
+*.iml
+.idea/
+# Android
+app/android/.gradle/
+*.keystore
+key.properties
+# iOS
+app/ios/Pods/
+app/ios/.symlinks/
+app/ios/Flutter/ephemeral/
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/flutter_export_environment.sh
+# Python
+__pycache__/
+*.pyc
+.venv/
+backend/.env
+# Data downloads (see data/README.md)
+data/raw/
+# OS
+.DS_Store
