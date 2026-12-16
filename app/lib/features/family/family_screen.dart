@@ -171,8 +171,8 @@ class FamilyScreen extends ConsumerWidget {
               margin: const EdgeInsets.symmetric(vertical: 6),
               child: ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: WireBrakeColors.teal,
-                  child: Icon(Icons.person, color: Colors.white),
+                  backgroundColor: WireBrakeColors.surfaceHigh,
+                  child: Icon(Icons.person, color: WireBrakeColors.steel),
                 ),
                 title: Text(contact.name),
                 subtitle: Text(

@@ -126,7 +126,8 @@ class _BrakeScreenState extends State<BrakeScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: WireBrakeColors.danger,
+              backgroundColor: WireBrakeColors.brakeDeep,
+              foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Yes, skip the wait'),

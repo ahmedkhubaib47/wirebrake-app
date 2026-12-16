@@ -273,13 +273,14 @@ class _HoldToRevealState extends State<_HoldToReveal> {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: WireBrakeColors.navy,
-            borderRadius: BorderRadius.circular(14),
+            color: WireBrakeColors.surfaceHigh,
+            borderRadius: BorderRadius.circular(WbRadius.md),
+            border: Border.all(color: WireBrakeColors.outline, width: 1.5),
           ),
           child: Text(
             _holding ? widget.phrase : 'Press and hold to see the word',
             textAlign: TextAlign.center,
-            style: textTheme.titleLarge?.copyWith(color: Colors.white),
+            style: textTheme.titleLarge,
           ),
         ),
       ),
@@ -348,10 +349,13 @@ class _CallbackLadder extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: WireBrakeColors.teal,
+                    backgroundColor: WireBrakeColors.surfaceHigh,
                     child: Text(
                       '${i + 1}',
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(
+                        color: WireBrakeColors.steel,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),

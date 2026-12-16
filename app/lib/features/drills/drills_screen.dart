@@ -314,6 +314,8 @@ class _DrillsScreenState extends State<DrillsScreen> {
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
+                  foregroundColor: WireBrakeColors.textPrimary,
+                  disabledForegroundColor: WireBrakeColors.textPrimary,
                   alignment: Alignment.centerLeft,
                   padding: const EdgeInsets.all(16),
                   backgroundColor: answered && i == drill.correctIndex

@@ -54,19 +54,23 @@ class VerdictView extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             color: riskBackground(result.level),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(WbRadius.lg),
             border: Border.all(color: riskColor(result.level), width: 2),
           ),
           child: Column(
             children: [
-              TrafficLight(level: result.level),
-              const SizedBox(height: 14),
+              Icon(
+                riskIcon(result.level),
+                color: riskColor(result.level),
+                size: 56,
+              ),
+              const SizedBox(height: 12),
               Text(
                 riskLabel(result.level),
-                style: textTheme.headlineMedium?.copyWith(
+                style: textTheme.displaySmall?.copyWith(
                   color: riskColor(result.level),
                 ),
                 textAlign: TextAlign.center,
@@ -77,10 +81,12 @@ class VerdictView extends ConsumerWidget {
                 style: textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 18),
+              RiskMeter(level: result.level),
+              const SizedBox(height: 14),
               Text(
                 'Risk score: ${(result.score * 100).round()} out of 100',
-                style: textTheme.bodyMedium,
+                style: textTheme.titleMedium,
               ),
             ],
           ),
@@ -187,18 +193,7 @@ class _EvidenceTile extends StatelessWidget {
         children: [
           Text(signalLabel(hit.type), style: textTheme.titleMedium),
           const SizedBox(height: 4),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: WireBrakeColors.amberLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '"${hit.evidence}"',
-              style: textTheme.bodyLarge?.copyWith(fontStyle: FontStyle.italic),
-            ),
-          ),
+          EvidenceQuote(text: hit.evidence),
           const SizedBox(height: 4),
           Text(hit.explanation, style: textTheme.bodyLarge),
         ],

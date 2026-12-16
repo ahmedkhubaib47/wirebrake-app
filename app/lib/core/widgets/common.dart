@@ -1,17 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
-/// Calm, trustworthy palette. Amber and red are reserved for risk.
+/// WireBrake design tokens.
+///
+/// Identity: a brake pedal at night. Deep ink-navy surfaces, one signal-red
+/// brand accent, amber reserved for caution. Risk colors are always paired
+/// with an icon and a text label, never color alone.
+///
+/// Every foreground/background pair here is chosen for WCAG AA contrast on
+/// the dark surfaces below. Text styles in theme.dart carry explicit colors
+/// for the same reason: nothing may inherit an assumed color.
 abstract final class WireBrakeColors {
-  static const navy = Color(0xFF0F2A43);
-  static const teal = Color(0xFF0E6B6B);
-  static const tealLight = Color(0xFFE3F0EF);
-  static const amber = Color(0xFFB7791F);
-  static const amberLight = Color(0xFFFBF0D9);
-  static const danger = Color(0xFFB3261E);
-  static const dangerLight = Color(0xFFF9E3E1);
-  static const safe = Color(0xFF1E7A34);
-  static const safeLight = Color(0xFFE2F2E5);
+  /// App background (deep ink navy).
+  static const ink = Color(0xFF0B1220);
+
+  /// Raised surface: cards, sheets, inputs.
+  static const surface = Color(0xFF131E33);
+
+  /// Higher surface: chips, icon containers, pressed states.
+  static const surfaceHigh = Color(0xFF1C2A47);
+
+  /// Hairline borders on dark surfaces.
+  static const outline = Color(0xFF2C3E63);
+
+  /// Primary text on ink/surface.
+  static const textPrimary = Color(0xFFF4F7FC);
+
+  /// Secondary text on ink/surface (still AA at body sizes).
+  static const textSecondary = Color(0xFFB7C3D9);
+
+  /// Brand signal red: primary actions, logo mark.
+  static const brake = Color(0xFFE5484D);
+
+  /// Darker red for filled surfaces carrying white text (AA).
+  static const brakeDeep = Color(0xFFC62F35);
+
+  /// Steel-blue accent for informational icons and links.
+  static const steel = Color(0xFF6CB2FF);
+
+  // Legacy names kept for call sites; values retuned for the dark system.
+  static const navy = ink;
+  static const teal = steel;
+  static const tealLight = Color(0xFF16283F);
+  static const amber = Color(0xFFFFB224);
+  static const amberLight = Color(0xFF3A2A10);
+  static const danger = Color(0xFFFF6B61);
+  static const dangerLight = Color(0xFF3D1719);
+  static const safe = Color(0xFF3ECF6E);
+  static const safeLight = Color(0xFF123524);
+}
+
+/// Spacing scale (4pt base).
+abstract final class WbSpace {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 16.0;
+  static const lg = 24.0;
+  static const xl = 32.0;
+}
+
+/// Corner radius scale.
+abstract final class WbRadius {
+  static const sm = 12.0;
+  static const md = 18.0;
+  static const lg = 24.0;
 }
 
 Color riskColor(RiskLevel level) => switch (level) {
@@ -24,6 +76,12 @@ Color riskBackground(RiskLevel level) => switch (level) {
   RiskLevel.low => WireBrakeColors.safeLight,
   RiskLevel.suspicious => WireBrakeColors.amberLight,
   RiskLevel.danger => WireBrakeColors.dangerLight,
+};
+
+IconData riskIcon(RiskLevel level) => switch (level) {
+  RiskLevel.low => Icons.check_circle,
+  RiskLevel.suspicious => Icons.warning_amber_rounded,
+  RiskLevel.danger => Icons.dangerous,
 };
 
 String riskLabel(RiskLevel level) => switch (level) {
@@ -47,8 +105,40 @@ String signalLabel(SignalType type) => switch (type) {
   SignalType.moneyRequest => 'Asking for money',
 };
 
-/// Big, easy-to-tap action button. Minimum height grows in elder mode
-/// through the theme.
+/// The WireBrake mark: a red brake octagon with a pause glyph.
+/// Drawn, not an asset, so it stays crisp at every size.
+class BrakeMark extends StatelessWidget {
+  const BrakeMark({super.key, this.size = 40});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'WireBrake',
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: WireBrakeColors.brakeDeep,
+          borderRadius: BorderRadius.circular(size * 0.30),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.85),
+            width: size * 0.045,
+          ),
+        ),
+        child: Icon(
+          Icons.pause_rounded,
+          color: Colors.white,
+          size: size * 0.62,
+        ),
+      ),
+    );
+  }
+}
+
+/// Big, easy-to-tap action button. Filled = signal red; outlined = quiet
+/// surface button. Minimum height grows in elder mode through the theme.
 class BigButton extends StatelessWidget {
   const BigButton({
     super.key,
@@ -65,12 +155,19 @@ class BigButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = filled ? Colors.white : WireBrakeColors.textPrimary;
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon),
+        Icon(icon, color: fg),
         const SizedBox(width: 12),
-        Flexible(child: Text(label, textAlign: TextAlign.center)),
+        Flexible(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: fg),
+          ),
+        ),
       ],
     );
     return Semantics(
@@ -86,49 +183,157 @@ class BigButton extends StatelessWidget {
   }
 }
 
-/// Traffic-light verdict indicator: green, amber, red.
-class TrafficLight extends StatelessWidget {
-  const TrafficLight({super.key, required this.level});
+/// Segmented risk meter: three labelled segments (Low / Suspicious /
+/// Danger) with the active segment filled and icon-marked. Replaces the
+/// old traffic-light lamps; [TrafficLight] remains as an alias.
+class RiskMeter extends StatelessWidget {
+  const RiskMeter({super.key, required this.level});
 
   final RiskLevel level;
 
   @override
   Widget build(BuildContext context) {
-    Widget lamp(RiskLevel lampLevel, Color color) {
-      final active = lampLevel == level;
-      return Container(
-        width: 44,
-        height: 44,
-        margin: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: active ? color : color.withValues(alpha: 0.18),
-          border: Border.all(
-            color: active ? color : color.withValues(alpha: 0.4),
-            width: active ? 3 : 1,
+    Widget segment(RiskLevel segLevel, String label) {
+      final active = segLevel == level;
+      final color = riskColor(segLevel);
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          decoration: BoxDecoration(
+            color: active ? riskBackground(segLevel) : Colors.transparent,
+            borderRadius: BorderRadius.circular(WbRadius.sm),
+            border: Border.all(
+              color: active ? color : WireBrakeColors.outline,
+              width: active ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                riskIcon(segLevel),
+                color: active ? color : WireBrakeColors.textSecondary,
+                size: 24,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: active
+                      ? WireBrakeColors.textPrimary
+                      : WireBrakeColors.textSecondary,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                  fontSize: 14,
+                ),
+              ),
+            ],
           ),
         ),
-        child: active
-            ? const Icon(Icons.check, color: Colors.white, size: 26)
-            : null,
       );
     }
 
     return Semantics(
       label: 'Risk level: ${riskLabel(level)}',
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          lamp(RiskLevel.low, WireBrakeColors.safe),
-          lamp(RiskLevel.suspicious, WireBrakeColors.amber),
-          lamp(RiskLevel.danger, WireBrakeColors.danger),
+          segment(RiskLevel.low, 'Low'),
+          const SizedBox(width: WbSpace.sm),
+          segment(RiskLevel.suspicious, 'Suspicious'),
+          const SizedBox(width: WbSpace.sm),
+          segment(RiskLevel.danger, 'Danger'),
         ],
       ),
     );
   }
 }
 
-/// A calm card with a heading, used across features.
+/// Backwards-compatible alias for the risk meter.
+class TrafficLight extends StatelessWidget {
+  const TrafficLight({super.key, required this.level});
+
+  final RiskLevel level;
+
+  @override
+  Widget build(BuildContext context) => RiskMeter(level: level);
+}
+
+/// Small status pill with icon + label (never color alone).
+class StatusPill extends StatelessWidget {
+  const StatusPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.background,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.65)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 17, color: color),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: WireBrakeColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Icon in a tinted rounded container, used for card headers and rows.
+class IconChip extends StatelessWidget {
+  const IconChip({
+    super.key,
+    required this.icon,
+    this.color = WireBrakeColors.steel,
+    this.background = WireBrakeColors.surfaceHigh,
+    this.size = 44,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(size * 0.32),
+        border: Border.all(color: WireBrakeColors.outline),
+      ),
+      child: Icon(icon, color: color, size: size * 0.55),
+    );
+  }
+}
+
+/// A designed section card: dark surface, hairline border, icon chip header.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -146,15 +351,15 @@ class SectionCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, color: WireBrakeColors.teal),
-                  const SizedBox(width: 10),
+                  IconChip(icon: icon!, size: 40),
+                  const SizedBox(width: 12),
                 ],
                 Expanded(
                   child: Text(
@@ -164,9 +369,54 @@ class SectionCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             child,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Highlighted excerpt of the scammer's own words, styled as evidence:
+/// amber tint, left rule, quote mark. Text is always primary-on-tint.
+class EvidenceQuote extends StatelessWidget {
+  const EvidenceQuote({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(WbRadius.sm),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: WireBrakeColors.amberLight,
+          border: Border.all(
+            color: WireBrakeColors.amber.withValues(alpha: 0.45),
+          ),
+          borderRadius: BorderRadius.circular(WbRadius.sm),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 5, color: WireBrakeColors.amber),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Text(
+                    '"$text"',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: WireBrakeColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

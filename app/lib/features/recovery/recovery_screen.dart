@@ -125,10 +125,13 @@ class RecoveryScreen extends StatelessWidget {
                         children: [
                           CircleAvatar(
                             radius: 15,
-                            backgroundColor: WireBrakeColors.teal,
+                            backgroundColor: WireBrakeColors.surfaceHigh,
                             child: Text(
                               '${i + 1}',
-                              style: const TextStyle(color: Colors.white),
+                              style: const TextStyle(
+                                color: WireBrakeColors.steel,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
