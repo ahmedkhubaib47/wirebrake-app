@@ -1,0 +1,4 @@
+# Raw downloaded corpora are never committed (see docs/data-cards.md).
+raw/
+*.zip
+SMSSpamCollection

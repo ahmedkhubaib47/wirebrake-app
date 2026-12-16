@@ -1,0 +1,131 @@
+{
+  "model_version": "1.0.0",
+  "trained_on": "2026-12-16: BankScamBench in_template (388), UCI SMS Spam train split (4459), WireBrake hard negatives train families (160)",
+  "uci_status": "cached",
+  "train_rows": 5007,
+  "vocab_size": 16339,
+  "parity_max_abs_diff": 4.440892098500626e-16,
+  "parity_n_texts": 924,
+  "metrics": {
+    "bankscambench_held_out_template": {
+      "n": 92,
+      "n_positive": 56,
+      "n_negative": 36,
+      "auc": 1.0,
+      "thr_0.35": {
+        "precision": 0.9491525423728814,
+        "recall": 1.0,
+        "f1": 0.9739130434782609,
+        "false_alarm_rate": 0.08333333333333333
+      },
+      "thr_0.5": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "bankscambench_in_template_TRAIN_CONTAMINATED": {
+      "n": 388,
+      "n_positive": 280,
+      "n_negative": 108,
+      "auc": 1.0,
+      "thr_0.35": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.5": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "uci_sms_spam_test": {
+      "n": 1115,
+      "n_positive": 149,
+      "n_negative": 966,
+      "auc": 0.9838815012436255,
+      "thr_0.35": {
+        "precision": 0.9032258064516129,
+        "recall": 0.9395973154362416,
+        "f1": 0.9210526315789473,
+        "false_alarm_rate": 0.015527950310559006
+      },
+      "thr_0.5": {
+        "precision": 0.9714285714285714,
+        "recall": 0.912751677852349,
+        "f1": 0.9411764705882353,
+        "false_alarm_rate": 0.004140786749482402
+      },
+      "thr_0.65": {
+        "precision": 1.0,
+        "recall": 0.8456375838926175,
+        "f1": 0.9163636363636364,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "hard_negatives_eval_families": {
+      "n": 80,
+      "n_positive": 0,
+      "n_negative": 80,
+      "auc": null,
+      "thr_0.35": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.5": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "hard_negatives_all": {
+      "n": 240,
+      "n_positive": 0,
+      "n_negative": 240,
+      "auc": null,
+      "thr_0.35": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.5": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_alarm_rate": 0.0
+      }
+    }
+  }
+}
