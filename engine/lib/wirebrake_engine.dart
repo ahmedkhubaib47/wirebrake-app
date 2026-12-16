@@ -1,0 +1,36 @@
+/// WireBrake detection engine: on-device scam detection for message and
+/// conversation text.
+///
+/// Put a brake on the scam before the money moves.
+///
+/// ```dart
+/// import 'package:wirebrake_engine/wirebrake_engine.dart';
+///
+/// final engine = ScamEngine();
+/// final result = engine.analyze(
+///   'Hi Grandma, it is me, I lost my phone. Please send \$2,000 by '
+///   'wire transfer for bail and do not tell Mom.',
+///   amountUsd: 2000,
+/// );
+/// print(result.level);    // RiskLevel.danger
+/// print(result.headline); // This looks like a scam
+/// for (final hit in result.hits) {
+///   print('${hit.type.name}: "${hit.evidence}"');
+/// }
+/// ```
+///
+/// Layers: fixed warning-sign rules with quoted evidence, scam typology
+/// matchers, and an optional TF-IDF + logistic regression [MlScorer].
+/// Pure Dart, no runtime dependencies, no network access.
+library;
+
+export 'src/engine.dart' show ScamEngine;
+export 'src/ml_scorer.dart' show MlScorer;
+export 'src/models.dart'
+    show
+        AnalysisResult,
+        RiskLevel,
+        SignalHit,
+        SignalType,
+        TypologyMatch,
+        isValidEvidence;

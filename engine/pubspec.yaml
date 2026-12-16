@@ -1,0 +1,13 @@
+name: wirebrake_engine
+description: >-
+  On-device scam detection engine for WireBrake. Fixed warning-sign rules,
+  scam typology matchers, and an optional TF-IDF + logistic regression scorer.
+  Pure Dart, no runtime dependencies, no network access.
+version: 0.1.0
+homepage: https://github.com/ahmedkhubaib47/wirebrake
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0

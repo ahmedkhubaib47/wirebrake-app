@@ -1,0 +1,163 @@
+/// Core value types for the WireBrake detection engine.
+///
+/// These types are the fixed contract between the engine and the app.
+/// The taxonomy (signal types, risk levels) is fixed in code: text being
+/// analyzed can never add, remove, or rename a category.
+library;
+
+/// Traffic-light risk level derived from [AnalysisResult.score].
+enum RiskLevel { low, suspicious, danger }
+
+/// The fixed set of warning signs the engine can report.
+///
+/// This taxonomy is deliberately closed. Untrusted message text cannot
+/// talk the engine into a different verdict: there is no instruction
+/// channel, only pattern matching over the text.
+enum SignalType {
+  /// Someone claiming to be a bank, agency, company, or family member.
+  impersonation,
+
+  /// A sudden crisis: hospital, arrest, accident, stranded relative.
+  emergency,
+
+  /// "Don't tell anyone", "keep this between us".
+  secrecy,
+
+  /// Time pressure: "act now", "within two hours", "expires today".
+  urgency,
+
+  /// Cutting the person off from help: "don't hang up", "don't call
+  /// your bank/family", "stay on the line".
+  isolation,
+
+  /// Threats from supposed authority: arrest, legal action, penalties.
+  authority,
+
+  /// Hard-to-reverse payment rails: gift cards, crypto, wire, cash
+  /// courier, check overpayment forwarding.
+  unusualPayment,
+
+  /// Requests to install or grant remote access to a device.
+  remoteAccess,
+
+  /// Requests for codes, passwords, PINs, or identity documents.
+  credentialRequest,
+
+  /// Risky links: shorteners, lookalike domains, IP URLs, punycode,
+  /// urgent "click to verify/pay" context, QR-to-pay.
+  linkRisk,
+
+  /// A request to send, pay, transfer, or withdraw money.
+  moneyRequest,
+}
+
+/// One warning sign found in the analyzed text.
+///
+/// Invariant: [evidence] is always the exact substring
+/// `text.substring(start, end)` of the analyzed text. The engine only
+/// constructs hits from match offsets, and [isValidEvidence] lets callers
+/// re-check the invariant before quoting evidence in the UI.
+class SignalHit {
+  const SignalHit({
+    required this.type,
+    required this.evidence,
+    required this.start,
+    required this.end,
+    required this.weight,
+    required this.explanation,
+  });
+
+  final SignalType type;
+
+  /// The exact words that triggered this hit, quoted from the input.
+  final String evidence;
+
+  /// Inclusive start offset of [evidence] in the original text.
+  final int start;
+
+  /// Exclusive end offset of [evidence] in the original text.
+  final int end;
+
+  /// Strength of this single cue, 0..1. This is the cue's contribution
+  /// weight before per-type capping and score combination; it is not a
+  /// probability on its own.
+  final double weight;
+
+  /// Plain-English explanation of why this cue is a warning sign.
+  final String explanation;
+
+  @override
+  String toString() =>
+      'SignalHit(${type.name}, "$evidence", $start..$end, w=$weight)';
+}
+
+/// A scam typology (pattern family) the text resembles.
+class TypologyMatch {
+  const TypologyMatch({
+    required this.id,
+    required this.name,
+    required this.confidence,
+  });
+
+  /// Stable machine-readable id, e.g. `bank_impersonation`.
+  final String id;
+
+  /// Human-readable name, e.g. `Bank impersonation scam`.
+  final String name;
+
+  /// How strongly the text matches this typology, 0..1.
+  final double confidence;
+
+  @override
+  String toString() => 'TypologyMatch($id, ${confidence.toStringAsFixed(2)})';
+}
+
+/// The full verdict for one piece of text.
+class AnalysisResult {
+  const AnalysisResult({
+    required this.score,
+    required this.level,
+    required this.hits,
+    required this.typologies,
+    required this.headline,
+    required this.nextStep,
+  });
+
+  /// Calibrated risk score, 0..1. Higher means more warning signs.
+  /// A low score never proves a message is safe.
+  final double score;
+
+  /// Traffic-light level: danger >= 0.65, suspicious >= 0.35, else low
+  /// (amount-aware escalation can raise the level; see engine docs).
+  final RiskLevel level;
+
+  /// Every warning sign found, ordered by position in the text.
+  final List<SignalHit> hits;
+
+  /// Typologies matched above threshold, strongest first.
+  final List<TypologyMatch> typologies;
+
+  /// Short plain-English headline, e.g. "This looks like a scam".
+  final String headline;
+
+  /// One calm, concrete next step (pause, verify, alert a trusted
+  /// contact). Always present, including for low scores.
+  final String nextStep;
+
+  @override
+  String toString() =>
+      'AnalysisResult(score=${score.toStringAsFixed(2)}, level=${level.name}, '
+      'hits=${hits.length}, typologies=$typologies)';
+}
+
+/// Checks the evidence invariant: [hit]'s quoted evidence must be exactly
+/// `text.substring(hit.start, hit.end)` with in-range offsets.
+///
+/// The UI should run this before highlighting or quoting evidence, so a
+/// bug (or tampered result) can never put words in the message's mouth.
+bool isValidEvidence(String text, SignalHit hit) {
+  if (hit.start < 0 || hit.end > text.length || hit.start > hit.end) {
+    return false;
+  }
+  return text.substring(hit.start, hit.end) == hit.evidence;
+}

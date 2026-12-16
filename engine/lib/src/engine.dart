@@ -1,0 +1,174 @@
+import 'dart:math' as math;
+
+import 'ml_scorer.dart';
+import 'models.dart';
+import 'signals.dart';
+import 'typologies.dart';
+
+/// The WireBrake on-device scam detection engine.
+///
+/// Scoring combines three layers, all computed locally:
+///
+/// 1. **Fixed warning-sign rules** ([SignalType]): each type's hits are
+///    combined with diminishing returns and capped, then types are
+///    combined with a noisy-or, so several different warning signs
+///    matter far more than repetition of one.
+/// 2. **Typology matchers**: the strongest typology confidence adds
+///    evidence (`1 - (1 - signals) * (1 - 0.6 * typology)`).
+/// 3. **Optional ML scorer** ([MlScorer]): blended as
+///    `max(rules, 0.55 * rules + 0.45 * ml)`. The ML layer can raise a
+///    score but never veto the fixed rules — a model miss must not
+///    silence quoted warning signs.
+///
+/// Traffic-light thresholds: **danger >= 0.65**, **suspicious >= 0.35**.
+/// They were chosen so that one or two weak cues (a family member asking
+/// for money, an urgent but ordinary message) stay low/suspicious, while
+/// the classic scam combination — impersonation + secrecy/urgency + an
+/// unusual payment or credential request — lands in danger. See the
+/// package README for the tuning rationale and limitations.
+///
+/// Amount-aware escalation: when [analyze] is given a large amount and
+/// the text contains a money or unusual-payment signal, the score gets a
+/// boost (+0.05 at $1,000+, +0.10 at $10,000+) and the level is raised to
+/// at least suspicious. Bigger money movement gets a stronger brake.
+///
+/// The engine is prompt-injection-proof by construction: the taxonomy,
+/// patterns, and weights are fixed in code, and the input text is only
+/// ever pattern-matched. Text telling a checker to mark it safe is
+/// scored as a manipulation cue and can only raise the score.
+class ScamEngine {
+  ScamEngine({MlScorer? mlScorer}) : _mlScorer = mlScorer;
+
+  final MlScorer? _mlScorer;
+
+  /// Score at or above which the level is [RiskLevel.danger].
+  static const double dangerThreshold = 0.65;
+
+  /// Score at or above which the level is [RiskLevel.suspicious].
+  static const double suspiciousThreshold = 0.35;
+
+  /// Per-type contribution cap in the noisy-or combination.
+  static const double _typeCap = 0.40;
+
+  /// Analyzes [text] (a message, or a conversation transcript) and
+  /// returns the verdict. [amountUsd], when known, is the amount of
+  /// money about to move and enables amount-aware escalation.
+  AnalysisResult analyze(String text, {double? amountUsd}) {
+    final hits = detectSignals(text);
+    final typologies = matchTypologies(text);
+
+    var score = _signalScore(hits);
+    if (typologies.isNotEmpty) {
+      score = 1.0 - (1.0 - score) * (1.0 - 0.6 * typologies.first.confidence);
+    }
+    final ml = _mlScorer;
+    if (ml != null) {
+      final blended = 0.55 * score + 0.45 * ml.score(text);
+      score = math.max(score, blended);
+    }
+
+    final hasMoneySignal = hits.any((h) =>
+        h.type == SignalType.moneyRequest ||
+        h.type == SignalType.unusualPayment);
+    var amountBoost = 0.0;
+    if (amountUsd != null && hasMoneySignal) {
+      if (amountUsd >= 10000) {
+        amountBoost = 0.10;
+      } else if (amountUsd >= 1000) {
+        amountBoost = 0.05;
+      }
+    }
+    score = (score + amountBoost).clamp(0.0, 0.99);
+
+    var level = _levelFor(score);
+    // A large amount about to move on a money request is never "low",
+    // even if the words look calm: the brake check itself is the point.
+    if (amountBoost > 0 && level == RiskLevel.low) {
+      level = RiskLevel.suspicious;
+    }
+
+    return AnalysisResult(
+      score: score,
+      level: level,
+      hits: hits,
+      typologies: typologies,
+      headline: _headline(level),
+      nextStep: _nextStep(level, amountUsd: amountUsd, hits: hits),
+    );
+  }
+
+  RiskLevel _levelFor(double score) {
+    if (score >= dangerThreshold) return RiskLevel.danger;
+    if (score >= suspiciousThreshold) return RiskLevel.suspicious;
+    return RiskLevel.low;
+  }
+
+  /// Noisy-or over per-type contributions. Within a type, hits are
+  /// sorted strongest-first and discounted (1, 0.35, 0.15, 0.05, ...)
+  /// so repeating one cue cannot manufacture a danger verdict alone.
+  double _signalScore(List<SignalHit> hits) {
+    final byType = <SignalType, List<double>>{};
+    for (final hit in hits) {
+      byType.putIfAbsent(hit.type, () => []).add(hit.weight);
+    }
+    const discounts = [1.0, 0.35, 0.15, 0.05];
+    var miss = 1.0;
+    byType.forEach((_, weights) {
+      weights.sort((a, b) => b.compareTo(a));
+      var contribution = 0.0;
+      for (var i = 0; i < weights.length; i++) {
+        final discount = i < discounts.length ? discounts[i] : 0.02;
+        contribution += weights[i] * discount;
+      }
+      miss *= 1.0 - math.min(contribution, _typeCap);
+    });
+    return 1.0 - miss;
+  }
+
+  String _headline(RiskLevel level) => switch (level) {
+        RiskLevel.danger => 'This looks like a scam',
+        RiskLevel.suspicious => 'Be careful — warning signs found',
+        RiskLevel.low => 'No strong warning signs found',
+      };
+
+  String _nextStep(RiskLevel level,
+      {double? amountUsd, required List<SignalHit> hits}) {
+    final largeAmount = amountUsd != null && amountUsd >= 10000;
+    final amountNote = largeAmount
+        ? ' This is a large amount of money, so take extra time — a '
+            'real payment can wait a day, and a mistaken one may not '
+            'come back.'
+        : (amountUsd != null && amountUsd >= 1000)
+            ? ' Because of the amount involved, double-check the '
+                'recipient details before sending.'
+            : '';
+    switch (level) {
+      case RiskLevel.danger:
+        return 'Put a brake on this: pause, do not send money, do not '
+            'click links, and do not read out any codes. Hang up or stop '
+            'replying, then verify through a channel you already trust — '
+            'call the person or bank on a number you know, or ask for '
+            'your family safe word. Alert a trusted contact and tell '
+            'them what happened before doing anything else. If money '
+            'has already moved, call your bank right away.$amountNote';
+      case RiskLevel.suspicious:
+        return 'Pause before you act. Check who is really asking: call '
+            'the person, bank, or company on a number you already have '
+            '(not one from this message), or use your family safe word. '
+            'Do not use links, numbers, or payment details from the '
+            'message itself, and consider asking a trusted contact to '
+            'look at it with you.$amountNote';
+      case RiskLevel.low:
+        final moneyNote = hits.any((h) =>
+                h.type == SignalType.moneyRequest ||
+                h.type == SignalType.unusualPayment)
+            ? ' Money is mentioned, so still confirm the recipient and '
+                'the amount through a channel you trust before sending.'
+            : '';
+        return 'No strong warning signs were found, but that does not '
+            'prove this is safe — scams can sound calm and ordinary. '
+            'If anything about it feels unexpected, verify it through a '
+            'channel you already trust before acting.$moneyNote$amountNote';
+    }
+  }
+}
