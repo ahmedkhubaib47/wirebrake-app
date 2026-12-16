@@ -1,0 +1,300 @@
+"""WireBrake optional backend API.
+
+The app is fully functional on-device; this service only provides:
+  - POST /v1/check          second-opinion scoring (text is never stored
+                            or logged)
+  - GET  /v1/bundle         typology/model update manifest (hash manifest;
+                            production needs a real signing key, see README)
+  - GET  /v1/bundle/model   exported ML weights JSON
+  - POST /v1/alerts         family alert relay: stores ONLY family-code
+                            hash, risk level, and timestamp. Message
+                            content is rejected, not stored.
+  - GET  /v1/alerts/{code}  list alerts for a family code
+
+Auth: X-API-Key header on /v1/* when WIREBRAKE_API_KEYS is set
+(comma-separated). If unset, the service runs in dev mode: requests are
+allowed and a warning is logged. Never run dev mode in production.
+
+Rate limiting: in-memory token bucket per API key (or client IP in dev
+mode): 60/min for /v1/check, 10/min for /v1/alerts. Single-process only;
+use a gateway/Redis limiter for multi-instance deployments.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import sqlite3
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .engine import (
+    ENGINE_VERSION,
+    SIGNAL_TYPES,
+    TYPOLOGIES,
+    TfidfLogisticScorer,
+    check_text,
+)
+
+logger = logging.getLogger("wirebrake.backend")
+# Deliberately no request-body logging anywhere in this service.
+
+API_VERSION = "1.0.0"
+MAX_TEXT_LEN = 20000
+FAMILY_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{5,63}$")
+
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_REPO_DIR = _BACKEND_DIR.parent
+MODEL_PATH = Path(os.environ.get(
+    "WIREBRAKE_MODEL_PATH", _REPO_DIR / "data" / "model_weights.json"))
+DB_PATH = Path(os.environ.get(
+    "WIREBRAKE_DB_PATH", _BACKEND_DIR / "alerts.db"))
+BUNDLE_RELEASED_AT = os.environ.get(
+    "WIREBRAKE_BUNDLE_RELEASED_AT", "2026-12-16T00:00:00Z")
+
+_scorer = TfidfLogisticScorer.from_file(MODEL_PATH)
+if _scorer is None:
+    logger.warning("model weights not found at %s; /v1/check runs rules-only",
+                   MODEL_PATH)
+
+
+# --------------------------------------------------------------------- auth
+
+def _configured_keys() -> list[str]:
+    raw = os.environ.get("WIREBRAKE_API_KEYS", "")
+    return [k.strip() for k in raw.split(",") if k.strip()]
+
+
+def require_api_key(request: Request) -> str:
+    keys = _configured_keys()
+    if not keys:
+        logger.warning(
+            "WIREBRAKE_API_KEYS unset: dev mode, /v1/* is unauthenticated")
+        return "dev-mode"
+    presented = request.headers.get("x-api-key", "")
+    for key in keys:
+        if hmac.compare_digest(presented, key):
+            return key
+    raise HTTPException(status_code=401, detail="invalid or missing API key")
+
+
+# -------------------------------------------------------------- rate limiting
+
+class TokenBucket:
+    """Simple in-memory token bucket, one bucket per (scope, identity)."""
+
+    def __init__(self, capacity: float, refill_per_second: float):
+        self.capacity = capacity
+        self.refill = refill_per_second
+        self._buckets: dict[str, tuple[float, float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, identity: str) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            tokens, last = self._buckets.get(identity, (self.capacity, now))
+            tokens = min(self.capacity, tokens + (now - last) * self.refill)
+            if tokens >= 1.0:
+                self._buckets[identity] = (tokens - 1.0, now)
+                return True
+            self._buckets[identity] = (tokens, now)
+            return False
+
+
+_LIMITERS = {
+    "check": TokenBucket(capacity=60, refill_per_second=60 / 60),
+    "alerts": TokenBucket(capacity=10, refill_per_second=10 / 60),
+}
+
+
+def rate_limit(scope: str):
+    def dependency(request: Request, identity: str = Depends(require_api_key)):
+        who = identity if identity != "dev-mode" else (
+            request.client.host if request.client else "unknown")
+        if not _LIMITERS[scope].allow(f"{scope}:{who}"):
+            raise HTTPException(status_code=429,
+                                detail="rate limit exceeded; slow down")
+        return identity
+    return dependency
+
+
+# ------------------------------------------------------------------- alerts
+
+def _db() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS alerts ("
+        " family_code_hash TEXT NOT NULL,"
+        " risk_level TEXT NOT NULL,"
+        " timestamp TEXT NOT NULL,"
+        " received_at TEXT NOT NULL)")
+    return conn
+
+
+def _hash_family_code(code: str) -> str:
+    # The raw family code is a shared secret between family members; only
+    # its SHA-256 hash is stored, so a database leak does not reveal codes.
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
+# -------------------------------------------------------------------- models
+
+class CheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=MAX_TEXT_LEN)
+    amount_usd: float | None = Field(default=None, ge=0, le=10_000_000)
+
+
+class AlertRequest(BaseModel):
+    # extra="forbid": any message-content field is rejected outright.
+    model_config = ConfigDict(extra="forbid")
+    family_code: str
+    risk_level: str
+    timestamp: str
+
+    @field_validator("family_code")
+    @classmethod
+    def _code_format(cls, v: str) -> str:
+        if not FAMILY_CODE_RE.match(v):
+            raise ValueError(
+                "family_code must be 6-64 chars, alphanumeric or hyphen")
+        return v
+
+    @field_validator("risk_level")
+    @classmethod
+    def _level(cls, v: str) -> str:
+        if v not in ("low", "suspicious", "danger"):
+            raise ValueError("risk_level must be low, suspicious, or danger")
+        return v
+
+    @field_validator("timestamp")
+    @classmethod
+    def _ts(cls, v: str) -> str:
+        try:
+            datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("timestamp must be ISO 8601") from None
+        return v
+
+
+# ----------------------------------------------------------------------- app
+
+app = FastAPI(title="WireBrake API", version=API_VERSION)
+
+_cors_origins = [o.strip() for o in os.environ.get(
+    "WIREBRAKE_CORS_ORIGINS", "").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,  # empty by default: no browser origins
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-API-Key", "Content-Type"],
+)
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "version": API_VERSION}
+
+
+@app.post("/v1/check", dependencies=[Depends(rate_limit("check"))])
+def check(payload: CheckRequest) -> dict:
+    result = check_text(payload.text, amount_usd=payload.amount_usd,
+                        scorer=_scorer)
+    return {
+        "score": result.score,
+        "level": result.level,
+        "signals": [
+            {"type": s.type, "evidence": s.evidence,
+             "explanation": s.explanation}
+            for s in result.signals
+        ],
+        "typologies": result.typologies,
+        "headline": result.headline,
+        "next_step": result.next_step,
+    }
+
+
+def _model_sha256() -> str | None:
+    if not MODEL_PATH.is_file():
+        return None
+    return hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
+
+
+@app.get("/v1/bundle", dependencies=[Depends(require_api_key)])
+def bundle() -> dict:
+    payload = {
+        "version": API_VERSION,
+        "engine_version": ENGINE_VERSION,
+        "typologies": TYPOLOGIES,
+        "signal_types": [
+            {"id": sid, "name": meta["name"],
+             "explanation": meta["explanation"]}
+            for sid, meta in SIGNAL_TYPES.items()
+        ],
+        "model": {
+            "version": _scorer.version if _scorer else None,
+            "sha256": _model_sha256(),
+            "url": "/v1/bundle/model",
+        },
+        "released_at": BUNDLE_RELEASED_AT,
+    }
+    # Hash manifest: clients verify the bundle and model bytes against
+    # these SHA-256 digests. This detects corruption, not a malicious
+    # server — production deployments must sign the manifest with a real
+    # signing key whose public half ships in the app (see README).
+    canonical = json.dumps(payload, sort_keys=True).encode("utf-8")
+    payload["bundle_sha256"] = hashlib.sha256(canonical).hexdigest()
+    return payload
+
+
+@app.get("/v1/bundle/model", dependencies=[Depends(require_api_key)])
+def bundle_model():
+    if not MODEL_PATH.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="model weights not available on this server")
+    return JSONResponse(
+        content=json.loads(MODEL_PATH.read_text(encoding="utf-8")))
+
+
+@app.post("/v1/alerts", dependencies=[Depends(rate_limit("alerts"))],
+          status_code=201)
+def create_alert(payload: AlertRequest) -> dict:
+    received_at = datetime.now(timezone.utc).isoformat()
+    with _db() as conn:
+        conn.execute(
+            "INSERT INTO alerts VALUES (?, ?, ?, ?)",
+            (_hash_family_code(payload.family_code), payload.risk_level,
+             payload.timestamp, received_at))
+    return {"stored": True, "risk_level": payload.risk_level,
+            "timestamp": payload.timestamp}
+
+
+@app.get("/v1/alerts/{family_code}",
+         dependencies=[Depends(rate_limit("alerts"))])
+def list_alerts(family_code: str) -> dict:
+    if not FAMILY_CODE_RE.match(family_code):
+        raise HTTPException(status_code=422, detail="invalid family_code")
+    with _db() as conn:
+        rows = conn.execute(
+            "SELECT risk_level, timestamp, received_at FROM alerts"
+            " WHERE family_code_hash = ? ORDER BY received_at",
+            (_hash_family_code(family_code),)).fetchall()
+    return {
+        "alerts": [
+            {"risk_level": r[0], "timestamp": r[1], "received_at": r[2]}
+            for r in rows
+        ]
+    }
