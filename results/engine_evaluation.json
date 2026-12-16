@@ -1,0 +1,56 @@
+{
+  "BankScamBench held-out templates (never trained on) :: rules + ML (shipped, with amount)": {
+    "n": 92,
+    "detection": 1.0,
+    "false_alarm": 0.2222222222222222,
+    "loss_weighted_prevention": 0.977804084048535
+  },
+  "BankScamBench held-out templates (never trained on) :: rules + ML (no amount entered)": {
+    "n": 92,
+    "detection": 1.0,
+    "false_alarm": 0.05555555555555555,
+    "loss_weighted_prevention": 0.9112163361941403
+  },
+  "BankScamBench held-out templates (never trained on) :: rules only (with amount)": {
+    "n": 92,
+    "detection": 1.0,
+    "false_alarm": 0.2222222222222222,
+    "loss_weighted_prevention": 0.738014205386209
+  },
+  "BankScamBench full set (includes ML training rows — inflated) :: rules + ML (shipped, with amount)": {
+    "n": 480,
+    "detection": 1.0,
+    "false_alarm": 0.3541666666666667,
+    "loss_weighted_prevention": 0.9733845454034356
+  },
+  "BankScamBench full set (includes ML training rows — inflated) :: rules + ML (no amount entered)": {
+    "n": 480,
+    "detection": 1.0,
+    "false_alarm": 0.041666666666666664,
+    "loss_weighted_prevention": 0.8896921653710319
+  },
+  "BankScamBench full set (includes ML training rows — inflated) :: rules only (with amount)": {
+    "n": 480,
+    "detection": 0.9851190476190477,
+    "false_alarm": 0.3541666666666667,
+    "loss_weighted_prevention": 0.73537363856136
+  },
+  "Hard negatives, eval families (legitimate urgent messages) :: rules + ML (shipped, with amount)": {
+    "n": 80,
+    "detection": null,
+    "false_alarm": 0.125,
+    "loss_weighted_prevention": null
+  },
+  "Hard negatives, eval families (legitimate urgent messages) :: rules + ML (no amount entered)": {
+    "n": 80,
+    "detection": null,
+    "false_alarm": 0.125,
+    "loss_weighted_prevention": null
+  },
+  "Hard negatives, eval families (legitimate urgent messages) :: rules only (with amount)": {
+    "n": 80,
+    "detection": null,
+    "false_alarm": 0.125,
+    "loss_weighted_prevention": null
+  }
+}
