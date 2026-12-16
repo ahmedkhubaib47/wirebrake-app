@@ -1,0 +1,57 @@
+import 'package:go_router/go_router.dart';
+
+import '../features/brake/brake_screen.dart';
+import '../features/checker/checker_screen.dart';
+import '../features/checker/verdict_screen.dart';
+import '../features/conversation/conversation_screen.dart';
+import '../features/drills/drills_screen.dart';
+import '../features/family/family_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/recovery/recovery_screen.dart';
+import '../features/safeword/safeword_screen.dart';
+import '../features/settings/settings_screen.dart';
+
+GoRouter buildRouter() {
+  return GoRouter(
+    initialLocation: '/',
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: '/checker',
+        builder: (context, state) =>
+            CheckerScreen(initialText: state.uri.queryParameters['text'] ?? ''),
+      ),
+      GoRoute(
+        path: '/conversation',
+        builder: (context, state) => const ConversationScreen(),
+      ),
+      GoRoute(
+        path: '/verdict',
+        builder: (context, state) =>
+            VerdictScreen(args: state.extra! as VerdictArgs),
+      ),
+      GoRoute(
+        path: '/safeword',
+        builder: (context, state) => const SafeWordScreen(),
+      ),
+      GoRoute(
+        path: '/family',
+        builder: (context, state) =>
+            FamilyScreen(alertLevel: state.uri.queryParameters['level']),
+      ),
+      GoRoute(path: '/brake', builder: (context, state) => const BrakeScreen()),
+      GoRoute(
+        path: '/drills',
+        builder: (context, state) => const DrillsScreen(),
+      ),
+      GoRoute(
+        path: '/recovery',
+        builder: (context, state) => const RecoveryScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+    ],
+  );
+}

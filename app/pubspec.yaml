@@ -1,0 +1,34 @@
+name: wirebrake
+description: "WireBrake - put a brake on the scam before the money moves. On-device scam-message checker for older adults and their families."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # On-device detection engine (pure Dart, sibling package in this repo).
+  wirebrake_engine:
+    path: ../engine
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.8.1
+  flutter_secure_storage: ^9.2.4
+  shared_preferences: ^2.3.5
+  share_plus: ^10.1.4
+  url_launcher: ^6.3.2
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    # assets/model_weights.json (on-device ML weights) is dropped in here.
+    # The app loads it in a try/catch and runs rules-only if it is absent.
+    - assets/

@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../app/providers.dart';
+import '../../core/storage/storage.dart';
+import '../../core/widgets/common.dart';
+
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late final TextEditingController _urlController;
+  final TextEditingController _apiKeyController = TextEditingController();
+  bool _apiKeyLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _urlController = TextEditingController(
+      text: ref.read(settingsProvider).backendUrl,
+    );
+    ref.read(vaultProvider).read(VaultKeys.backendApiKey).then((key) {
+      if (mounted && key != null) {
+        setState(() {
+          _apiKeyController.text = key;
+          _apiKeyLoaded = true;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    _apiKeyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveBackend() async {
+    await ref
+        .read(settingsProvider.notifier)
+        .setBackend(url: _urlController.text.trim());
+    await ref
+        .read(vaultProvider)
+        .write(VaultKeys.backendApiKey, _apiKeyController.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Second-opinion settings saved.')),
+    );
+  }
+
+  Future<void> _deleteAllData() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete all WireBrake data?'),
+        content: const Text(
+          'This removes your safe word, trusted contacts, alert '
+          'history, saved verdicts, and settings from this phone. '
+          'It cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: WireBrakeColors.danger,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete everything'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(localStoreProvider).deleteAll();
+    await ref.read(vaultProvider).deleteAll();
+    ref.read(settingsProvider.notifier).reset();
+    ref.read(contactsProvider.notifier).reset();
+    ref.read(alertsProvider.notifier).reset();
+    ref.read(verdictsProvider.notifier).reset();
+    ref.invalidate(safeWordSetProvider);
+    if (!mounted) return;
+    setState(() {
+      _urlController.clear();
+      _apiKeyController.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('All WireBrake data deleted.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final verdicts = ref.watch(verdictsProvider);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          SectionCard(
+            title: 'Reading and tapping',
+            icon: Icons.text_fields,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Elder mode'),
+              subtitle: const Text(
+                'Text at least 1.3 times bigger, high contrast, and '
+                'buttons at least 56dp tall.',
+              ),
+              value: settings.elderMode,
+              onChanged: (value) =>
+                  ref.read(settingsProvider.notifier).setElderMode(value),
+            ),
+          ),
+          SectionCard(
+            title: 'Privacy',
+            icon: Icons.lock_outline,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Remember past verdicts'),
+                  subtitle: const Text(
+                    'Off by default. When on, WireBrake keeps only the '
+                    'risk level, score, and date of each check. The '
+                    'message itself is never stored.',
+                  ),
+                  value: settings.storeVerdicts,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setStoreVerdicts(value),
+                ),
+                if (settings.storeVerdicts && verdicts.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('Past verdicts:', style: textTheme.titleMedium),
+                  for (final verdict in verdicts.take(10))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Text(
+                        '${DateFormat('MMM d, h:mm a').format(verdict.at)}'
+                        ' - ${verdict.level} '
+                        '(${(verdict.score * 100).round()}/100)',
+                        style: textTheme.bodyLarge,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          SectionCard(
+            title: 'Online second opinion (optional)',
+            icon: Icons.cloud_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Ask a server for a second opinion'),
+                  subtitle: const Text(
+                    'Off by default. When on, the text you check is '
+                    'sent to the server below for a second opinion, '
+                    'shown next to the on-device result. Leave this '
+                    'off unless you set up or trust that server.',
+                  ),
+                  value: settings.backendEnabled,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setBackend(enabled: value),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _urlController,
+                  keyboardType: TextInputType.url,
+                  style: textTheme.bodyLarge,
+                  decoration: const InputDecoration(
+                    labelText: 'Server address (https://...)',
+                    helperText: 'Checks are sent to {address}/v1/check.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _apiKeyController,
+                  obscureText: true,
+                  style: textTheme.bodyLarge,
+                  decoration: InputDecoration(
+                    labelText: 'API key',
+                    helperText: _apiKeyLoaded
+                        ? 'Saved in secure storage on this phone.'
+                        : 'Stored in secure storage on this phone.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Save second-opinion settings',
+                  icon: Icons.save_outlined,
+                  filled: false,
+                  onPressed: _saveBackend,
+                ),
+              ],
+            ),
+          ),
+          SectionCard(
+            title: 'Your data',
+            icon: Icons.delete_outline,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Everything WireBrake knows lives on this phone: '
+                  'settings, trusted contacts, alert history, and the '
+                  'safe word in secure storage. There are no accounts '
+                  'and no ads or trackers.',
+                  style: textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Delete all my data',
+                  icon: Icons.delete_forever_outlined,
+                  filled: false,
+                  onPressed: _deleteAllData,
+                ),
+              ],
+            ),
+          ),
+          SectionCard(
+            title: 'About WireBrake',
+            icon: Icons.info_outline,
+            child: Text(
+              'Put a brake on the scam before the money moves.\n\n'
+              'WireBrake checks messages on your phone and explains '
+              'the warning signs in plain English. It can be wrong in '
+              'both directions: a low-risk result does not prove a '
+              'message is safe, and a warning does not prove it is a '
+              'scam. It never blocks your calls or your money.\n\n'
+              'WireBrake is not a bank, not a government agency, and '
+              'not financial or legal advice. When in doubt, call your '
+              'bank on the number on your card, or the National Elder '
+              'Fraud Hotline at 1-833-372-8311.',
+              style: textTheme.bodyLarge,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
