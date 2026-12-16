@@ -8,24 +8,24 @@ name: Android Build
 on:
   workflow_dispatch:
   push:
-    paths: ['app/**', 'engine/**', '.github/workflows/ci-android.yml']
+    paths: ["app/**", "engine/**", ".github/workflows/ci-android.yml"]
   pull_request:
-    paths: ['app/**', 'engine/**']
+    paths: ["app/**", "engine/**"]
 
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17', cache: gradle }
+        with: { distribution: temurin, java-version: "17" }
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: "3.38.5", cache: true }
       - name: Engine tests
         working-directory: engine
         run: dart test
-      - name: App analyze + tests
+      - name: App analyze + test
         working-directory: app
         run: |
           flutter pub get
