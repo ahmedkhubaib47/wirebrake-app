@@ -1,0 +1,77 @@
+# WireBrake iOS build — copy to .github/workflows/ci-ios.yml to activate.
+#
+# Why this exists: iOS apps can only be compiled on macOS with Xcode.
+# This repository is public, so GitHub Actions macOS runners are free
+# (standard runners are free for public repositories). No paid service
+# or API key is required.
+#
+# What it produces: an unsigned iOS build (Runner.app) zipped as a
+# workflow artifact. Unsigned builds run in the iOS Simulator and can be
+# inspected, but cannot be installed on a physical iPhone. Installing on
+# a real device / TestFlight / App Store requires code signing with an
+# Apple Developer account — see docs/ios-build.md.
+
+name: iOS Build
+on:
+  workflow_dispatch:        # run manually from the Actions tab
+  push:
+    paths:
+      - "app/**"
+      - "engine/**"
+      - ".github/workflows/ci-ios.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "engine/**"
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.38.5"
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Engine tests
+        working-directory: engine
+        run: dart test
+
+      - name: Get app dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Analyze app
+        working-directory: app
+        run: flutter analyze --no-fatal-infos
+
+      - name: App tests
+        working-directory: app
+        run: flutter test
+
+      - name: Build iOS app (unsigned)
+        working-directory: app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned build
+        working-directory: app
+        run: |
+          cd build/ios/iphoneos
+          zip -r WireBrake-iOS-unsigned.zip Runner.app
+          ls -lh WireBrake-iOS-unsigned.zip
+
+      - name: Upload iOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WireBrake-iOS-unsigned
+          path: app/build/ios/iphoneos/WireBrake-iOS-unsigned.zip
+          retention-days: 30
