@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../storage/storage.dart';
 import 'brake_policy.dart';
+import 'endpoint.dart';
 
 /// Anonymous aggregate counters, opt-in and off by default.
 ///
@@ -12,7 +13,16 @@ import 'brake_policy.dart';
 /// names, no phone numbers, no account identifiers. Sending is
 /// fire-and-forget: every failure is swallowed and the app works fully
 /// with the backend off or unreachable.
-const wireBrakeAppVersion = '0.4.0';
+///
+/// Every value sent is normalized to the shared schema in
+/// data/counters_contract.json (see [CounterContract]); the backend
+/// rejects anything else with 422, and a rejected fire-and-forget event
+/// is lost silently, so the mapping is pinned by
+/// test/counters_contract_test.dart.
+///
+/// Must equal the `version:` in pubspec.yaml (checked by
+/// test/counters_contract_test.dart).
+const wireBrakeAppVersion = '0.4.1';
 
 /// Event types the app can count.
 abstract final class CounterEvents {
@@ -57,15 +67,89 @@ class CounterEvent {
     return {
       'event_type': eventType,
       if (frictionLevel != null) 'friction_level': frictionLevel,
-      if (scamType != null) 'scam_type': scamType,
+      // Required by the backend schema: always sent, normalized.
+      'scam_type': counterScamType(scamType),
       'amount_band': amountBand(amountUsd),
-      if (rail != null) 'rail': rail,
-      if (outcome != null) 'outcome': outcome,
+      'rail': counterRail(rail),
+      if (outcome != null && CounterContract.outcomes.contains(outcome))
+        'outcome': outcome,
       'app_version': wireBrakeAppVersion,
       'policy_version': policyVersion,
       'date': date,
     };
   }
+}
+
+/// Allowed values, mirroring data/counters_contract.json.
+abstract final class CounterContract {
+  static const scamTypes = {
+    'grandparent_distress',
+    'bank_impersonation',
+    'government_impersonation',
+    'tech_support',
+    'toll_fee',
+    'delivery',
+    'investment_crypto',
+    'romance',
+    'employment_task',
+    'recovery_scam',
+    'other',
+    'unknown',
+    'none',
+  };
+
+  static const rails = {
+    'wire',
+    'ach',
+    'bank_transfer',
+    'instant_payment',
+    'zelle',
+    'venmo',
+    'cash_app',
+    'paypal',
+    'gift_card',
+    'crypto',
+    'cash',
+    'check',
+    'card',
+    'p2p',
+    'crypto_atm',
+    'cash_courier',
+    'overnight_mail',
+    'credit_card',
+    'other',
+    'unknown',
+    'none',
+  };
+
+  static const amountBands = {
+    'under_500',
+    '500_5000',
+    '5000_50000',
+    'over_50000',
+    'unknown',
+  };
+
+  static const outcomes = {'stopped', 'postponed', 'continued'};
+}
+
+/// A typology id as a counters `scam_type`: no match is `none`, an id
+/// the schema does not know is `other`.
+String counterScamType(String? typologyId) {
+  if (typologyId == null || typologyId.isEmpty) return 'none';
+  return CounterContract.scamTypes.contains(typologyId) ? typologyId : 'other';
+}
+
+/// An engine/app rail name (`giftCard`, `cashCourier`, ...) as a
+/// counters `rail` (`gift_card`, `cash_courier`, ...). Unknown names
+/// become `other`; a missing rail is `unknown`.
+String counterRail(String? railName) {
+  if (railName == null || railName.isEmpty) return 'unknown';
+  final snake = railName.replaceAllMapped(
+    RegExp(r'[A-Z]'),
+    (m) => '_${m[0]!.toLowerCase()}',
+  );
+  return CounterContract.rails.contains(snake) ? snake : 'other';
 }
 
 typedef CounterSender =
@@ -94,15 +178,13 @@ class CounterService {
   /// address is configured. Never throws.
   Future<void> record(AppSettings settings, CounterEvent event) async {
     if (!settings.shareAnonymousCounts) return;
-    final base = settings.countersBackendUrl.trim().replaceAll(
-      RegExp(r'/+$'),
-      '',
+    final configured = settings.countersBackendUrl.trim();
+    final base = serverBaseUri(
+      configured.isNotEmpty ? configured : defaultCountersUrl,
     );
-    if (base.isEmpty) return;
-    final uri = Uri.tryParse('$base/v1/counters');
-    if (uri == null || !uri.hasScheme) return;
+    if (base == null) return; // none configured, or not https
     try {
-      await _sender(uri, event.toJson());
+      await _sender(endpointUri(base, '/v1/counters'), event.toJson());
     } catch (_) {
       // Fire-and-forget: counters must never affect the app.
     }

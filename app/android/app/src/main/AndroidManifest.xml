@@ -6,7 +6,14 @@
     <application
         android:label="WireBrake"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false">
+        <!-- No backup or device-to-device transfer: trusted contacts and
+             settings are personal data, and secure-storage values (the
+             safe word, the API key) cannot be decrypted on a restored
+             device because their keystore keys are not backed up. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

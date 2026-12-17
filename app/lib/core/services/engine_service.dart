@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
+import 'endpoint.dart';
+
 /// Loads the on-device ML weights and score-calibration assets if
 /// present. Each loads independently: a missing/corrupt weights asset
 /// means rules-only scoring, and a missing/corrupt calibration asset
@@ -57,15 +59,17 @@ class BackendClient {
 
   final HttpClient Function() _clientFactory;
 
+  static const _maxResponseBytes = 256 * 1024;
+
   Future<BackendVerdict?> check({
     required String baseUrl,
     required String apiKey,
     required String text,
   }) async {
-    final trimmed = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    if (trimmed.isEmpty) return null;
-    final uri = Uri.tryParse('$trimmed/v1/check');
-    if (uri == null || !uri.hasScheme) return null;
+    // https only: this request carries the text of the message.
+    final base = serverBaseUri(baseUrl);
+    if (base == null) return null;
+    final uri = endpointUri(base, '/v1/check');
     HttpClient? client;
     try {
       client = _clientFactory();
@@ -80,10 +84,19 @@ class BackendClient {
         const Duration(seconds: 15),
       );
       if (response.statusCode != 200) return null;
-      final body = await response.transform(utf8.decoder).join();
-      final json = jsonDecode(body) as Map<String, dynamic>;
+      // Cap the response: a misbehaving server must not exhaust memory.
+      final bytes = <int>[];
+      await for (final chunk in response.timeout(
+        const Duration(seconds: 15),
+      )) {
+        bytes.addAll(chunk);
+        if (bytes.length > _maxResponseBytes) return null;
+      }
+      final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       return BackendVerdict(
-        score: (json['score'] as num?)?.toDouble() ?? 0,
+        score: ((json['score'] as num?)?.toDouble() ?? 0)
+            .clamp(0.0, 1.0)
+            .toDouble(),
         level: json['level'] as String? ?? 'unknown',
         headline: json['headline'] as String? ?? '',
       );

@@ -30,10 +30,10 @@ void main() {
 
     test('amount bands are coarse', () {
       expect(amountBand(null), 'unknown');
-      expect(amountBand(50), 'under_100');
-      expect(amountBand(500), '100_999');
-      expect(amountBand(5000), '1000_9999');
-      expect(amountBand(50000), '10000_plus');
+      expect(amountBand(50), 'under_500');
+      expect(amountBand(500), '500_5000');
+      expect(amountBand(5000), '5000_50000');
+      expect(amountBand(50000), 'over_50000');
     });
   });
 
@@ -85,7 +85,7 @@ void main() {
         'policy_version',
         'date',
       });
-      expect(seenBody!['amount_band'], '1000_9999');
+      expect(seenBody!['amount_band'], '5000_50000');
       expect(seenBody!['date'], '2026-12-16');
       expect(jsonEncode(seenBody), isNot(contains('5432')));
     });
@@ -120,7 +120,7 @@ void main() {
       final outcomes = store.loadBrakeOutcomes();
       expect(outcomes.length, 1);
       expect(outcomes.single.outcome, 'stopped');
-      expect(outcomes.single.amountBand, '10000_plus');
+      expect(outcomes.single.amountBand, '5000_50000');
     });
   });
 
@@ -146,7 +146,7 @@ void main() {
         );
         for (final step in steps) {
           expect(step.sourceUrl, startsWith('https://'), reason: step.id);
-          expect(step.lastChecked, '2026-12-16', reason: step.id);
+          expect(step.lastChecked, startsWith('2026-12-'), reason: step.id);
         }
       }
       final giftCard = data.stepsForRail('giftCard');
@@ -158,7 +158,7 @@ void main() {
       );
       expect(
         everyone.firstWhere((s) => s.id == 'everyone_aarp').phone,
-        '1-888-687-2277',
+        '1-877-908-3360',
       );
     });
 

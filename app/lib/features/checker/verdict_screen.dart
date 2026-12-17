@@ -197,8 +197,16 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
             title: 'Warning signs we found',
             icon: Icons.check_circle_outline,
             child: Text(
-              'No common warning signs were found. That does not prove '
-              'this is safe. Scammers change their words often.',
+              // A warning can come from the wording model alone, with no
+              // single quotable phrase. Saying "no warning signs" under a
+              // red verdict would contradict the headline.
+              result.level == RiskLevel.low || result.cantTell
+                  ? 'No common warning signs were found. That does not '
+                        'prove this is safe. Scammers change their words '
+                        'often.'
+                  : 'No single phrase stood out, but the overall wording '
+                        'closely matches scam messages WireBrake has '
+                        'learned from. Treat it with the same care.',
               style: textTheme.bodyLarge,
             ),
           ),

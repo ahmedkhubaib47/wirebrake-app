@@ -81,7 +81,7 @@ Future<Uint8List> buildIncidentReportPdf(IncidentReportData data) async {
         pw.Text(
           'Report fraud: reportfraud.ftc.gov and ic3.gov. '
           'National Elder Fraud Hotline: 1-833-372-8311. '
-          'AARP Fraud Watch Network: 1-888-687-2277. '
+          'AARP Fraud Watch Network: 1-877-908-3360. '
           'Beware recovery scams: nobody legitimate charges a fee to '
           'get your money back.',
           style: const pw.TextStyle(fontSize: 11),

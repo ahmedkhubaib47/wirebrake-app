@@ -137,6 +137,11 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
             controller: _textController,
             minLines: 5,
             maxLines: 12,
+            // Same cap as the engine: a huge paste cannot freeze the
+            // phone, and there is no counter to distract the reader.
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(ScamEngine.maxInputChars),
+            ],
             style: textTheme.bodyLarge,
             decoration: InputDecoration(
               hintText: _hint,

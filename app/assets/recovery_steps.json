@@ -241,12 +241,12 @@
       {
         "id": "everyone_aarp",
         "title": "AARP Fraud Watch Network",
-        "detail": "Call 1-888-687-2277 to talk with trained fraud specialists about what happened and what to do next.",
+        "detail": "Call 1-877-908-3360 (Monday to Friday, 8 a.m. to 8 p.m. Eastern) to talk with trained fraud specialists about what happened and what to do next.",
         "urgent": false,
         "source_label": "AARP Fraud Watch Network",
         "source_url": "https://www.aarp.org/money/scams-fraud/fraud-watch-network/",
-        "last_checked": "2026-12-16",
-        "phone": "1-888-687-2277"
+        "last_checked": "2026-12-17",
+        "phone": "1-877-908-3360"
       },
       {
         "id": "everyone_passwords",

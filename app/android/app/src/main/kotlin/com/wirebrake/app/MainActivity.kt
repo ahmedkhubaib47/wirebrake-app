@@ -45,12 +45,17 @@ class MainActivity : FlutterActivity() {
     private fun extractSharedText(intent: Intent?): String? {
         if (intent == null) return null
         if (intent.action != Intent.ACTION_SEND) return null
-        if (intent.type != "text/plain") return null
+        // Some apps send "text/plain; charset=utf-8" or another text/* type.
+        if (intent.type?.startsWith("text/") != true) return null
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-        return if (text.isNullOrEmpty()) null else text
+        if (text.isNullOrEmpty()) return null
+        // Same cap as the engine (ScamEngine.maxInputChars): a huge share
+        // must not stall the method channel or the UI.
+        return if (text.length > MAX_SHARED_CHARS) text.substring(0, MAX_SHARED_CHARS) else text
     }
 
     companion object {
         private const val CHANNEL_NAME = "com.wirebrake.app/share"
+        private const val MAX_SHARED_CHARS = 20000
     }
 }

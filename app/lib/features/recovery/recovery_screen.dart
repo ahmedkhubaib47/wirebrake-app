@@ -631,8 +631,8 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                 ),
                 _HelpLink(
                   label: 'AARP Fraud Watch Network',
-                  detail: '1-888-687-2277 (tap to call)',
-                  onTap: () => _open('tel:1-888-687-2277'),
+                  detail: '1-877-908-3360 (tap to call)',
+                  onTap: () => _open('tel:1-877-908-3360'),
                 ),
                 const SizedBox(height: 8),
                 Text(

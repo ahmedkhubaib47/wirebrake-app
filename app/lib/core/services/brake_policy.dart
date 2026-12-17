@@ -34,11 +34,16 @@ String brakeLevelLabel(int level) => switch (level) {
   _ => 'Level 3: strong brake',
 };
 
-/// Coarse amount band for anonymous counters. Never the exact amount.
+/// Coarse amount band for anonymous counters and the local outcome
+/// log. Never the exact amount. Bands and edges come from
+/// data/counters_contract.json (500 / 5,000 / 50,000 USD) so the
+/// backend accepts every value this returns.
 String amountBand(double? amountUsd) {
-  if (amountUsd == null || amountUsd <= 0) return 'unknown';
-  if (amountUsd < 100) return 'under_100';
-  if (amountUsd < 1000) return '100_999';
-  if (amountUsd < 10000) return '1000_9999';
-  return '10000_plus';
+  if (amountUsd == null || amountUsd <= 0 || amountUsd.isNaN) {
+    return 'unknown';
+  }
+  if (amountUsd < 500) return 'under_500';
+  if (amountUsd < 5000) return '500_5000';
+  if (amountUsd < 50000) return '5000_50000';
+  return 'over_50000';
 }

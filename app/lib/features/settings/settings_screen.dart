@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/providers.dart';
+import '../../core/services/endpoint.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 
@@ -199,23 +200,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .read(settingsProvider.notifier)
                       .setCounters(share: value),
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _countersUrlController,
-                  keyboardType: TextInputType.url,
-                  style: textTheme.bodyLarge,
-                  decoration: const InputDecoration(
-                    labelText: 'Counts server address (https://...)',
-                    helperText: 'Counts are sent to {address}/v1/counters.',
+                // Release builds carry the counts server address
+                // (WIREBRAKE_COUNTERS_URL), so users only flip the
+                // switch. The address field appears only when no server
+                // was built in (development and research builds).
+                if (defaultCountersUrl.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Counts go securely to the WireBrake counts server.',
+                      style: textTheme.bodyMedium,
+                    ),
+                  )
+                else ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _countersUrlController,
+                    keyboardType: TextInputType.url,
+                    style: textTheme.bodyLarge,
+                    decoration: const InputDecoration(
+                      labelText: 'Counts server address (https://...)',
+                      helperText: 'Counts are sent to {address}/v1/counters.',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                BigButton(
-                  label: 'Save anonymous-count settings',
-                  icon: Icons.save_outlined,
-                  filled: false,
-                  onPressed: _saveCounters,
-                ),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: 'Save anonymous-count settings',
+                    icon: Icons.save_outlined,
+                    filled: false,
+                    onPressed: _saveCounters,
+                  ),
+                ],
               ],
             ),
           ),
