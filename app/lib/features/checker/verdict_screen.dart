@@ -14,6 +14,28 @@ import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 import '../brake/brake_screen.dart';
 
+/// Verdict presentation: word + icon + color, never color alone.
+///
+/// The can't-tell state (middle-band calibrated score, no quoted
+/// evidence) is deliberately distinct from "Suspicious": a help icon
+/// and a muted grey-blue instead of the amber warning triangle,
+/// because the honest message is "we don't know", not "warning signs
+/// found". The level underneath stays suspicious, the risk meter
+/// still shows the middle segment, and the brake button below stays
+/// available — uncertainty is exactly when the brake matters.
+Color _verdictColor(AnalysisResult result) =>
+    result.cantTell ? WireBrakeColors.textSecondary : riskColor(result.level);
+
+Color _verdictBackground(AnalysisResult result) => result.cantTell
+    ? WireBrakeColors.surfaceHigh
+    : riskBackground(result.level);
+
+IconData _verdictIcon(AnalysisResult result) =>
+    result.cantTell ? Icons.help_outline : riskIcon(result.level);
+
+String _verdictLabel(AnalysisResult result) =>
+    result.cantTell ? "We can't tell" : riskLabel(result.level);
+
 /// Arguments for the verdict screen. [checkedText] is held in memory only
 /// (for the optional backend second opinion) and never stored.
 class VerdictArgs {
@@ -94,28 +116,33 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: riskBackground(result.level),
+            color: _verdictBackground(result),
             borderRadius: BorderRadius.circular(WbRadius.lg),
-            border: Border.all(color: riskColor(result.level), width: 2),
+            border: Border.all(color: _verdictColor(result), width: 2),
           ),
           child: Column(
             children: [
               Icon(
-                riskIcon(result.level),
-                color: riskColor(result.level),
+                _verdictIcon(result),
+                color: _verdictColor(result),
                 size: 56,
               ),
               const SizedBox(height: 12),
               Text(
-                riskLabel(result.level),
+                _verdictLabel(result),
                 style: textTheme.displaySmall?.copyWith(
-                  color: riskColor(result.level),
+                  color: _verdictColor(result),
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                result.headline,
+                // The can't-tell headline repeats the label; say what
+                // it means instead of saying it twice.
+                result.cantTell
+                    ? 'Not enough evidence either way — please check '
+                          'before you act.'
+                    : result.headline,
                 style: textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),

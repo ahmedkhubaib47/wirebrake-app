@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../features/brake/brake_screen.dart';
+import '../features/case/case_screen.dart';
 import '../features/checker/checker_screen.dart';
 import '../features/checker/verdict_screen.dart';
 import '../features/conversation/conversation_screen.dart';
@@ -44,6 +45,7 @@ GoRouter buildRouter() {
         builder: (context, state) =>
             BrakeScreen(args: state.extra as BrakeArgs? ?? const BrakeArgs()),
       ),
+      GoRoute(path: '/case', builder: (context, state) => const CaseScreen()),
       GoRoute(
         path: '/drills',
         builder: (context, state) => const DrillsScreen(),

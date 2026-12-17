@@ -16,7 +16,7 @@ void main() {
   group('brake policy asset', () {
     test('asset parses with engine parser and matches defaults', () async {
       final policy = await loadBrakePolicy();
-      expect(policy.policyVersion, '0.2.0');
+      expect(policy.policyVersion, '0.3.0');
       expect(
         policy.irreversibility[BrakeRail.cashCourier],
         BrakePolicy.defaultPolicy.irreversibility[BrakeRail.cashCourier],

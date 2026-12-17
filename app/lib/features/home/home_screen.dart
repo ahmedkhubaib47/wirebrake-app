@@ -197,6 +197,14 @@ class HomeScreen extends ConsumerWidget {
               onTap: () => context.push('/conversation'),
             ),
             _HomeLink(
+              icon: Icons.timeline_outlined,
+              title: 'Case timeline',
+              subtitle:
+                  'Messages from one sender, in order. '
+                  'See where it turned red.',
+              onTap: () => context.push('/case'),
+            ),
+            _HomeLink(
               icon: Icons.school_outlined,
               title: 'Practice drills',
               subtitle: 'Spot the warning signs in practice messages.',

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/common.dart';
+import 'quiz.dart';
 
 /// One practice scenario. All drill content is stylized and defensive:
 /// written from the customer's point of view to teach warning signs,
@@ -217,21 +219,66 @@ const drills = <Drill>[
   ),
 ];
 
-class DrillsScreen extends StatefulWidget {
+class DrillsScreen extends ConsumerStatefulWidget {
   const DrillsScreen({super.key});
 
   @override
-  State<DrillsScreen> createState() => _DrillsScreenState();
+  ConsumerState<DrillsScreen> createState() => _DrillsScreenState();
 }
 
-class _DrillsScreenState extends State<DrillsScreen> {
+class _DrillsScreenState extends ConsumerState<DrillsScreen> {
   int? _openIndex;
   int? _chosen;
+  QuizPhase? _quizPhase;
+  QuizResult? _beforeResult;
+  QuizResult? _afterResult;
   final Set<int> _completed = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuizResults();
+  }
+
+  Future<void> _loadQuizResults() async {
+    final store = ref.read(quizStoreProvider);
+    final before = await store.latest(QuizPhase.before);
+    final after = await store.latest(QuizPhase.after);
+    if (!mounted) return;
+    setState(() {
+      _beforeResult = before;
+      _afterResult = after;
+    });
+  }
+
+  String _quizSubtitle(QuizPhase phase, QuizResult? result) {
+    if (result == null) {
+      return phase == QuizPhase.before
+          ? '5 quick questions. See where you stand.'
+          : '5 quick questions like the first quiz. See your progress.';
+    }
+    return 'Last score: ${result.score} of ${result.total}. '
+        'Tap to take it again.';
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    if (_quizPhase != null) {
+      return QuizView(
+        phase: _quizPhase!,
+        onDone: (result) {
+          setState(() {
+            _quizPhase = null;
+            if (result.phase == QuizPhase.before) {
+              _beforeResult = result;
+            } else {
+              _afterResult = result;
+            }
+          });
+        },
+      );
+    }
     if (_openIndex == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Practice drills')),
@@ -247,6 +294,50 @@ class _DrillsScreenState extends State<DrillsScreen> {
             Text(
               'Completed ${_completed.length} of ${drills.length}.',
               style: textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            Card(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.quiz_outlined,
+                      color: WireBrakeColors.teal,
+                      size: 30,
+                    ),
+                    title: const Text('Before the drills quiz'),
+                    subtitle: Text(
+                      _quizSubtitle(QuizPhase.before, _beforeResult),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => setState(() => _quizPhase = QuizPhase.before),
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.emoji_events_outlined,
+                      color: WireBrakeColors.teal,
+                      size: 30,
+                    ),
+                    title: const Text('After the drills quiz'),
+                    subtitle: Text(
+                      _quizSubtitle(QuizPhase.after, _afterResult),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => setState(() => _quizPhase = QuizPhase.after),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Quiz scores are saved only on this phone.',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             for (var i = 0; i < drills.length; i++)

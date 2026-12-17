@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:wirebrake_engine/wirebrake_engine.dart';
+
 import '../../app/providers.dart';
 import '../../core/widgets/common.dart';
+import '../case/case_store.dart';
 import 'verdict_screen.dart';
 
 enum CheckKind { message, link, phone }
@@ -81,6 +84,20 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _addToCase() async {
+    final text = _textController.text.trim();
+    if (text.isEmpty) {
+      setState(() => _error = 'Paste or type something first.');
+      return;
+    }
+    final result = ref.read(engineProvider).analyze(text);
+    await ref
+        .read(caseStoreProvider)
+        .add(CaseMessage.fromAnalysis(text, DateTime.now(), result));
+    if (!mounted) return;
+    await context.push('/case');
   }
 
   @override
@@ -163,9 +180,17 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
             onPressed: _check,
           ),
           const SizedBox(height: 12),
+          BigButton(
+            label: 'Add to case timeline',
+            icon: Icons.timeline_outlined,
+            filled: false,
+            onPressed: _addToCase,
+          ),
+          const SizedBox(height: 12),
           Text(
             'The check happens on your phone. What you paste is not stored '
-            'and not sent anywhere.',
+            'and not sent anywhere, unless you add it to your case '
+            'timeline, which also stays on this phone.',
             style: textTheme.bodyMedium,
           ),
         ],

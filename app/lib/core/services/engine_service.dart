@@ -4,17 +4,35 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
-/// Loads the on-device ML weights asset if present. If the asset is
-/// missing or unreadable, the engine runs rules-only. This must never
-/// crash the app: a rules-only check is far better than no check.
+/// Loads the on-device ML weights and score-calibration assets if
+/// present. Each loads independently: a missing/corrupt weights asset
+/// means rules-only scoring, and a missing/corrupt calibration asset
+/// means the raw ranking score is used uncalibrated (pre-v0.3
+/// behavior). This must never crash the app: a degraded check is far
+/// better than no check.
+///
+/// With calibration loaded, `AnalysisResult.score` is the calibrated
+/// estimated P(scam) — which is also what the brake consumes as its
+/// probability — and middle-band, no-evidence results come back as
+/// `cantTell` ("We can't tell").
 Future<ScamEngine> loadEngine() async {
+  MlScorer? mlScorer;
   try {
     final raw = await rootBundle.loadString('assets/model_weights.json');
     final weights = jsonDecode(raw) as Map<String, dynamic>;
-    return ScamEngine(mlScorer: MlScorer.fromJson(weights));
+    mlScorer = MlScorer.fromJson(weights);
   } catch (_) {
-    return ScamEngine();
+    mlScorer = null;
   }
+  CalibrationMap? calibration;
+  try {
+    final raw = await rootBundle.loadString('assets/calibration.json');
+    final json = jsonDecode(raw) as Map<String, dynamic>;
+    calibration = CalibrationMap.fromJson(json);
+  } catch (_) {
+    calibration = null;
+  }
+  return ScamEngine(mlScorer: mlScorer, calibration: calibration);
 }
 
 /// Result from the optional backend second opinion.
