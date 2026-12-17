@@ -215,11 +215,32 @@ class AnalysisResult {
     required this.headline,
     required this.nextStep,
     this.extraction,
+    this.rawScore,
+    this.cantTell = false,
   });
 
-  /// Calibrated risk score, 0..1. Higher means more warning signs.
-  /// A low score never proves a message is safe.
+  /// Risk score, 0..1. Higher means more warning signs.
+  ///
+  /// When the engine has a calibration map (the shipped app loads
+  /// `assets/calibration.json`), this is the **calibrated** estimate
+  /// of P(scam) and the traffic-light [level] thresholds apply to it;
+  /// [rawScore] keeps the pre-calibration ranking score. Without a
+  /// calibration map, [score] is the raw ranking score itself. Either
+  /// way, a low score never proves a message is safe.
   final double score;
+
+  /// The engine's raw ranking score before calibration, 0..1. Always
+  /// set by the engine (equal to [score] when no calibration map is
+  /// loaded); null only in hand-built results.
+  final double? rawScore;
+
+  /// True when the engine honestly cannot tell: the (calibrated)
+  /// score sits in the middle band and there is no quoted rule
+  /// evidence either way. The level stays suspicious, the headline
+  /// says "We can't tell", and the next step routes to independent
+  /// verification instead of implying a verdict the evidence does not
+  /// support. See `CalibrationMap` and `ScamEngine`.
+  final bool cantTell;
 
   /// Traffic-light level: danger >= 0.65, suspicious >= 0.35, else low
   /// (amount-aware escalation can raise the level; see engine docs).
@@ -245,9 +266,9 @@ class AnalysisResult {
   final PaymentExtraction? extraction;
 
   @override
-  String toString() =>
-      'AnalysisResult(score=${score.toStringAsFixed(2)}, level=${level.name}, '
-      'hits=${hits.length}, typologies=$typologies)';
+  String toString() => 'AnalysisResult(score=${score.toStringAsFixed(2)}, '
+      'rawScore=${rawScore?.toStringAsFixed(2)}, level=${level.name}, '
+      'cantTell=$cantTell, hits=${hits.length}, typologies=$typologies)';
 }
 
 /// Checks the evidence invariant: [hit]'s quoted evidence must be exactly

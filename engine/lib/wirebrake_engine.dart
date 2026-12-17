@@ -28,6 +28,7 @@
 library;
 
 export 'src/brake.dart' show BrakeDecision, BrakePolicy, BrakeRail;
+export 'src/calibration.dart' show CalibrationMap;
 export 'src/engine.dart' show ScamEngine;
 export 'src/extract.dart' show extractPayment;
 export 'src/ml_scorer.dart' show MlScorer;
@@ -42,3 +43,15 @@ export 'src/models.dart'
         TypologyMatch,
         isValidEvidence;
 export 'src/normalize.dart' show NormalizedText, normalizeText;
+export 'src/case.dart'
+    show
+        CaseAnalysis,
+        CaseMessage,
+        ScamStage,
+        ScamStageLabel,
+        analyzeCase,
+        caseDecayFactor,
+        caseStageBonusCap,
+        caseStageBonusPerStep,
+        caseStageWindow,
+        detectStage;

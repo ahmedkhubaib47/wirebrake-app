@@ -1,4 +1,4 @@
-/// Loss-weighted brake policy (v0.2).
+/// Loss-weighted brake policy (v0.3).
 ///
 /// The brake answers one question: *how much friction is this payment
 /// worth?* It combines three inputs into an expected loss:
@@ -7,10 +7,20 @@
 /// expectedLoss = scamProbability x amountUsd x railIrreversibility
 /// ```
 ///
-/// * `scamProbability` is the engine/ML score for the conversation.
-///   It is a ranking score, not a calibrated probability, so the
-///   expected loss is a ranking device for friction, not a dollar
-///   forecast. Calibration work is tracked separately.
+/// * `scamProbability` is the engine's **calibrated** score for the
+///   conversation (v0.3): `AnalysisResult.score` after the
+///   CalibrationMap in calibration.dart maps the raw ranking
+///   score to an estimated P(scam), fitted by isotonic regression on
+///   cross-fitted scores (`tools/calibrate.py`,
+///   `results/v0.3_calibration.md`). Callers must pass the calibrated
+///   score, not `rawScore`. The estimate is only as good as its
+///   synthetic fitting mixture, so expected loss remains a friction
+///   ranking device with a probability-shaped input — better grounded
+///   than the v0.2 uncalibrated score, still not a dollar forecast.
+///   If calibration failed to load, the raw score is passed instead
+///   and friction runs somewhat hot on legitimate payments (the raw
+///   legitimate median was ~0.16); that degradation is deliberate —
+///   a hotter brake beats no brake.
 /// * `amountUsd` is the money about to move.
 /// * `railIrreversibility` is the share of the money that is
 ///   realistically unrecoverable once sent, per payment rail. The
@@ -54,13 +64,15 @@
 ///
 /// These thresholds are starting assumptions too, informed by the
 /// trade-off simulation in `tools/brake_simulation.py`
-/// (`results/v0.2_brake_tradeoff.md`). Two facts from that simulation
-/// set the scale: the score is uncalibrated with a legitimate median
-/// around 0.16, so bands much below $50/$500/$5,000 put verification
-/// friction on most large legitimate payments; and prevention
-/// saturates as thresholds drop (effectiveness caps), while
-/// legitimate friction keeps climbing. The shipped bands are a
-/// starting position on a synthetic curve, not an optimum.
+/// (`results/v0.2_brake_tradeoff.md`, re-run with calibrated
+/// probabilities in `results/v0.3_brake_tradeoff.md`). In v0.2 the
+/// uncalibrated score's legitimate median around 0.16 put
+/// verification friction (>= level 2) on 0.473 of legitimate
+/// benchmark payments at these bands; v0.3 keeps the same dollar
+/// bands and lets calibration move the probability input instead, so
+/// the v0.2/v0.3 comparison isolates what calibration bought. The
+/// shipped bands are a starting position on a synthetic curve, not
+/// an optimum.
 ///
 /// **The brake never blocks.** Every level is advisory: it slows the
 /// user down, explains, and asks for verification. The user can
@@ -283,9 +295,9 @@ class BrakePolicy {
   /// unknown (fallback capped at level 2).
   final List<double> unknownAmountProbabilityThresholds;
 
-  /// The shipped v0.2 policy, mirroring `data/brake_policy.json`.
+  /// The shipped v0.3 policy, mirroring `data/brake_policy.json`.
   static final BrakePolicy defaultPolicy = BrakePolicy(
-    policyVersion: '0.2.0',
+    policyVersion: '0.3.0',
     irreversibility: const {
       BrakeRail.cashCourier: 1.0,
       BrakeRail.crypto: 1.0,

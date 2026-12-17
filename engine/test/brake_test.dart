@@ -12,7 +12,7 @@ void main() {
       final d = policy.evaluate(0.5, 1000, BrakeRail.wire);
       expect(d.expectedLoss, closeTo(0.5 * 1000 * 0.9, 1e-9));
       expect(d.irreversibility, 0.9);
-      expect(d.policyVersion, '0.2.0');
+      expect(d.policyVersion, '0.3.0');
     });
 
     test('task-specified rail weights', () {
@@ -200,7 +200,7 @@ void main() {
       expect(file.existsSync(), isTrue,
           reason: 'run engine tests from the repo checkout');
       final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-      expect(json['policy_version'], '0.2.0');
+      expect(json['policy_version'], '0.3.0');
       expect(json['blocks_payment'], isFalse);
       expect(json['assumptions'], contains('STARTING ASSUMPTIONS'));
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'calibration.dart';
 import 'extract.dart';
 import 'ml_scorer.dart';
 import 'models.dart';
@@ -36,6 +37,27 @@ import 'typologies.dart';
 /// amount is the one passed to [analyze] when given, otherwise the
 /// amount extracted from the text itself (see [PaymentExtraction]).
 ///
+/// Calibration (v0.3): when a [CalibrationMap] is supplied, the raw
+/// combined score is mapped through it and the result is
+/// [AnalysisResult.score] — an estimated P(scam) — with the raw score
+/// kept in [AnalysisResult.rawScore]. The traffic-light thresholds
+/// then apply to the calibrated score, so "suspicious" means an
+/// estimated probability in [0.35, 0.65), and the brake's expected
+/// loss consumes a probability rather than a ranking score. Without a
+/// map, behavior is exactly the pre-v0.3 raw-score engine. The amount
+/// boost is part of the raw score before calibration (the map is
+/// monotone, so bigger money still never lowers the score).
+///
+/// "Can't tell": when the final score sits in the calibration middle
+/// band ([CalibrationMap.middleBandLo]..[CalibrationMap.middleBandHi],
+/// shipped as [0.35, 0.65); the same band on the raw score when no map
+/// is loaded) **and** no warning-sign rule fired, the engine admits
+/// uncertainty instead of implying a verdict: [AnalysisResult.cantTell]
+/// is true, the level stays suspicious, the headline is "We can't
+/// tell", and the next step routes to checking through a number the
+/// user already trusts. Middle-band scores *with* quoted evidence keep
+/// the ordinary suspicious verdict — there, the evidence is the point.
+///
 /// Obfuscation: the rule and typology layers match against normalized
 /// and leet copies of the text (homoglyphs, zero-width characters,
 /// spaced-out and leetspeak keywords folded away), with evidence always
@@ -48,9 +70,15 @@ import 'typologies.dart';
 /// ever pattern-matched. Text telling a checker to mark it safe is
 /// scored as a manipulation cue and can only raise the score.
 class ScamEngine {
-  ScamEngine({MlScorer? mlScorer}) : _mlScorer = mlScorer;
+  ScamEngine({MlScorer? mlScorer, CalibrationMap? calibration})
+      : _mlScorer = mlScorer,
+        _calibration = calibration;
 
   final MlScorer? _mlScorer;
+  final CalibrationMap? _calibration;
+
+  /// The calibration map in use, or null for raw-score operation.
+  CalibrationMap? get calibration => _calibration;
 
   /// Score at or above which the level is [RiskLevel.danger].
   static const double dangerThreshold = 0.65;
@@ -114,24 +142,60 @@ class ScamEngine {
         amountBoost = 0.05;
       }
     }
-    score = (score + amountBoost).clamp(0.0, 0.99);
+    final rawScore = (score + amountBoost).clamp(0.0, 0.99).toDouble();
 
-    var level = _levelFor(score);
+    // Calibration: score becomes estimated P(scam); thresholds and
+    // the brake then operate on a probability. No map -> raw score,
+    // unchanged pre-v0.3 behavior.
+    final calibration = _calibration;
+    final calibratedScore =
+        calibration == null ? rawScore : calibration.apply(rawScore);
+
+    var level = _levelFor(calibratedScore);
     // A large amount about to move on a money request is never "low",
     // even if the words look calm: the brake check itself is the point.
     if (amountBoost > 0 && level == RiskLevel.low) {
       level = RiskLevel.suspicious;
     }
 
+    // "Can't tell": middle-band probability with no quoted rule
+    // evidence. Level stays suspicious; the words admit uncertainty.
+    final inMiddleBand = calibration == null
+        ? calibratedScore >= suspiciousThreshold &&
+            calibratedScore < dangerThreshold
+        : calibration.isMiddleBand(calibratedScore);
+    final cantTell = inMiddleBand && hits.isEmpty;
+    if (cantTell) {
+      level = RiskLevel.suspicious;
+    }
+
     return AnalysisResult(
-      score: score,
+      score: calibratedScore,
+      rawScore: rawScore,
+      cantTell: cantTell,
       level: level,
       hits: hits,
       typologies: typologies,
-      headline: _headline(level),
-      nextStep: _nextStep(level, amountUsd: effectiveAmountUsd, hits: hits),
+      headline: cantTell ? "We can't tell" : _headline(level),
+      nextStep: cantTell
+          ? _cantTellNextStep(amountUsd: effectiveAmountUsd)
+          : _nextStep(level, amountUsd: effectiveAmountUsd, hits: hits),
       extraction: extraction,
     );
+  }
+
+  String _cantTellNextStep({double? amountUsd}) {
+    final amountNote = amountUsd != null && amountUsd >= 1000
+        ? ' Because of the amount involved, take extra time — a real '
+            'payment can wait, and a mistaken one may not come back.'
+        : '';
+    return 'We could not find clear warning signs, but we also cannot '
+        'say this is safe. Check using a number you already trust — '
+        'call the person, bank, or company on a number you already '
+        'have (not one from this message), or use your family safe '
+        'word — before you send money, click a link, or read out any '
+        'code. If you are about to pay, start the brake below and '
+        'tell a trusted contact first.$amountNote';
   }
 
   RiskLevel _levelFor(double score) {
