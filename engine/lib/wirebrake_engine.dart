@@ -25,12 +25,16 @@
 library;
 
 export 'src/engine.dart' show ScamEngine;
+export 'src/extract.dart' show extractPayment;
 export 'src/ml_scorer.dart' show MlScorer;
 export 'src/models.dart'
     show
         AnalysisResult,
+        PaymentExtraction,
+        PaymentRail,
         RiskLevel,
         SignalHit,
         SignalType,
         TypologyMatch,
         isValidEvidence;
+export 'src/normalize.dart' show NormalizedText, normalizeText;

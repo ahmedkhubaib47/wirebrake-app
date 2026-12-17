@@ -1,21 +1,100 @@
-# WireBrake Privacy Policy (draft for store submission)
+# WireBrake Privacy Policy
 
-Last updated: 2026-12-16. This draft must be reviewed before public release and hosted at a public URL for Google Play / App Store submission.
+**Effective date: 2026-12-16** (applies to WireBrake v0.1)
 
-## What WireBrake collects
-By default: nothing. WireBrake works on your device without an account. Messages you check are analyzed on the device and are not stored or transmitted.
+WireBrake is a scam-prevention app. It is built so that checking a
+message does not require giving up your privacy: there is no account,
+checking happens on your device, and nothing is collected by default.
 
-## Optional features you control
-- **Verdict history (off by default):** stores only the verdict (risk level) and date on your device. Never the message.
-- **Cloud second opinion (off by default):** if you enable it and configure a server, the text you choose to check is sent to that server over HTTPS for analysis. The reference server does not log or store message content.
-- **Family alerts:** if you send an alert, it contains a risk level and timestamp. Alerts you compose via SMS/share are sent by your own messaging apps.
-- **Safe word and trusted contacts:** stored only on your device (safe word in secure storage). Never uploaded.
+## The short version
+
+- No account, no sign-up.
+- Messages you check are analyzed **on your device** and are **not
+  stored or transmitted** by default.
+- No advertising, no third-party trackers, no analytics, no sale of
+  data.
+- WireBrake never reads or uploads your contacts, text messages, or
+  call log. You choose what to check, by pasting it or sharing it to
+  the app.
+
+## What stays on your device
+
+WireBrake stores the following **only on your phone**, so the app can
+work for you:
+
+- **Settings** — for example, elder mode and the options below.
+- **Family safe word** — stored only in the device's secure storage
+  (Android Keystore / iOS Keychain). It is never synced, never
+  uploaded, and never printed on the printable fridge card.
+- **Trusted contacts you add** — the name, phone number, and
+  relationship you type in, so you can alert them with one tap. These
+  are never uploaded, and WireBrake does not read your address book.
+- **Alert history** — a local record that an alert was composed: the
+  time, the risk level, and the contact's name. No message content.
+
+## Optional features you control (all off by default)
+
+- **Verdict history (off by default).** If you turn it on, WireBrake
+  keeps a list of past verdicts on your device: risk level, score,
+  and date only. The checked message itself is never stored.
+- **Online second opinion (off by default).** If you enable it and
+  configure a server, the text you choose to check is sent to that
+  server over HTTPS for analysis. The reference server does not log
+  or store message content. If you point the app at a server run by
+  someone else, that operator's practices apply to what you send
+  them. Any API key you enter for the server is kept in the device's
+  secure storage.
+- **Family alerts.** When you alert a trusted contact, the alert
+  carries a risk level and a timestamp, not message content. Alerts
+  composed through SMS or the share sheet are sent by your own
+  messaging apps and carrier, under their terms.
 
 ## What WireBrake never does
-No advertising. No third-party trackers or analytics. No sale of data. No reading of your texts, calls, or contacts.
 
-## Deletion
-Settings → Delete all data removes everything WireBrake stored on the device.
+- No advertising and no ad identifiers.
+- No third-party trackers or analytics SDKs, and no usage telemetry.
+- No sale or sharing of personal data.
+- No reading of your texts, calls, contacts, photos, or location.
+- No microphone or accessibility access in v0.1.
+
+## Permissions
+
+- **Internet** — only for the optional online second opinion you
+  enable.
+- **Notifications** — only if you enable alerts or reminders.
+
+WireBrake does not request SMS, call-log, contacts, microphone, or
+location permissions.
+
+## Deleting your data
+
+**Settings → Delete all my data** removes everything WireBrake has
+stored on the device: settings, the safe word, trusted contacts,
+alert history, and any saved verdicts. Uninstalling the app also
+removes its on-device data. There is no WireBrake account and no
+server-side copy of your data to delete; if you used the optional
+online second opinion with a server run by someone else, contact
+that operator about anything you sent them.
+
+## Children's privacy
+
+WireBrake is made for adults, including older adults. It is not
+directed at children under 13, and it does not knowingly collect
+personal information from children. Since WireBrake collects nothing
+by default, there is nothing to delete; a parent or guardian with
+questions can contact us as below.
+
+## Changes to this policy
+
+If this policy changes, the updated version will be published in
+this repository with a new effective date, and material changes will
+be noted in the app's changelog. Continued use of WireBrake after a
+change takes effect means you accept the updated policy.
 
 ## Contact
-To be completed before release.
+
+Questions about this policy: open an issue in the public WireBrake
+repository at
+[github.com/ahmedkhubaib47/wirebrake/issues](https://github.com/ahmedkhubaib47/wirebrake/issues).
+Please do not post personal information or the contents of a scam
+message you received in a public issue.

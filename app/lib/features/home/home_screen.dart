@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/widgets/common.dart';
 
-/// Home hub: brand header, one hero action (check), protection status,
-/// then the rest of the toolkit as designed rows. Not a plain menu.
+/// Home hub: brand header, then the three doors as the clear primary
+/// actions (check a message / about to pay / already paid), protection
+/// status, and the rest of the toolkit as secondary rows.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -70,30 +71,36 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 22),
-            _HeroCheckCard(onTap: () => context.push('/checker')),
+            // The three doors: the primary actions, in the order a
+            // worried person needs them. Everything else is secondary.
+            _DoorCard(
+              icon: Icons.shield_outlined,
+              title: 'Check a message',
+              subtitle:
+                  'Paste a text, link, or number. '
+                  'Get a verdict in seconds.',
+              filled: true,
+              onTap: () => context.push('/checker'),
+            ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionTile(
-                    icon: Icons.pan_tool_outlined,
-                    iconColor: WireBrakeColors.amber,
-                    title: 'About to send money? Start the brake',
-                    subtitle: 'Slow a payment down',
-                    onTap: () => context.push('/brake'),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: _ActionTile(
-                    icon: Icons.forum_outlined,
-                    iconColor: WireBrakeColors.steel,
-                    title: 'Check a whole conversation',
-                    subtitle: 'Paste a full chat',
-                    onTap: () => context.push('/conversation'),
-                  ),
-                ),
-              ],
+            _DoorCard(
+              icon: Icons.pan_tool_outlined,
+              iconColor: WireBrakeColors.amber,
+              title: "I'm about to pay someone",
+              subtitle:
+                  'Start the brake. Slow the payment down '
+                  'and check first.',
+              onTap: () => context.push('/brake'),
+            ),
+            const SizedBox(height: 14),
+            _DoorCard(
+              icon: Icons.healing_outlined,
+              iconColor: WireBrakeColors.steel,
+              title: 'I already paid',
+              subtitle:
+                  'Golden Hour recovery plan. The first hours '
+                  'matter most, so start here.',
+              onTap: () => context.push('/recovery'),
             ),
             const SizedBox(height: 22),
             Text('Your protection', style: textTheme.titleLarge),
@@ -184,6 +191,12 @@ class HomeScreen extends ConsumerWidget {
             Text('More tools', style: textTheme.titleLarge),
             const SizedBox(height: 10),
             _HomeLink(
+              icon: Icons.forum_outlined,
+              title: 'Check a whole conversation',
+              subtitle: 'Paste a full chat, message by message.',
+              onTap: () => context.push('/conversation'),
+            ),
+            _HomeLink(
               icon: Icons.school_outlined,
               title: 'Practice drills',
               subtitle: 'Spot the warning signs in practice messages.',
@@ -194,13 +207,6 @@ class HomeScreen extends ConsumerWidget {
               title: 'Trusted contacts',
               subtitle: 'Family you can alert with one tap.',
               onTap: () => context.push('/family'),
-            ),
-            _HomeLink(
-              icon: Icons.healing_outlined,
-              title: 'Something already happened?',
-              subtitle:
-                  'Step-by-step help if money was sent or a link clicked.',
-              onTap: () => context.push('/recovery'),
             ),
             const SizedBox(height: 18),
             Container(
@@ -241,41 +247,71 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The hero action: one big red "check" surface.
-class _HeroCheckCard extends StatelessWidget {
-  const _HeroCheckCard({required this.onTap});
+/// One of the three primary doors on home. The first door is the
+/// filled signal-red surface; the other two are ink-navy surfaces with
+/// an accent icon, so all three read as primary without shouting.
+class _DoorCard extends StatelessWidget {
+  const _DoorCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.iconColor = WireBrakeColors.steel,
+    this.filled = false,
+  });
 
+  final IconData icon;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
+  final Color iconColor;
+
+  /// Filled = signal-red surface with white text (first door only).
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final titleColor = filled ? Colors.white : WireBrakeColors.textPrimary;
+    final subtitleColor = filled ? Colors.white : WireBrakeColors.textSecondary;
     return Semantics(
       button: true,
-      label: 'Check a message',
+      label: title,
       child: Material(
-        color: WireBrakeColors.brakeDeep,
+        color: filled ? WireBrakeColors.brakeDeep : WireBrakeColors.surface,
         borderRadius: BorderRadius.circular(WbRadius.lg),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(WbRadius.lg),
-          child: Padding(
+          child: Container(
             padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(WbRadius.lg),
+              border: Border.all(
+                color: filled
+                    ? WireBrakeColors.brakeDeep
+                    : WireBrakeColors.outline,
+              ),
+            ),
             child: Row(
               children: [
                 Container(
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: filled
+                        ? Colors.white.withValues(alpha: 0.16)
+                        : WireBrakeColors.surfaceHigh,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.45),
+                      color: filled
+                          ? Colors.white.withValues(alpha: 0.45)
+                          : WireBrakeColors.outline,
                     ),
                   ),
-                  child: const Icon(
-                    Icons.shield_outlined,
-                    color: Colors.white,
+                  child: Icon(
+                    icon,
+                    color: filled ? Colors.white : iconColor,
                     size: 32,
                   ),
                 ),
@@ -285,78 +321,23 @@ class _HeroCheckCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Check a message',
+                        title,
                         style: textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
+                          color: titleColor,
                           fontSize: 24,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Paste a text, link, or number. '
-                        'Get a verdict in seconds.',
+                        subtitle,
                         style: textTheme.bodyMedium?.copyWith(
-                          color: Colors.white,
+                          color: subtitleColor,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: Colors.white,
-                  size: 30,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Semantics(
-      button: true,
-      label: title,
-      child: Material(
-        color: WireBrakeColors.surface,
-        borderRadius: BorderRadius.circular(WbRadius.lg),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(WbRadius.lg),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(WbRadius.lg),
-              border: Border.all(color: WireBrakeColors.outline),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconChip(icon: icon, color: iconColor),
-                const SizedBox(height: 14),
-                Text(title, style: textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(subtitle, style: textTheme.bodyMedium),
+                Icon(Icons.arrow_forward_rounded, color: titleColor, size: 30),
               ],
             ),
           ),

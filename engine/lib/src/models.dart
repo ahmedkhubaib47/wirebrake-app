@@ -112,6 +112,99 @@ class TypologyMatch {
   String toString() => 'TypologyMatch($id, ${confidence.toStringAsFixed(2)})';
 }
 
+/// How the money is being asked to move, as extracted from the text.
+///
+/// The hard-to-reverse rails (gift cards, crypto, wire, cash courier)
+/// are the ones scammers steer people toward; [p2p] and [check] are
+/// ordinary rails that still matter when the payee is new or the amount
+/// is large. [other] covers named rails outside the main list (money
+/// order, prepaid card, plain bank transfer).
+enum PaymentRail {
+  wire,
+  p2p,
+  giftCard,
+  crypto,
+  cryptoAtm,
+  cashCourier,
+  overnightMail,
+  check,
+  other,
+}
+
+/// Structured payment facts pulled out of the analyzed text: how much,
+/// by what rail, to a new payee or not, and under what deadline.
+///
+/// Produced by `extractPayment`. Amount and rail carry the exact quoted
+/// evidence and its offsets, with the same invariant as [SignalHit]:
+/// `amountEvidence == text.substring(amountStart, amountEnd)` (and
+/// likewise for the rail), even when the text was obfuscated.
+class PaymentExtraction {
+  const PaymentExtraction({
+    this.amountUsd,
+    this.rail,
+    this.railDetail,
+    this.payeeIsNew = false,
+    this.deadlineWords = const [],
+    this.amountEvidence,
+    this.amountStart,
+    this.amountEnd,
+    this.railEvidence,
+    this.railStart,
+    this.railEnd,
+    this.payeeEvidence,
+    this.payeeStart,
+    this.payeeEnd,
+  });
+
+  /// The amount of money mentioned, in US dollars, if one was found.
+  final double? amountUsd;
+
+  /// The payment rail mentioned, if any. When several rails are named,
+  /// this is the first one mentioned (see `extractPayment`).
+  final PaymentRail? rail;
+
+  /// Brand or app for the rail when named, e.g. `Zelle`, `Apple`,
+  /// `FedEx`, `Western Union`, `Bitcoin`. Null when the rail is named
+  /// generically ("gift cards", "wire transfer").
+  final String? railDetail;
+
+  /// True when the text says the payee/account is new, provided by the
+  /// requester, or unrecognized — a hallmark of redirected payments.
+  final bool payeeIsNew;
+
+  /// Deadline phrases found, in order, de-duplicated and in plain form
+  /// (e.g. `today`, `within 2 hours`), even if the original was
+  /// obfuscated (`t0day` is reported as `today`).
+  final List<String> deadlineWords;
+
+  /// Exact quote of the amount as written, with its offsets.
+  final String? amountEvidence;
+  final int? amountStart;
+  final int? amountEnd;
+
+  /// Exact quote of the rail mention as written, with its offsets.
+  final String? railEvidence;
+  final int? railStart;
+  final int? railEnd;
+
+  /// Exact quote of the new-payee phrase, with its offsets.
+  final String? payeeEvidence;
+  final int? payeeStart;
+  final int? payeeEnd;
+
+  bool get hasAmount => amountUsd != null;
+  bool get hasRail => rail != null;
+
+  /// True when nothing payment-related was found at all.
+  bool get isEmpty =>
+      amountUsd == null && rail == null && !payeeIsNew && deadlineWords.isEmpty;
+
+  @override
+  String toString() => 'PaymentExtraction(amountUsd: $amountUsd, '
+      'rail: ${rail?.name}, railDetail: $railDetail, '
+      'payeeIsNew: $payeeIsNew, deadlineWords: $deadlineWords)';
+}
+
 /// The full verdict for one piece of text.
 class AnalysisResult {
   const AnalysisResult({
@@ -121,6 +214,7 @@ class AnalysisResult {
     required this.typologies,
     required this.headline,
     required this.nextStep,
+    this.extraction,
   });
 
   /// Calibrated risk score, 0..1. Higher means more warning signs.
@@ -143,6 +237,12 @@ class AnalysisResult {
   /// One calm, concrete next step (pause, verify, alert a trusted
   /// contact). Always present, including for low scores.
   final String nextStep;
+
+  /// Payment facts extracted from the text (amount, rail, new payee,
+  /// deadlines). Always set by the engine; null only in hand-built
+  /// results. When the caller did not supply an amount, an extracted
+  /// amount is what amount-aware escalation used.
+  final PaymentExtraction? extraction;
 
   @override
   String toString() =>

@@ -80,6 +80,9 @@ const playbooks = <Playbook>[
   ),
 ];
 
+/// The Golden Hour recovery plan: what to do in the first hours after
+/// money was sent, a code was shared, or a link was clicked.
+/// (Route name stays /recovery.)
 class RecoveryScreen extends StatelessWidget {
   const RecoveryScreen({super.key});
 
@@ -96,13 +99,16 @@ class RecoveryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('If something happened')),
+      appBar: AppBar(title: const Text('Golden Hour recovery plan')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Text('The first hours matter most', style: textTheme.headlineSmall),
+          const SizedBox(height: 8),
           Text(
             'You are not alone, and it is not your fault. These scams '
-            'are designed by professionals. Work through the steps for '
+            'are designed by professionals. This Golden Hour recovery '
+            'plan walks you through what to do now, step by step, for '
             'your situation.',
             style: textTheme.bodyLarge,
           ),

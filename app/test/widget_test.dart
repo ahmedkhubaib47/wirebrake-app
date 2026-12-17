@@ -8,8 +8,12 @@ import 'helpers.dart';
 void main() {
   testWidgets('home shows the main actions and elder toggle', (tester) async {
     await pumpApp(tester);
+    // The three doors are the primary actions.
     expect(find.text('Check a message'), findsOneWidget);
-    expect(find.text('About to send money? Start the brake'), findsOneWidget);
+    expect(find.text("I'm about to pay someone"), findsOneWidget);
+    expect(find.text('I already paid'), findsOneWidget);
+    expect(find.textContaining('Golden Hour recovery plan'), findsOneWidget);
+    // Secondary entries are still reachable.
     expect(find.text('Check a whole conversation'), findsOneWidget);
     expect(find.text('Elder mode'), findsOneWidget);
     expect(find.textContaining('Put a brake on the scam'), findsOneWidget);
@@ -100,7 +104,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('About to send money? Start the brake'));
+    await tester.tap(find.text("I'm about to pay someone"));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, '5000');
@@ -194,11 +198,14 @@ void main() {
     expect(find.textContaining('Secrecy'), findsOneWidget);
   });
 
-  testWidgets('recovery playbooks and hotline are present', (tester) async {
+  testWidgets('Golden Hour recovery plan and hotline are present', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    await scrollTo(tester, find.text('Something already happened?'));
-    await tester.tap(find.text('Something already happened?'));
+    await tester.tap(find.text('I already paid'));
     await tester.pumpAndSettle();
+    expect(find.text('Golden Hour recovery plan'), findsOneWidget);
+    expect(find.text('The first hours matter most'), findsOneWidget);
     expect(find.text('I already sent money'), findsOneWidget);
     expect(find.text('I bought gift cards'), findsOneWidget);
     await scrollTo(tester, find.text('National Elder Fraud Hotline'));

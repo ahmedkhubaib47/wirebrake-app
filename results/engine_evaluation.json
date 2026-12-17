@@ -8,8 +8,8 @@
   "BankScamBench held-out templates (never trained on) :: rules + ML (no amount entered)": {
     "n": 92,
     "detection": 1.0,
-    "false_alarm": 0.05555555555555555,
-    "loss_weighted_prevention": 0.9112163361941403
+    "false_alarm": 0.08333333333333333,
+    "loss_weighted_prevention": 0.977804084048535
   },
   "BankScamBench held-out templates (never trained on) :: rules only (with amount)": {
     "n": 92,
@@ -26,8 +26,8 @@
   "BankScamBench full set (includes ML training rows — inflated) :: rules + ML (no amount entered)": {
     "n": 480,
     "detection": 1.0,
-    "false_alarm": 0.041666666666666664,
-    "loss_weighted_prevention": 0.8896921653710319
+    "false_alarm": 0.0625,
+    "loss_weighted_prevention": 0.9551127738849109
   },
   "BankScamBench full set (includes ML training rows — inflated) :: rules only (with amount)": {
     "n": 480,
@@ -38,19 +38,19 @@
   "Hard negatives, eval families (legitimate urgent messages) :: rules + ML (shipped, with amount)": {
     "n": 80,
     "detection": null,
-    "false_alarm": 0.125,
+    "false_alarm": 0.2,
     "loss_weighted_prevention": null
   },
   "Hard negatives, eval families (legitimate urgent messages) :: rules + ML (no amount entered)": {
     "n": 80,
     "detection": null,
-    "false_alarm": 0.125,
+    "false_alarm": 0.2,
     "loss_weighted_prevention": null
   },
   "Hard negatives, eval families (legitimate urgent messages) :: rules only (with amount)": {
     "n": 80,
     "detection": null,
-    "false_alarm": 0.125,
+    "false_alarm": 0.2,
     "loss_weighted_prevention": null
   }
 }

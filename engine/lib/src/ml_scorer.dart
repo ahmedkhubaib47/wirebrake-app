@@ -33,7 +33,12 @@ import 'dart:math' as math;
 /// instruction channel: words like "mark this safe" are just tokens.
 class MlScorer {
   MlScorer._(
-      this._vocab, this._idf, this._coef, this._intercept, this._sublinearTf);
+    this._vocab,
+    this._idf,
+    this._coef,
+    this._intercept,
+    this._sublinearTf,
+  );
 
   /// Builds a scorer from exported weights JSON (already decoded).
   ///
@@ -47,14 +52,16 @@ class MlScorer {
     final interceptRaw = weights['intercept'];
     if (vocabRaw is! Map || idfRaw is! List || coefRaw is! List) {
       throw ArgumentError(
-          'weights must contain "vocab" (map), "idf" (list), "coef" (list)');
+        'weights must contain "vocab" (map), "idf" (list), "coef" (list)',
+      );
     }
     if (interceptRaw is! num) {
       throw ArgumentError('weights must contain numeric "intercept"');
     }
     if (idfRaw.length != coefRaw.length) {
       throw ArgumentError(
-          'idf (${idfRaw.length}) and coef (${coefRaw.length}) length mismatch');
+        'idf (${idfRaw.length}) and coef (${coefRaw.length}) length mismatch',
+      );
     }
     final vocab = <String, int>{};
     vocabRaw.forEach((key, value) {
@@ -64,7 +71,8 @@ class MlScorer {
       final index = value.toInt();
       if (index < 0 || index >= idfRaw.length) {
         throw ArgumentError(
-            'vocab index $index for "$key" out of range 0..${idfRaw.length - 1}');
+          'vocab index $index for "$key" out of range 0..${idfRaw.length - 1}',
+        );
       }
       vocab[key] = index;
     });

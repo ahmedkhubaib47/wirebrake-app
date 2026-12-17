@@ -7,7 +7,7 @@ Engine: fixed warning-sign rules + typologies + on-device ML blend (`max(rules, 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
 | rules + ML (shipped, with amount) | 92 (56/36) | 1.000 [1.000, 1.000] | 0.222 [0.094, 0.368] | 0.978 [0.940, 1.000] |
-| rules + ML (no amount entered) | 92 (56/36) | 1.000 [1.000, 1.000] | 0.056 [0.000, 0.143] | 0.911 [0.792, 0.996] |
+| rules + ML (no amount entered) | 92 (56/36) | 1.000 [1.000, 1.000] | 0.083 [0.000, 0.182] | 0.978 [0.940, 1.000] |
 | rules only (with amount) | 92 (56/36) | 1.000 [1.000, 1.000] | 0.222 [0.094, 0.368] | 0.738 [0.640, 0.869] |
 
 ## BankScamBench full set (includes ML training rows — inflated)
@@ -15,16 +15,16 @@ Engine: fixed warning-sign rules + typologies + on-device ML blend (`max(rules, 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
 | rules + ML (shipped, with amount) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.354 [0.276, 0.432] | 0.973 [0.960, 0.984] |
-| rules + ML (no amount entered) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.042 [0.013, 0.076] | 0.890 [0.846, 0.931] |
+| rules + ML (no amount entered) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.063 [0.024, 0.104] | 0.955 [0.935, 0.972] |
 | rules only (with amount) | 480 (336/144) | 0.985 [0.971, 0.997] | 0.354 [0.276, 0.432] | 0.735 [0.694, 0.782] |
 
 ## Hard negatives, eval families (legitimate urgent messages)
 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
-| rules + ML (shipped, with amount) | 80 (0/80) | n/a n/a | 0.125 [0.063, 0.200] | n/a n/a |
-| rules + ML (no amount entered) | 80 (0/80) | n/a n/a | 0.125 [0.063, 0.200] | n/a n/a |
-| rules only (with amount) | 80 (0/80) | n/a n/a | 0.125 [0.063, 0.200] | n/a n/a |
+| rules + ML (shipped, with amount) | 80 (0/80) | n/a | 0.200 [0.125, 0.287] | n/a |
+| rules + ML (no amount entered) | 80 (0/80) | n/a | 0.200 [0.125, 0.287] | n/a |
+| rules only (with amount) | 80 (0/80) | n/a | 0.200 [0.125, 0.287] | n/a |
 
 ## Limitations
 

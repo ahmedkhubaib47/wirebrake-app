@@ -2,8 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-[![Android Build](https://github.com/ahmedkhubaib47/wirebrake/actions/workflows/ci-android.yml/badge.svg)](https://github.com/ahmedkhubaib47/wirebrake/actions/workflows/ci-android.yml)
-[![iOS Build](https://github.com/ahmedkhubaib47/wirebrake/actions/workflows/ci-ios.yml/badge.svg)](https://github.com/ahmedkhubaib47/wirebrake/actions/workflows/ci-ios.yml)
+> **Status: v0.1 (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -23,18 +22,19 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 
 | Feature | What it does |
 |---|---|
+| Three-door home | One calm home screen with three clear doors: check a message, start the brake before sending money, or get help if something already happened |
 | Message, link, and number checker | Paste or share text, a link, or a number; the verdict quotes the exact red-flag words as evidence |
 | Conversation risk score | Traffic-light escalation (safe / suspicious / danger) with one clear next step |
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
 | Money-movement brake | Friction checklist and cooling-off timer before wire, gift-card, crypto, or cash-courier payments; stronger intervention for larger amounts |
 | Practice drills | Rehearse scam scenarios before a real attack, clearly labeled as practice |
-| Recovery playbooks | Concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes |
+| Golden Hour recovery plan | Concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
 
 ## How detection works
 
-Detection is on-device first, in three layers (`engine/`, pure Dart, zero dependencies):
+Detection is on-device first, in three layers (pure Dart engine, zero dependencies). Before matching, text is normalized to defeat common obfuscation tricks — look-alike characters, inserted spacing or punctuation, and leetspeak-style substitutions — while evidence quotes still come from the original message. The engine also extracts the dollar amount and payment rail (wire, gift card, crypto, cash, and similar) mentioned in the text, so the brake can scale with what is actually at risk:
 
 1. **Fixed warning-sign rules.** Impersonation, sudden emergency, secrecy, urgency, isolation, authority pressure, unusual payment (gift card / crypto / wire / cash courier), remote-access request, code or password request, and link/QR risk. Every hit quotes the exact evidence span from the message.
 2. **Typology matchers.** Grandparent/distress, bank impersonation, government (IRS/SSA/Medicare), tech support, toll/unpaid fee, delivery, investment/crypto, romance, employment/task, and recovery scams, drawn from FTC/IC3 published typologies and the BankScamBench benchmark templates.
@@ -46,13 +46,13 @@ Full taxonomy: [docs/taxonomy.md](docs/taxonomy.md). Model details and limitatio
 
 ## Evaluation
 
-Integrated Dart engine, exactly as shipped ([results/engine_evaluation.md](results/engine_evaluation.md)). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
+Integrated Dart engine, exactly as shipped in v0.1 (evaluation rerun 2026-12-16; full report with the private source, available on request). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
 
 | Evaluation set | n | Detection | False alarm | Loss-weighted prevention |
 |---|---:|---:|---:|---:|
-| BankScamBench held-out templates, never trained on (no amount entered) | 92 | 1.000 [1.000, 1.000] | 0.056 [0.000, 0.143] | 0.911 [0.792, 0.996] |
+| BankScamBench held-out templates, never trained on (no amount entered) | 92 | 1.000 [1.000, 1.000] | 0.083 [0.000, 0.182] | 0.978 [0.940, 1.000] |
 | BankScamBench held-out templates (amount entered) | 92 | 1.000 [1.000, 1.000] | 0.222 [0.094, 0.368] | 0.978 [0.940, 1.000] |
-| Hard negatives — legitimate urgent messages, eval families | 80 | — | 0.125 [0.063, 0.200] | — |
+| Hard negatives — legitimate urgent messages, eval families | 80 | — | 0.200 [0.125, 0.287] | — |
 | UCI SMS Spam test split, ML model alone | 1,115 | 0.940 | 0.016 | — (AUC 0.984) |
 
 The higher false-alarm rate when an amount is entered is by design: large legitimate payments are floored to "suspicious" as a brake check, which the rubric counts as a false alarm.
@@ -61,6 +61,8 @@ The higher false-alarm rate when an amount is entered is by design: large legiti
 
 ## Architecture
 
+The source layout (private repository during development; this public repository holds the README and `docs/` only):
+
 ```
 app/       Flutter app (Android + iOS, one codebase)
 engine/    Detection engine — pure Dart package, tests, evaluation tool
@@ -68,20 +70,20 @@ backend/   Optional FastAPI backend — the app works fully without it
 tools/     ML training and evaluation scripts (Python)
 data/      Model weights, hard negatives, dataset documentation
 results/   Evaluation reports with bootstrap confidence intervals
-docs/      Taxonomy, safety design, model/data cards, privacy, CI workflows
+docs/      Taxonomy, safety design, model/data cards, privacy
 ```
 
-The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, recovery, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v1 requests no call-log or SMS-read permissions.
+The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.1 requests no call-log or SMS-read permissions.
 
 ## Getting started
+
+WireBrake v0.1 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
 
 CI pins **Flutter 3.38.5**, the version the app is built and tested against.
 
 ### Android
 
-Via CI (no local toolchain needed): the Android workflow runs engine tests, app analysis and tests, then builds debug and release APKs. Download the **WireBrake-APKs** artifact from the [Actions tab](https://github.com/ahmedkhubaib47/wirebrake/actions) and install the APK on the phone.
-
-Locally (Flutter 3.38.5, JDK 17, Android SDK 35):
+With source access, locally (Flutter 3.38.5, JDK 17, Android SDK 36):
 
 ```bash
 cd app
@@ -95,15 +97,15 @@ Install with `adb install app-debug.apk` or copy the APK to the phone.
 
 ### iOS
 
-One codebase; every plugin supports iOS (table in [docs/ios-build.md](docs/ios-build.md)). Compiling for iOS requires macOS with Xcode — Apple does not allow iOS builds on Linux or Windows. Free routes:
+One codebase; every plugin supports iOS (table in [docs/ios-build.md](docs/ios-build.md)). Compiling for iOS requires macOS with Xcode — Apple does not allow iOS builds on Linux or Windows. With source access:
 
-1. **GitHub Actions (no Mac needed):** the iOS workflow builds an unsigned app on a macOS runner; download the **WireBrake-iOS-unsigned** artifact from the Actions tab. It runs in the iOS Simulator and proves the build; it cannot install on a physical iPhone.
+1. **CI (no Mac needed):** the private repository's iOS workflow builds an unsigned app on a macOS runner. It runs in the iOS Simulator and proves the build; it cannot install on a physical iPhone.
 2. **On a Mac:** `cd app && flutter pub get && flutter run`.
 3. **Real iPhone / TestFlight / App Store:** requires code signing with an Apple Developer account (Apple's $99/year program; a free Apple ID allows 7-day personal-device installs from Xcode).
 
 ### Backend (optional, self-hosted)
 
-No paid service or API key is used anywhere in WireBrake. The backend is this repository's own FastAPI code; the app is fully functional without it and the cloud check is off by default.
+No paid service or API key is used anywhere in WireBrake. The backend is WireBrake's own FastAPI code (in the private source repository); the app is fully functional without it and the cloud check is off by default.
 
 ```bash
 cd backend
@@ -111,7 +113,7 @@ pip install -r requirements.txt
 WIREBRAKE_API_KEYS=choose-a-key uvicorn app.main:app --port 8000
 ```
 
-Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `GET /v1/bundle` and `GET /v1/bundle/model` (typology/model updates), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored. See [backend/README.md](backend/README.md).
+Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `GET /v1/bundle` and `GET /v1/bundle/model` (typology/model updates), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored.
 
 ## Privacy and safety principles
 
@@ -127,9 +129,11 @@ Design detail: [docs/safety-design.md](docs/safety-design.md) · [docs/privacy-p
 
 ## Testing
 
-- Engine: 84 Dart tests — `cd engine && dart test`
-- App: 38 Flutter tests, analyzer clean — `cd app && flutter analyze --no-fatal-infos && flutter test`
-- Backend: 29 pytest tests — `cd backend && python -m pytest -q`
+Run from the private source repository:
+
+- Engine: `cd engine && dart test`
+- App: `cd app && flutter analyze --no-fatal-infos && flutter test`
+- Backend: `cd backend && python -m pytest -q`
 
 ## Roadmap
 
@@ -142,7 +146,7 @@ Design detail: [docs/safety-design.md](docs/safety-design.md) · [docs/privacy-p
 
 ## Limitations
 
-US English only; text-only in v1 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
+US English only; text-only in v0.1 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
 
 ## Research background
 
