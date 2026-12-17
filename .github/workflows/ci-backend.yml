@@ -1,28 +1,32 @@
-# WireBrake backend CI — copy to .github/workflows/ci-backend.yml.
-# Runs the full test suite and a production build of the API image.
+# Backend tests, including the counters contract shared with the app
+# (data/counters_contract.json).
 name: Backend CI
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ["backend/**", ".github/workflows/ci-backend.yml"]
+    paths: ["backend/**", "data/counters_contract.json", ".github/workflows/ci-backend.yml"]
   pull_request:
-    paths: ["backend/**"]
+    paths: ["backend/**", "data/counters_contract.json"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: backend
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm, cache-dependency-path: backend/package-lock.json }
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-      - name: Production image builds
-        run: docker build -t wirebrake-api:ci .
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        working-directory: backend
+        run: pip install -r requirements.txt pytest httpx
+      - name: Test
+        working-directory: backend
+        run: python -m pytest -q
