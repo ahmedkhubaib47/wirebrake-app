@@ -1,0 +1,28 @@
+# WireBrake backend CI — copy to .github/workflows/ci-backend.yml.
+# Runs the full test suite and a production build of the API image.
+name: Backend CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/ci-backend.yml"]
+  pull_request:
+    paths: ["backend/**"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Production image builds
+        run: docker build -t wirebrake-api:ci .
