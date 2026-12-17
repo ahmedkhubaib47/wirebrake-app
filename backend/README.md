@@ -11,7 +11,7 @@ never stores message content.
 |---|---|---|---|
 | GET | `/health` | none | `{status, version}` |
 | POST | `/v1/check` | API key | `{text, amount_usd?}` → `{score, level, signals[{type, evidence, explanation}], typologies[{id, name, confidence}], headline, next_step}`. Evidence quotes are exact substrings of the submitted text. Text is scored in memory only — never stored or logged. Max 20,000 chars. |
-| GET | `/v1/bundle` | API key | Update manifest: version, fixed typology/signal taxonomy, model `{version, sha256, url}`, `released_at`, and `bundle_sha256` over the canonical manifest. |
+| GET | `/v1/bundle` | API key | Ed25519-signed update manifest envelope `{payload, signature_b64, public_key_b64, algorithm: "ed25519", key_id}`. Payload: version, fixed typology/signal taxonomy, model `{version, sha256, url}`, `released_at`, `bundle_sha256`. Returns 503 when no signing key is configured (never serves unsigned). See "Signed bundles". |
 | GET | `/v1/bundle/model` | API key | Exported TF-IDF + logistic-regression weights JSON, or 404 if the server has none. |
 | POST | `/v1/alerts` | API key | `{family_code, risk_level, timestamp}` → 201. Only the SHA-256 hash of the family code, the risk level, and the timestamp are stored (SQLite). Any extra field (e.g. message content) is rejected with 422. |
 | GET | `/v1/alerts/{family_code}` | API key | Alerts stored for that family code. |
@@ -137,14 +137,29 @@ Privacy rules for counters — do not weaken these:
   do not add finer breakdowns (e.g. by date or cross-tabs) without
   re-checking that small groups stay hidden.
 
-## Bundle integrity — hash manifest, not signing
+## Signed bundles
 
-`/v1/bundle` carries SHA-256 digests of the manifest and the model
-weights so clients can detect corrupted downloads. A hash served by the
-same server does **not** protect against a malicious or compromised
-server. Before production use, sign the manifest with a real signing
-key (e.g. Ed25519) whose public half is pinned in the app, and verify
-the signature on-device before applying any bundle.
+`/v1/bundle` returns the manifest payload signed with Ed25519
+(PyNaCl) over its canonical JSON (sorted keys, compact separators,
+UTF-8): `{payload, signature_b64, public_key_b64, algorithm:
+"ed25519", key_id}`. The app pins the public key
+(`app/lib/core/services/bundle_config.dart`) and rejects unsigned,
+tampered, or unpinned-key bundles before applying any update; the
+signed `payload.model.sha256` likewise binds the model weights.
+Full protocol, rotation, and compromise procedure:
+`docs/signed-bundles.md`.
+
+Key handling:
+
+- `WIREBRAKE_BUNDLE_SIGNING_KEY` (base64 32-byte seed, from
+  `backend/tools/generate_bundle_key.py`) comes from the environment /
+  secret store only — never commit it. `WIREBRAKE_BUNDLE_KEY_ID`
+  optionally overrides the derived `ed25519-<sha256(pub)[:16]>` id.
+- **Unset or malformed key → `/v1/bundle` returns 503.** The service
+  never serves an unsigned bundle.
+- `WIREBRAKE_ALLOW_DEV_KEY=1` signs with an ephemeral per-process key
+  for local development only; shipped apps do not pin it and reject
+  those bundles. Never set it in production.
 
 ## Privacy
 

@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **Status: v0.2 (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1 and v0.2.
+> **Status: v0.3 (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1–v0.3.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -27,8 +27,10 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | Conversation risk score | Traffic-light escalation (safe / suspicious / danger) with one clear next step |
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
-| Money-movement brake | Loss-weighted friction (policy 0.2.0): expected loss from scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks |
-| Practice drills | Rehearse scam scenarios before a real attack, clearly labeled as practice |
+| Money-movement brake | Loss-weighted friction (policy 0.3.0): expected loss from scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks |
+| Practice drills | Rehearse scam scenarios before a real attack, clearly labeled as practice, with a short before-and-after quiz (scores stay on the device) |
+| Case timeline | Add messages from one unfolding conversation; stages are named (first contact → payment request → secrecy), with a marker where risk turned red; stored only on the device, one-tap delete |
+| Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted); when the score is in the middle and no warning sign was found, the app says "We can't tell" instead of guessing |
 | Explain this to me | Plain-words explanation of every verdict from quoted evidence, with read-aloud; generated text can never change the verdict or supply phone numbers/links |
 | Golden Hour recovery plan | Concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
@@ -47,7 +49,7 @@ Full taxonomy: [docs/taxonomy.md](docs/taxonomy.md). Model details and limitatio
 
 ## Evaluation
 
-Integrated Dart engine, exactly as shipped in v0.2 (evaluation rerun 2026-12-16; full report with the private source, available on request). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
+Integrated Dart engine, exactly as shipped in v0.2; v0.3 calibration, robustness, injection, real-world and ablation reports are in results/ with the private source (evaluation rerun 2026-12-16; full report with the private source, available on request). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
 
 | Evaluation set | n | Detection | False alarm | Loss-weighted prevention |
 |---|---:|---:|---:|---:|
@@ -58,7 +60,7 @@ Integrated Dart engine, exactly as shipped in v0.2 (evaluation rerun 2026-12-16;
 
 The higher false-alarm rate when an amount is entered is by design: large legitimate payments are floored to "suspicious" as a brake check, which the rubric counts as a false alarm.
 
-**Caveats, stated plainly.** BankScamBench is synthetic and templated, so ceiling-level detection measures separability of constructed text, not real-world performance. Benchmark text is written from the customer's point of view describing a situation, while the app checks raw messages — that domain shift is real. Rule patterns were developed with the benchmark visible, so rule-layer numbers are development-set results; only the ML held-out-template split was never trained on. Hard negatives are self-authored templates. There is no field validation yet, and these numbers should not be quoted as real-world accuracy.
+**Caveats, stated plainly.** BankScamBench is synthetic and templated, so ceiling-level detection measures separability of constructed text, not real-world performance. Benchmark text is written from the customer's point of view describing a situation, while the app checks raw messages — that domain shift is real. Rule patterns were developed with the benchmark visible, so rule-layer numbers are development-set results; only the ML held-out-template split was never trained on. Hard negatives are self-authored templates. There is no field validation yet, and these numbers should not be quoted as real-world accuracy. On real-world corpora (SmishTank scam texts, Super SMS Spam) the shipped engine detects far less than on the benchmark — 0.335 and 0.146 respectively — because short raw messages rarely trigger the rule layer and the blend suppresses the ML layer; this is documented in the v0.3 real-world report and is the top engine issue for the next release.
 
 ## Architecture
 
@@ -74,11 +76,11 @@ results/   Evaluation reports with bootstrap confidence intervals
 docs/      Taxonomy, safety design, model/data cards, privacy
 ```
 
-The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.2 requests no call-log or SMS-read permissions.
+The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.3 requests no call-log or SMS-read permissions.
 
 ## Getting started
 
-WireBrake v0.2 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
+WireBrake v0.3 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
 
 CI pins **Flutter 3.38.5**, the version the app is built and tested against.
 

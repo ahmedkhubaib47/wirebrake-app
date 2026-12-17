@@ -1,0 +1,4 @@
+# Downloaded evaluation corpora are cached here and never committed
+# (third-party data; see results/v0.3_realworld.md for provenance).
+.cache/
+__pycache__/

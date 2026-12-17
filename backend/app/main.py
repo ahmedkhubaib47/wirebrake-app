@@ -3,8 +3,11 @@
 The app is fully functional on-device; this service only provides:
   - POST /v1/check          second-opinion scoring (text is never stored
                             or logged)
-  - GET  /v1/bundle         typology/model update manifest (hash manifest;
-                            production needs a real signing key, see README)
+  - GET  /v1/bundle         Ed25519-signed typology/model update manifest
+                            envelope {payload, signature_b64,
+                            public_key_b64, algorithm, key_id}; 503 when
+                            no signing key is configured (see
+                            docs/signed-bundles.md)
   - GET  /v1/bundle/model   exported ML weights JSON
   - POST /v1/alerts         family alert relay: stores ONLY family-code
                             hash, risk level, and timestamp. Message
@@ -38,6 +41,8 @@ hashed, in-memory rate-limit key and are never stored or logged.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -54,6 +59,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from nacl.signing import SigningKey
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .counters import CounterEvent, default_db_path, public_stats, record_event
@@ -317,8 +323,73 @@ def _model_sha256() -> str | None:
     return hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest()
 
 
+# ------------------------------------------------------- signed bundle
+# The manifest payload is signed with Ed25519 (PyNaCl) over its canonical
+# JSON encoding: keys sorted recursively, compact separators, UTF-8,
+# non-ASCII unescaped. The app pins the public key and rejects unsigned,
+# tampered, or unpinned-key bundles before applying any update
+# (docs/signed-bundles.md). Payload values are restricted to strings,
+# integers, booleans, null, arrays, and objects -- no floats, whose JSON
+# rendering is not portable enough for canonical re-serialization.
+
+_dev_signing_key: SigningKey | None = None
+
+
+def canonical_json_bytes(value) -> bytes:
+    """Canonical JSON encoding that is signed / verified."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False).encode("utf-8")
+
+
+def _bundle_key_id(public_key: bytes) -> str:
+    configured = os.environ.get("WIREBRAKE_BUNDLE_KEY_ID", "").strip()
+    if configured:
+        return configured
+    return "ed25519-" + hashlib.sha256(public_key).hexdigest()[:16]
+
+
+def _bundle_signing_key() -> tuple[SigningKey, str]:
+    """Resolve the bundle signing key, or raise 503 (fail closed).
+
+    WIREBRAKE_BUNDLE_SIGNING_KEY is the base64-encoded 32-byte Ed25519
+    seed; it comes from the environment / secret store only and is never
+    committed. If it is unset the bundle endpoint returns 503 -- it never
+    serves an unsigned bundle the app would have to trust -- unless
+    WIREBRAKE_ALLOW_DEV_KEY=1, which signs with an ephemeral per-process
+    key for local development only (its public key is not pinned in any
+    shipped app, so production apps reject those bundles).
+    """
+    global _dev_signing_key
+    raw = os.environ.get("WIREBRAKE_BUNDLE_SIGNING_KEY", "").strip()
+    if raw:
+        try:
+            seed = base64.b64decode(raw, validate=True)
+        except (binascii.Error, ValueError):
+            seed = b""
+        if len(seed) != 32:
+            logger.error(
+                "WIREBRAKE_BUNDLE_SIGNING_KEY is not a base64 32-byte "
+                "seed; /v1/bundle is unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail="bundle signing key is misconfigured")
+        key = SigningKey(seed)
+        return key, _bundle_key_id(bytes(key.verify_key))
+    if os.environ.get("WIREBRAKE_ALLOW_DEV_KEY", "").strip() == "1":
+        if _dev_signing_key is None:
+            _dev_signing_key = SigningKey.generate()
+            logger.warning(
+                "WIREBRAKE_ALLOW_DEV_KEY=1: signing bundles with an "
+                "ephemeral dev key; shipped apps will reject them")
+        return _dev_signing_key, "dev-ephemeral"
+    raise HTTPException(
+        status_code=503,
+        detail="bundle signing is not configured on this server")
+
+
 @app.get("/v1/bundle", dependencies=[Depends(require_api_key)])
 def bundle() -> dict:
+    signing_key, key_id = _bundle_signing_key()
     payload = {
         "version": API_VERSION,
         "engine_version": ENGINE_VERSION,
@@ -335,13 +406,20 @@ def bundle() -> dict:
         },
         "released_at": BUNDLE_RELEASED_AT,
     }
-    # Hash manifest: clients verify the bundle and model bytes against
-    # these SHA-256 digests. This detects corruption, not a malicious
-    # server — production deployments must sign the manifest with a real
-    # signing key whose public half ships in the app (see README).
-    canonical = json.dumps(payload, sort_keys=True).encode("utf-8")
-    payload["bundle_sha256"] = hashlib.sha256(canonical).hexdigest()
-    return payload
+    # Corruption check over the manifest core; the signature below (over
+    # the whole payload, including this digest and the model sha256) is
+    # what protects against a malicious or compromised server.
+    payload["bundle_sha256"] = hashlib.sha256(
+        canonical_json_bytes(payload)).hexdigest()
+    signature = signing_key.sign(canonical_json_bytes(payload)).signature
+    return {
+        "payload": payload,
+        "signature_b64": base64.b64encode(signature).decode("ascii"),
+        "public_key_b64": base64.b64encode(
+            bytes(signing_key.verify_key)).decode("ascii"),
+        "algorithm": "ed25519",
+        "key_id": key_id,
+    }
 
 
 @app.get("/v1/bundle/model", dependencies=[Depends(require_api_key)])

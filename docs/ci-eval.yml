@@ -1,0 +1,73 @@
+# WireBrake evaluation gate — copy to .github/workflows/ci-eval.yml.
+# Reruns the v0.3 evaluation harness (tools/eval/run_all.py) on merge
+# to main and fails the job if held-out detection drops or a
+# false-alarm rate rises by more than 2 percentage points vs
+# tools/eval/baseline.json. Reports are uploaded as an artifact;
+# the gate itself only depends on the local benchmark + hard
+# negatives, so a real-world corpus download outage degrades the
+# report (documented in v0.3_realworld.md) without failing the gate.
+#
+# The benchmark lives in the sibling bank-scam-bench repository and
+# is checked out next to this one. If that repository is private,
+# the default GITHUB_TOKEN cannot read it: create a fine-grained PAT
+# with read access to bank-scam-bench, store it as the
+# BENCH_REPO_TOKEN secret, and uncomment the token line below.
+name: Evaluation Gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "engine/**"
+      - "tools/**"
+      - "data/**"
+      - "app/lib/core/services/explain_service.dart"
+      - ".github/workflows/ci-eval.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - "tools/**"
+      - "data/**"
+      - "app/lib/core/services/explain_service.dart"
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out benchmark (sibling repository)
+        uses: actions/checkout@v4
+        with:
+          repository: ahmedkhubaib47/bank-scam-bench
+          path: bank-scam-bench
+          # token: ${{ secrets.BENCH_REPO_TOKEN }}
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Engine dependencies (package config for batch scorer)
+        working-directory: engine
+        run: dart pub get
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python dependencies
+        run: pip install numpy scikit-learn
+      - name: Run evaluation harness + baseline gate
+        run: |
+          python3 tools/eval/run_all.py \
+            --bench bank-scam-bench/data/full_scenarios.jsonl \
+            --check-baseline
+      - name: Upload evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wirebrake-eval-reports
+          path: |
+            results/v0.3_robustness.md
+            results/v0.3_injection.md
+            results/v0.3_realworld.md
+            results/v0.3_ablations.md
+            docs/explanation-rater-pack.md
+          retention-days: 30

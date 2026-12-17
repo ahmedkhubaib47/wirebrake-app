@@ -14,6 +14,7 @@ import pytest
 # Configure the app before importing it: API key set, throwaway alert DB.
 _TMP = tempfile.mkdtemp(prefix="wirebrake-tests-")
 os.environ["WIREBRAKE_API_KEYS"] = "test-key-1,test-key-2"
+os.environ["WIREBRAKE_ALLOW_DEV_KEY"] = "1"  # signed-bundle tests
 os.environ["WIREBRAKE_DB_PATH"] = str(Path(_TMP) / "alerts.db")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -177,18 +178,20 @@ def test_check_rejects_negative_amount(client):
 # ------------------------------------------------------------------- bundle
 
 def test_bundle_manifest_and_hash(client):
-    body = client.get("/v1/bundle", headers=AUTH).json()
+    envelope = client.get("/v1/bundle", headers=AUTH).json()
+    assert envelope["algorithm"] == "ed25519" and envelope["signature_b64"]
+    body = envelope["payload"]
     assert body["version"] and body["released_at"]
     assert {t["id"] for t in body["typologies"]} == {
         t["id"] for t in TYPOLOGIES}
     assert body["model"]["url"] == "/v1/bundle/model"
     claimed = body.pop("bundle_sha256")
-    canonical = json.dumps(body, sort_keys=True).encode("utf-8")
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     assert hashlib.sha256(canonical).hexdigest() == claimed
 
 
 def test_bundle_model_matches_manifest_hash(client):
-    manifest = client.get("/v1/bundle", headers=AUTH).json()
+    manifest = client.get("/v1/bundle", headers=AUTH).json()["payload"]
     r = client.get("/v1/bundle/model", headers=AUTH)
     if manifest["model"]["sha256"] is None:
         assert r.status_code == 404

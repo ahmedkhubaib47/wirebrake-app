@@ -1,17 +1,24 @@
-"""Brake policy trade-off simulation (v0.2).
+"""Brake policy trade-off simulation (v0.3, calibrated probabilities).
 
 Question: across friction-threshold choices, how many scam dollars
 does the loss-weighted brake prevent, and how much friction does it
-put on legitimate payments?
+put on legitimate payments? And what did v0.3 calibration change
+versus the v0.2 run (legitimate >=L2 friction 0.473, prevented
+$4,259,918 per 1,000 scam payments at shipped thresholds)?
 
 Setup (every invented number is labeled an assumption, in the output
-report as well as here):
+report as well as here). Identical to v0.2 except the probability
+input, so differences isolate calibration:
 
 - Scenarios: BankScamBench `held_out_template` only (never trained
-  on). Each scenario's scam probability is the shipped ML model's
-  score for its text (data/model_weights.json via tools/json_scorer).
-  The ML score is an uncalibrated ranking score; the simulation
-  inherits that limitation.
+  on, never calibrated on). Three probability sources are evaluated
+  on identical amount/rail draws (common random numbers):
+  `ml_only_v02` (shipped ML score alone, the v0.2 input — reproduces
+  the v0.2 headline as a check), `engine_raw` (shipped Dart engine
+  raw score via engine/tool/score_dump.dart), and
+  `engine_calibrated` (raw score through data/calibration.json, the
+  v0.3 shipped input). The threshold sweep uses the calibrated
+  source.
 - Amounts: drawn per replicate from a lognormal fitted to the
   held-out set — scam amounts to `potential_loss_usd`, legitimate
   amounts to `transaction_amount_usd` — clipped to [$25, $250,000].
@@ -38,10 +45,12 @@ report as well as here):
   scenario share its text/probability, so scenarios are resampled,
   not replicates) for the shipped policy's headline numbers.
 
-Outputs: results/v0.2_brake_tradeoff.md and .csv (plot data).
+Outputs: results/v0.3_brake_tradeoff.md and .csv (plot data).
+The v0.2 outputs are left untouched for comparison.
 
 Usage:
     python tools/brake_simulation.py [--bench PATH] [--replicates N]
+    [--dart PATH]
 """
 
 from __future__ import annotations
@@ -49,6 +58,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -56,8 +66,12 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "tools"))
+from calibrate import apply_points, dart_scores  # noqa: E402
 from json_scorer import JsonScorer  # noqa: E402
 from train_model import load_bench  # noqa: E402
+
+SOURCES = ("ml_only_v02", "engine_raw", "engine_calibrated")
+SHIPPED_SOURCE = "engine_calibrated"
 
 SEED = 20261216
 DEFAULT_REPLICATES = 500
@@ -105,12 +119,40 @@ def levels_for(expected_loss: np.ndarray,
     return level
 
 
+def evaluate(groups: dict, thresholds: np.ndarray, source: str) -> dict:
+    """One policy (thresholds) x one probability source, same draws."""
+    row = {"thresholds": thresholds, "source": source}
+    for name in ("scam", "legit"):
+        g = groups[name]
+        level = levels_for(g["expected_loss_by_source"][source], thresholds)
+        row[f"{name}_level"] = level
+        row[f"{name}_level_shares"] = [
+            float((level == lv).mean()) for lv in range(4)]
+    preventable = groups["scam"]["preventable"]
+    for eff_name, eff in EFFECTIVENESS.items():
+        prevented = preventable * eff[row["scam_level"]]
+        row[f"prevented_share_{eff_name}"] = float(
+            prevented.sum() / preventable.sum())
+        row[f"prevented_per_1000_{eff_name}"] = float(
+            prevented.mean() * 1000)
+    legit_level = row["legit_level"]
+    row["legit_friction_ge1"] = float((legit_level >= 1).mean())
+    row["legit_friction_ge2"] = float((legit_level >= 2).mean())
+    row["legit_friction_ge3"] = float((legit_level >= 3).mean())
+    row["legit_mean_minutes"] = float(FRICTION_MINUTES[legit_level].mean())
+    row["gross_preventable_per_1000"] = float(preventable.mean() * 1000)
+    return row
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--bench", type=Path,
                     default=REPO.parent / "bank-scam-bench" / "data"
                     / "full_scenarios.jsonl")
     ap.add_argument("--replicates", type=int, default=DEFAULT_REPLICATES)
+    ap.add_argument("--dart", default=shutil.which("dart")
+                    or str(Path.home() / "workspace" / "tools" / "flutter"
+                           / "bin" / "dart"))
     args = ap.parse_args()
     rng = np.random.default_rng(SEED)
     R = args.replicates
@@ -124,6 +166,11 @@ def main() -> int:
     if scorer is None:
         print("model weights missing; run tools/train_model.py first")
         return 1
+    calibration_path = REPO / "data" / "calibration.json"
+    if not calibration_path.is_file():
+        print("calibration missing; run tools/calibrate.py first")
+        return 1
+    calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
 
     bench = load_bench(args.bench)
     held = [r for r in bench if r["split"] == "held_out_template"]
@@ -135,57 +182,58 @@ def main() -> int:
     for name, rows, mix, amount_key in (
             ("scam", scam, SCAM_RAIL_MIX, "potential_loss_usd"),
             ("legit", legit, LEGIT_RAIL_MIX, "transaction_amount_usd")):
-        probs = np.array([scorer.predict_proba(r["text"]) for r in rows])
+        ml_probs = np.array([scorer.predict_proba(r["text"]) for r in rows])
+        raw_probs, _hits = dart_scores(
+            rows, args.dart, REPO / "data" / "model_weights.json")
+        probs_by_source = {
+            "ml_only_v02": ml_probs,
+            "engine_raw": raw_probs,
+            "engine_calibrated": apply_points(calibration["points"],
+                                              raw_probs),
+        }
         amounts_obs = np.array([r[amount_key] for r in rows], dtype=float)
         mu, sigma = fit_lognormal(amounts_obs)
         shape = (len(rows), R)
         amounts = draw_amounts(rng, mu, sigma, shape)
         irrev = draw_rails(rng, mix, weights, shape)
         groups[name] = {
-            "rows": rows, "probs": probs, "mu": mu, "sigma": sigma,
+            "rows": rows, "probs": probs_by_source[SHIPPED_SOURCE],
+            "probs_by_source": probs_by_source,
+            "mu": mu, "sigma": sigma,
             "amounts": amounts, "irrev": irrev,
-            "expected_loss": probs[:, None] * amounts * irrev,
+            "expected_loss_by_source": {
+                src: p[:, None] * amounts * irrev
+                for src, p in probs_by_source.items()},
             "preventable": amounts * irrev,  # unrecoverable share
         }
-        print(f"{name}: ML prob median {np.median(probs):.3f}, "
-              f"amount lognormal mu={mu:.2f} sigma={sigma:.2f} "
-              f"(median ${np.exp(mu):,.0f}), drawn amount median "
-              f"${np.median(amounts):,.0f}")
+        medians = ", ".join(
+            f"{src} median {np.median(p):.3f}"
+            for src, p in probs_by_source.items())
+        print(f"{name}: {medians}; amount lognormal mu={mu:.2f} "
+              f"sigma={sigma:.2f} (median ${np.exp(mu):,.0f}), drawn "
+              f"amount median ${np.median(amounts):,.0f}")
 
-    # Policy sweep with common random numbers.
+    # Policy sweep (calibrated source) with common random numbers.
     sweep = []
     for scale in THRESHOLD_SCALES:
-        thresholds = base_thresholds * scale
-        row = {"scale": scale, "thresholds": thresholds}
-        for name in ("scam", "legit"):
-            g = groups[name]
-            level = levels_for(g["expected_loss"], thresholds)
-            row[f"{name}_level"] = level
-            row[f"{name}_level_shares"] = [
-                float((level == lv).mean()) for lv in range(4)]
-        scam_level = row["scam_level"]
-        preventable = groups["scam"]["preventable"]
-        for eff_name, eff in EFFECTIVENESS.items():
-            prevented = preventable * eff[scam_level]
-            row[f"prevented_share_{eff_name}"] = float(
-                prevented.sum() / preventable.sum())
-            row[f"prevented_per_1000_{eff_name}"] = float(
-                prevented.mean() * 1000)
-        legit_level = row["legit_level"]
-        row["legit_friction_ge1"] = float((legit_level >= 1).mean())
-        row["legit_friction_ge2"] = float((legit_level >= 2).mean())
-        row["legit_friction_ge3"] = float((legit_level >= 3).mean())
-        row["legit_mean_minutes"] = float(
-            FRICTION_MINUTES[legit_level].mean())
-        row["gross_preventable_per_1000"] = float(preventable.mean() * 1000)
+        row = evaluate(groups, base_thresholds * scale, SHIPPED_SOURCE)
+        row["scale"] = scale
         sweep.append(row)
-        print(f"scale {scale:g}x thr {thresholds}: prevented "
+        print(f"scale {scale:g}x thr {row['thresholds']}: prevented "
               f"{row['prevented_share_base']:.3f} of preventable "
               f"(${row['prevented_per_1000_base']:,.0f}/1000 scam), "
               f"legit friction>=1 {row['legit_friction_ge1']:.3f} "
               f">=2 {row['legit_friction_ge2']:.3f}")
 
     shipped = next(r for r in sweep if r["scale"] == 1.0)
+    # Headline comparison at shipped thresholds, identical draws.
+    comparison = {src: evaluate(groups, base_thresholds, src)
+                  for src in SOURCES}
+    for src, row in comparison.items():
+        print(f"{src} @ shipped thresholds: prevented "
+              f"{row['prevented_share_base']:.3f} "
+              f"(${row['prevented_per_1000_base']:,.0f}/1000), legit "
+              f">=L2 {row['legit_friction_ge2']:.3f}")
 
     # Cluster bootstrap (resample scenarios) for shipped-policy CIs.
     boot_rng = np.random.default_rng(SEED)
@@ -227,12 +275,13 @@ def main() -> int:
         actual[name] = [float((level == lv).mean()) for lv in range(4)]
 
     write_csv(sweep)
-    write_md(groups, sweep, shipped, shipped_ci, actual, policy, R)
+    write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
+             comparison, calibration)
     return 0
 
 
 def write_csv(sweep: list[dict]) -> None:
-    path = REPO / "results" / "v0.2_brake_tradeoff.csv"
+    path = REPO / "results" / "v0.3_brake_tradeoff.csv"
     fields = ["threshold_scale", "thr_level1_usd", "thr_level2_usd",
               "thr_level3_usd", "gross_preventable_per_1000_scam_usd",
               "prevented_per_1000_scam_usd_base",
@@ -273,31 +322,84 @@ def write_csv(sweep: list[dict]) -> None:
     print(f"wrote {path}")
 
 
-def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R) -> None:
+def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
+             comparison, calibration) -> None:
     scam, legit = groups["scam"], groups["legit"]
+    v02 = comparison["ml_only_v02"]
+    raw = comparison["engine_raw"]
     lines = [
-        "# WireBrake v0.2 brake trade-off simulation",
+        "# WireBrake v0.3 brake trade-off simulation (calibrated)",
         "",
         "How much scam loss does the loss-weighted brake prevent, and "
-        "how much friction does it put on legitimate payments, as the "
-        "expected-loss thresholds move? Policy: expected loss = ML "
-        "scam probability x amount x rail irreversibility "
+        "how much friction does it put on legitimate payments, now "
+        "that the brake consumes the calibrated engine probability "
+        f"(data/calibration.json v{calibration['version']}, "
+        f"{calibration['method']}) instead of the v0.2 uncalibrated "
+        "ML score? Policy: expected loss = calibrated scam "
+        "probability x amount x rail irreversibility "
         f"(data/brake_policy.json v{policy['policy_version']}); shipped "
         "thresholds "
         + " / ".join(f"${t:,.0f}"
                      for t in policy["expected_loss_thresholds_usd"])
-        + " for friction levels 1/2/3. "
+        + " for friction levels 1/2/3, unchanged from v0.2 so the "
+        "comparison isolates calibration. "
         "The brake is advisory at every level; it never blocks.",
+        "",
+        "## What calibration changed (shipped thresholds, same draws)",
+        "",
+        "| Probability input | Prevented share (base) | Prevented $ / "
+        "1,000 scam | Legit friction ≥L1 | ≥L2 | ≥L3 | Legit mean "
+        "friction min |",
+        "|---|---|---|---|---|---|---|",
+        f"| ML only, uncalibrated (v0.2 input) "
+        f"| {v02['prevented_share_base']:.3f} "
+        f"| ${v02['prevented_per_1000_base']:,.0f} "
+        f"| {v02['legit_friction_ge1']:.3f} "
+        f"| {v02['legit_friction_ge2']:.3f} "
+        f"| {v02['legit_friction_ge3']:.3f} "
+        f"| {v02['legit_mean_minutes']:.2f} |",
+        f"| Engine raw score (rules+ML, uncalibrated) "
+        f"| {raw['prevented_share_base']:.3f} "
+        f"| ${raw['prevented_per_1000_base']:,.0f} "
+        f"| {raw['legit_friction_ge1']:.3f} "
+        f"| {raw['legit_friction_ge2']:.3f} "
+        f"| {raw['legit_friction_ge3']:.3f} "
+        f"| {raw['legit_mean_minutes']:.2f} |",
+        f"| **Engine calibrated (v0.3 shipped)** "
+        f"| **{shipped['prevented_share_base']:.3f}** "
+        f"| **${shipped['prevented_per_1000_base']:,.0f}** "
+        f"| **{shipped['legit_friction_ge1']:.3f}** "
+        f"| **{shipped['legit_friction_ge2']:.3f}** "
+        f"| **{shipped['legit_friction_ge3']:.3f}** "
+        f"| **{shipped['legit_mean_minutes']:.2f}** |",
+        "",
+        f"Headline vs v0.2: legitimate ≥L2 friction "
+        f"{v02['legit_friction_ge2']:.3f} -> "
+        f"{shipped['legit_friction_ge2']:.3f} "
+        f"({shipped['legit_friction_ge2'] - v02['legit_friction_ge2']:+.3f}); "
+        f"prevented ${v02['prevented_per_1000_base']:,.0f} -> "
+        f"${shipped['prevented_per_1000_base']:,.0f} per 1,000 scam "
+        "payments under base effectiveness. The ML-only row "
+        "reproduces the v0.2 report's 0.473 / $4,259,918 on identical "
+        "draws, which validates the comparison; the raw-engine row "
+        "separates 'adding the rule layer' from 'calibrating'. "
+        "Calibration pulls the legitimate median probability down "
+        f"({np.median(legit['probs_by_source']['engine_raw']):.3f} raw "
+        f"-> {np.median(legit['probs']):.3f} calibrated) while scam "
+        "probabilities saturate near 1, so friction concentrates "
+        "where the evidence is. These are still synthetic-curve "
+        "numbers under invented effectiveness/rail/amount "
+        "assumptions, not field estimates.",
         "",
         "## Simulation design (assumptions labeled)",
         "",
         f"- Scenarios: BankScamBench held-out templates only "
         f"({len(scam['rows'])} scam, {len(legit['rows'])} legitimate; "
-        "never trained on). Probability = shipped ML model score per "
-        f"scenario (median scam {np.median(scam['probs']):.3f}, median "
-        f"legitimate {np.median(legit['probs']):.3f}). The score is "
-        "uncalibrated; expected loss ranks friction, it does not "
-        "forecast dollars.",
+        "never trained on, never calibrated on). Probability sources "
+        "as in the table above; sweep uses calibrated "
+        f"(median scam {np.median(scam['probs']):.3f}, median "
+        f"legitimate {np.median(legit['probs']):.3f}). Expected loss "
+        "ranks friction; it does not forecast dollars.",
         f"- Amounts: {R} seeded replicates per scenario (seed {SEED}), "
         "lognormal fitted to held-out amounts — scam "
         f"`potential_loss_usd` (median ${np.exp(scam['mu']):,.0f}, "
@@ -350,8 +452,9 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R) -> None:
         f"Gross preventable loss is "
         f"${shipped['gross_preventable_per_1000']:,.0f} per 1,000 scam "
         "payments under the amount/rail assumptions (no brake prevents "
-        "$0 by construction). Plot data: v0.2_brake_tradeoff.csv "
-        "(prevented dollars vs legitimate friction rate per policy).",
+        "$0 by construction). Plot data: v0.3_brake_tradeoff.csv "
+        "(calibrated sweep; prevented dollars vs legitimate friction "
+        "rate per policy).",
         "",
         "## Shipped thresholds (" + "/".join(
             f"${t:,.0f}" for t in policy["expected_loss_thresholds_usd"])
@@ -387,20 +490,19 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R) -> None:
         "",
         "Moving thresholds down buys prevention with legitimate "
         "friction; moving them up does the reverse. Prevention "
-        "saturates below the shipped point (0.3x thresholds prevent "
-        "only ~5 points more than shipped while legitimate >=L2 "
-        "friction rises from ~0.47 to ~0.69), because effectiveness "
-        "caps at level 3; above the shipped point each 3-10x step "
-        "trades roughly 10-14 points of prevented share for "
-        "20-35 points less legitimate >=L2 friction. Because scam "
-        "probabilities in this synthetic set are near 1 and legitimate "
-        "probabilities are well below the suspicious threshold, the "
-        "curve is flattering: a calibrated, messier probability "
-        "distribution would blur the separation and worsen every "
-        "row. Legitimate friction at the shipped point is high in "
+        "saturates below the shipped point because effectiveness "
+        "caps at level 3 and calibrated scam probabilities already "
+        "saturate near 1. The curve remains flattering: synthetic "
+        "scam/legitimate separation is cleaner than real messages, "
+        "and the calibration map itself is steep on this data (see "
+        "results/v0.3_calibration.md, including the hard-negative "
+        "danger-band false alarms calibration makes more visible). "
+        "Legitimate friction at the shipped point is still high in "
         "absolute terms because these controls are large payments "
-        "brought to a checker, with an uncalibrated score floor "
-        "around 0.16; it is not an estimate for everyday payments. "
+        "brought to a checker; it is not an estimate for everyday "
+        "payments. Thresholds were deliberately not retuned in "
+        "v0.3: changing the probability input and the dollar bands "
+        "in the same release would make the comparison unreadable. "
         "Treat the shipped point as a starting position on a "
         "synthetic curve, not an optimum.",
         "",
@@ -422,12 +524,18 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R) -> None:
         "to warnings, or trusted contacts being unavailable.",
         "- Bootstrap CIs cover scenario resampling only; they exclude "
         "all assumption uncertainty above, which dominates.",
-        "- ML probability is uncalibrated and the rule layer is not "
-        "in this loop; the app feeds the brake the blended engine "
-        "score, whose distribution differs.",
+        "- Calibrated probabilities inherit the calibration "
+        "mixture's prevalence assumption (effective ~0.24) and the "
+        "rule layer's development contamination; see "
+        "results/v0.3_calibration.md. If real checked messages are "
+        "mostly legitimate, friction runs hotter than this curve.",
+        "- The app may pass a caller-entered amount that also "
+        "boosted the raw score before calibration; this simulation "
+        "scores text without a caller amount, as in the "
+        "conversation check.",
         "",
     ]
-    path = REPO / "results" / "v0.2_brake_tradeoff.md"
+    path = REPO / "results" / "v0.3_brake_tradeoff.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {path}")
 

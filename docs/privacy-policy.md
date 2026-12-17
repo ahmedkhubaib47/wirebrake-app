@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Effective date: 2026-12-16** (applies to WireBrake v0.2)
+**Effective date: 2026-12-16** (applies to WireBrake v0.3)
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -29,6 +29,12 @@ work for you:
 - **Trusted contacts you add** — the name, phone number, and
   relationship you type in, so you can alert them with one tap. These
   are never uploaded, and WireBrake does not read your address book.
+- **Case timeline (only messages you add).** If you add a message
+  to a case, that message text and its date are stored only on your
+  device (secure storage) so the timeline can be shown. This is the
+  one place checked text is kept, only when you choose "Add to case
+  timeline", and one tap deletes the whole case.
+- **Practice quiz scores** — stored only on your device.
 - **Alert history** — a local record that an alert was composed: the
   time, the risk level, and the contact's name. No message content.
 

@@ -2,6 +2,43 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.3.0] — 2026-12-16
+
+Calibrated honesty, unfolding-conversation tracking, signed updates,
+and a full evaluation harness. Scores now mean something closer to a
+probability, the app can say "we can't tell", and real-world corpora
+results are published with their uncomfortable numbers.
+
+### Added
+
+- **Calibration + "can't tell"** — isotonic calibration cross-fitted
+  over the training pool (grouped by template/family; held-out sets
+  never fit on). Held-out ECE 0.186 -> 0.067. Middle band with no
+  warning-sign evidence shows "We can't tell. Check using a number
+  you already trust" instead of a guess. Brake policy 0.3.0 consumes
+  the calibrated probability: legitimate-payment friction >=L2 falls
+  0.473 -> 0.310 in simulation at equal dollars prevented. Honest
+  cost: danger-band false alarms rise on hard negatives (0 -> 0.150).
+- **Case timeline** — add dated messages from one conversation;
+  stages named (first contact, trust building, crisis/opportunity,
+  payment request, secrecy/urgency, recovery offer), marker where
+  risk turned red, ordered-stage bonus tuned on BankScamBench
+  (0.03/step), on-device only, one-tap delete.
+- **Practice quiz** — short before-and-after quiz around drills,
+  per-answer feedback, scores stored only on the device.
+- **Signed bundles** — backend signs update bundles with Ed25519
+  (key from environment only, fail-closed 503 without it); app
+  verifies against a pinned public key and rejects unsigned or
+  tampered bundles. No production key pinned yet, so the app
+  currently rejects all bundles and keeps its built-in model.
+- **Evaluation harness** — one command reruns robustness
+  (obfuscation 0.0pp drop; synthetic paraphrase detection 1.000),
+  prompt-injection (100 messages; evidence exact 100/100, no
+  generated contact leaks), real-world corpora (SmishTank detection
+  0.335, Super SMS Spam 0.146 — far below benchmark, blend
+  suppression documented), and ablations, with bootstrap CIs and a
+  CI regression gate.
+
 ## [0.2.0] — 2026-12-16
 
 Loss-weighted brake, explanations, Golden Hour recovery, and honest
