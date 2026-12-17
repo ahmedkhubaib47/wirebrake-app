@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use WireBrake, please cite it as below."
+title: WireBrake
+type: software
+authors:
+  - family-names: Khubaib
+    given-names: Ahmed
+    affiliation: "Georgia State University (MS Quantitative Risk Analysis and Management)"
+version: 0.4.0
+date-released: 2026-12-16
+abstract: >-
+  WireBrake is a scam-prevention app for the United States (English),
+  built with Flutter for Android first with an iOS-ready codebase from
+  the same source. Instead of only identifying spam numbers or checking
+  a message after the fact, it intervenes at the money-movement moment
+  by scoring conversations, quoting the exact red-flag words as
+  evidence, coaching the user through identity verification, and adding
+  friction before a wire, gift-card, crypto, or cash payment goes out.
+  Detection runs on-device first (fixed warning-sign rules, scam
+  typology matchers, and a TF-IDF + logistic regression classifier),
+  evaluation numbers are published with their caveats, and the app never
+  blocks a call or a payment: it warns, explains, and escalates with
+  consent.
+keywords:
+  - scam prevention
+  - elder fraud
+  - financial fraud
+  - on-device machine learning
+  - calibrated risk scoring
+  - money-movement friction
+  - prompt-injection resistance
+  - Flutter
+repository-code: "https://github.com/ahmedkhubaib47/wirebrake"

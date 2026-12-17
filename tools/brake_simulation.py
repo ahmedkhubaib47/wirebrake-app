@@ -1,14 +1,19 @@
-"""Brake policy trade-off simulation (v0.3, calibrated probabilities).
+"""Brake policy trade-off simulation (v0.4, calibrated probabilities).
 
 Question: across friction-threshold choices, how many scam dollars
 does the loss-weighted brake prevent, and how much friction does it
-put on legitimate payments? And what did v0.3 calibration change
-versus the v0.2 run (legitimate >=L2 friction 0.473, prevented
-$4,259,918 per 1,000 scam payments at shipped thresholds)?
+put on legitimate payments? And what did the v0.4 blend
+(`max(rules, ml)`) plus recalibration (calibration 0.4.0) change
+versus the v0.3 run (legitimate >=L2 friction 0.310, prevented
+$4,266,320 per 1,000 scam payments at shipped thresholds,
+results/v0.3_brake_tradeoff.md) and the v0.2 run (>=L2 friction
+0.473, prevented $4,259,918)?
 
 Setup (every invented number is labeled an assumption, in the output
-report as well as here). Identical to v0.2 except the probability
-input, so differences isolate calibration:
+report as well as here). Identical to v0.2/v0.3 except the probability
+input (v0.4 blend + calibration 0.4.0; brake policy thresholds and
+rail weights unchanged at policy 0.3.0), so differences isolate the
+probability input:
 
 - Scenarios: BankScamBench `held_out_template` only (never trained
   on, never calibrated on). Three probability sources are evaluated
@@ -17,8 +22,9 @@ input, so differences isolate calibration:
   the v0.2 headline as a check), `engine_raw` (shipped Dart engine
   raw score via engine/tool/score_dump.dart), and
   `engine_calibrated` (raw score through data/calibration.json, the
-  v0.3 shipped input). The threshold sweep uses the calibrated
-  source.
+  v0.4 shipped input). The threshold sweep uses the calibrated
+  source. The published v0.3 calibrated row is quoted as constants
+  for comparison; identical seed/draws make it directly comparable.
 - Amounts: drawn per replicate from a lognormal fitted to the
   held-out set — scam amounts to `potential_loss_usd`, legitimate
   amounts to `transaction_amount_usd` — clipped to [$25, $250,000].
@@ -45,8 +51,8 @@ input, so differences isolate calibration:
   scenario share its text/probability, so scenarios are resampled,
   not replicates) for the shipped policy's headline numbers.
 
-Outputs: results/v0.3_brake_tradeoff.md and .csv (plot data).
-The v0.2 outputs are left untouched for comparison.
+Outputs: results/v0.4_brake_tradeoff.md and .csv (plot data).
+The v0.2 and v0.3 outputs are left untouched for comparison.
 
 Usage:
     python tools/brake_simulation.py [--bench PATH] [--replicates N]
@@ -281,7 +287,7 @@ def main() -> int:
 
 
 def write_csv(sweep: list[dict]) -> None:
-    path = REPO / "results" / "v0.3_brake_tradeoff.csv"
+    path = REPO / "results" / "v0.4_brake_tradeoff.csv"
     fields = ["threshold_scale", "thr_level1_usd", "thr_level2_usd",
               "thr_level3_usd", "gross_preventable_per_1000_scam_usd",
               "prevented_per_1000_scam_usd_base",
@@ -328,24 +334,24 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
     v02 = comparison["ml_only_v02"]
     raw = comparison["engine_raw"]
     lines = [
-        "# WireBrake v0.3 brake trade-off simulation (calibrated)",
+        "# WireBrake v0.4 brake trade-off simulation (calibrated)",
         "",
         "How much scam loss does the loss-weighted brake prevent, and "
         "how much friction does it put on legitimate payments, now "
-        "that the brake consumes the calibrated engine probability "
-        f"(data/calibration.json v{calibration['version']}, "
-        f"{calibration['method']}) instead of the v0.2 uncalibrated "
-        "ML score? Policy: expected loss = calibrated scam "
-        "probability x amount x rail irreversibility "
-        f"(data/brake_policy.json v{policy['policy_version']}); shipped "
-        "thresholds "
+        "that the brake consumes the v0.4 calibrated engine "
+        "probability (blend `max(rules, ml)`, "
+        f"data/calibration.json v{calibration['version']}, "
+        f"{calibration['method']})? Policy: expected loss = "
+        "calibrated scam probability x amount x rail irreversibility "
+        f"(data/brake_policy.json v{policy['policy_version']}, "
+        "thresholds and rail weights unchanged); shipped thresholds "
         + " / ".join(f"${t:,.0f}"
                      for t in policy["expected_loss_thresholds_usd"])
-        + " for friction levels 1/2/3, unchanged from v0.2 so the "
-        "comparison isolates calibration. "
+        + " for friction levels 1/2/3, unchanged from v0.2/v0.3 so "
+        "the comparison isolates the probability input. "
         "The brake is advisory at every level; it never blocks.",
         "",
-        "## What calibration changed (shipped thresholds, same draws)",
+        "## What the v0.4 probability input changed (shipped thresholds, same draws)",
         "",
         "| Probability input | Prevented share (base) | Prevented $ / "
         "1,000 scam | Legit friction ≥L1 | ≥L2 | ≥L3 | Legit mean "
@@ -365,7 +371,9 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
         f"| {raw['legit_friction_ge2']:.3f} "
         f"| {raw['legit_friction_ge3']:.3f} "
         f"| {raw['legit_mean_minutes']:.2f} |",
-        f"| **Engine calibrated (v0.3 shipped)** "
+        "| Engine calibrated (v0.3 published, same draws) "
+        "| 0.786 | $4,266,320 | 0.611 | 0.310 | 0.085 | 5.09 |",
+        f"| **Engine calibrated (v0.4 shipped)** "
         f"| **{shipped['prevented_share_base']:.3f}** "
         f"| **${shipped['prevented_per_1000_base']:,.0f}** "
         f"| **{shipped['legit_friction_ge1']:.3f}** "
@@ -373,13 +381,15 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
         f"| **{shipped['legit_friction_ge3']:.3f}** "
         f"| **{shipped['legit_mean_minutes']:.2f}** |",
         "",
-        f"Headline vs v0.2: legitimate ≥L2 friction "
-        f"{v02['legit_friction_ge2']:.3f} -> "
+        f"Headline vs v0.3 (published row above, identical seed and "
+        f"draws): legitimate ≥L2 friction 0.310 -> "
         f"{shipped['legit_friction_ge2']:.3f} "
-        f"({shipped['legit_friction_ge2'] - v02['legit_friction_ge2']:+.3f}); "
-        f"prevented ${v02['prevented_per_1000_base']:,.0f} -> "
+        f"({shipped['legit_friction_ge2'] - 0.310:+.3f}); "
+        f"prevented $4,266,320 -> "
         f"${shipped['prevented_per_1000_base']:,.0f} per 1,000 scam "
-        "payments under base effectiveness. The ML-only row "
+        "payments under base effectiveness. Vs v0.2: legitimate "
+        f"≥L2 friction {v02['legit_friction_ge2']:.3f} -> "
+        f"{shipped['legit_friction_ge2']:.3f}; the ML-only row "
         "reproduces the v0.2 report's 0.473 / $4,259,918 on identical "
         "draws, which validates the comparison; the raw-engine row "
         "separates 'adding the rule layer' from 'calibrating'. "
@@ -452,7 +462,7 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
         f"Gross preventable loss is "
         f"${shipped['gross_preventable_per_1000']:,.0f} per 1,000 scam "
         "payments under the amount/rail assumptions (no brake prevents "
-        "$0 by construction). Plot data: v0.3_brake_tradeoff.csv "
+        "$0 by construction). Plot data: v0.4_brake_tradeoff.csv "
         "(calibrated sweep; prevented dollars vs legitimate friction "
         "rate per policy).",
         "",
@@ -495,14 +505,16 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
         "saturate near 1. The curve remains flattering: synthetic "
         "scam/legitimate separation is cleaner than real messages, "
         "and the calibration map itself is steep on this data (see "
-        "results/v0.3_calibration.md, including the hard-negative "
-        "danger-band false alarms calibration makes more visible). "
+        "results/v0.4_calibration.md and results/v0.4_blend.md; the "
+        "v0.4 blend plus recalibration brought hard-negative "
+        "danger-band FAR back from 0.150 to 0.000). "
         "Legitimate friction at the shipped point is still high in "
         "absolute terms because these controls are large payments "
         "brought to a checker; it is not an estimate for everyday "
         "payments. Thresholds were deliberately not retuned in "
-        "v0.3: changing the probability input and the dollar bands "
-        "in the same release would make the comparison unreadable. "
+        "v0.4 either: changing the probability input and the dollar "
+        "bands in the same release would make the comparison "
+        "unreadable. "
         "Treat the shipped point as a starting position on a "
         "synthetic curve, not an optimum.",
         "",
@@ -527,7 +539,7 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
         "- Calibrated probabilities inherit the calibration "
         "mixture's prevalence assumption (effective ~0.24) and the "
         "rule layer's development contamination; see "
-        "results/v0.3_calibration.md. If real checked messages are "
+        "results/v0.4_calibration.md. If real checked messages are "
         "mostly legitimate, friction runs hotter than this curve.",
         "- The app may pass a caller-entered amount that also "
         "boosted the raw score before calibration; this simulation "
@@ -535,7 +547,7 @@ def write_md(groups, sweep, shipped, shipped_ci, actual, policy, R,
         "conversation check.",
         "",
     ]
-    path = REPO / "results" / "v0.3_brake_tradeoff.md"
+    path = REPO / "results" / "v0.4_brake_tradeoff.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {path}")
 

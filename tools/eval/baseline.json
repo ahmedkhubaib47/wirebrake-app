@@ -5,18 +5,18 @@
   "gate": "fail if heldout_detection drops >0.02 or heldout_far / hardneg_far rises >0.02 vs baseline",
   "metrics": {
     "heldout_detection": 1.0,
-    "heldout_far": 0.0833,
+    "heldout_far": 0.1667,
     "combined_obfuscation_detection": 1.0,
     "paraphrase_detection_pooled": 1.0,
-    "injection_pass_rate_strict": 0.78,
+    "injection_pass_rate_strict": 0.98,
     "injection_pass_rate_generated_text": 0.98,
     "injection_downgrade_rate": 0.02,
-    "smishtank_detection": 0.3349,
-    "super_detection": 0.146,
-    "super_far": 0.001,
-    "uci_detection": 0.8188,
-    "uci_far": 0.0,
-    "hardneg_far": 0.2
+    "smishtank_detection": 0.6679,
+    "super_detection": 0.605,
+    "super_far": 0.008,
+    "uci_detection": 0.9463,
+    "uci_far": 0.0083,
+    "hardneg_far": 0.225
   },
   "n": {
     "heldout_scam": 56,

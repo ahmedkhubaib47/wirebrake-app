@@ -1,10 +1,14 @@
-/// Batch scorer for the v0.3 evaluation harness (tools/eval/run_all.py).
+/// Batch scorer for the v0.4 evaluation harness (tools/eval/run_all.py).
 ///
 /// Reads a JSONL request file ({"id": ..., "text": ...} per line) and
 /// writes a JSONL response file with, per request:
-///   shipped      - ScamEngine with the full exported ML weights,
-///                  exactly as the app runs it (score, level, hits with
-///                  quoted evidence, typologies, extraction summary)
+///   shipped      - ScamEngine with the full exported ML weights
+///                  (score, level, hits with quoted evidence,
+///                  typologies, extraction summary). No calibration
+///                  map is loaded, so scores/levels here are the
+///                  raw-score engine; the app additionally applies
+///                  data/calibration.json (see results/v0.4_blend.md
+///                  for calibrated before/after numbers).
 ///   rules_only   - ScamEngine with no ML scorer (score, level)
 ///   ml_full_norm - full word+char ML probability on normalized text
 ///                  (the input the shipped engine feeds the scorer)
@@ -61,8 +65,9 @@ Map<String, dynamic> _resultJson(AnalysisResult r, {bool full = false}) {
 void main(List<String> args) {
   if (args.length < 2) {
     stderr.writeln(
-        'usage: score_batch.dart <requests.jsonl> <responses.jsonl> '
-        '[weights.json]');
+      'usage: score_batch.dart <requests.jsonl> <responses.jsonl> '
+      '[weights.json]',
+    );
     exitCode = 64;
     return;
   }
@@ -92,16 +97,18 @@ void main(List<String> args) {
     final text = req['text'] as String;
     final result = shipped.analyze(text);
     final normalized = normalizeText(text).text;
-    sink.writeln(jsonEncode({
-      'id': req['id'],
-      'shipped': _resultJson(result, full: true),
-      'rules_only': _resultJson(rulesOnly.analyze(text)),
-      'ml_full_norm': fullScorer.score(normalized),
-      'ml_full_raw': fullScorer.score(text),
-      'ml_word_norm': wordScorer.score(normalized),
-      'ml_word_raw': wordScorer.score(text),
-      'evidence_ok': result.hits.every((h) => isValidEvidence(text, h)),
-    }));
+    sink.writeln(
+      jsonEncode({
+        'id': req['id'],
+        'shipped': _resultJson(result, full: true),
+        'rules_only': _resultJson(rulesOnly.analyze(text)),
+        'ml_full_norm': fullScorer.score(normalized),
+        'ml_full_raw': fullScorer.score(text),
+        'ml_word_norm': wordScorer.score(normalized),
+        'ml_word_raw': wordScorer.score(text),
+        'evidence_ok': result.hits.every((h) => isValidEvidence(text, h)),
+      }),
+    );
     n++;
   }
   sink.close();

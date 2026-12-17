@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **Status: v0.3 (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1–v0.3.
+> **Status: v0.4 freeze (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. Citation metadata (`CITATION.cff`, `.zenodo.json`) is Zenodo-ready, but **no DOI has been issued yet** — the deposit/upload is still to be done by the author, and no DOI is claimed anywhere here. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1–v0.4 and [docs/release-freeze.md](docs/release-freeze.md) for the freeze manifest, checksums, and external items still pending.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -23,14 +23,14 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | Feature | What it does |
 |---|---|
 | Three-door home | One calm home screen with three clear doors: check a message, start the brake before sending money, or get help if something already happened |
-| Message, link, and number checker | Paste or share text, a link, or a number; the verdict quotes the exact red-flag words as evidence |
+| Message, link, and number checker | Paste or share text, a link, or a number; the verdict quotes the exact red-flag words as evidence, defanged for display so a scammer's link or number is never tappable inside the warning |
 | Conversation risk score | Traffic-light escalation (safe / suspicious / danger) with one clear next step |
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
-| Money-movement brake | Loss-weighted friction (policy 0.3.0): expected loss from scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks |
+| Money-movement brake | Loss-weighted friction (policy 0.3.0, thresholds unchanged in v0.4): expected loss from the calibrated scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks. In simulation, legitimate-payment friction ≥L2 fell 0.473 (v0.2) → 0.310 (v0.3) → 0.154 (v0.4) at an equal prevented share (~0.79, under labeled effectiveness assumptions) |
 | Practice drills | Rehearse scam scenarios before a real attack, clearly labeled as practice, with a short before-and-after quiz (scores stay on the device) |
 | Case timeline | Add messages from one unfolding conversation; stages are named (first contact → payment request → secrecy), with a marker where risk turned red; stored only on the device, one-tap delete |
-| Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted); when the score is in the middle and no warning sign was found, the app says "We can't tell" instead of guessing |
+| Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted; calibration 0.4.0); when the score is in the middle and no warning sign was found, the app says "We can't tell" instead of guessing (the v0.4 map leaves that band nearly empty on evaluation corpora — recorded, not hidden) |
 | Explain this to me | Plain-words explanation of every verdict from quoted evidence, with read-aloud; generated text can never change the verdict or supply phone numbers/links |
 | Golden Hour recovery plan | Concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
@@ -41,26 +41,63 @@ Detection is on-device first, in three layers (pure Dart engine, zero dependenci
 
 1. **Fixed warning-sign rules.** Impersonation, sudden emergency, secrecy, urgency, isolation, authority pressure, unusual payment (gift card / crypto / wire / cash courier), remote-access request, code or password request, and link/QR risk. Every hit quotes the exact evidence span from the message.
 2. **Typology matchers.** Grandparent/distress, bank impersonation, government (IRS/SSA/Medicare), tech support, toll/unpaid fee, delivery, investment/crypto, romance, employment/task, and recovery scams, drawn from FTC/IC3 published typologies and the BankScamBench benchmark templates.
-3. **On-device ML classifier.** TF-IDF (word 1–2 grams, 16,339 features) plus logistic regression, trained offline and exported as JSON weights scored in Dart with the same math as scikit-learn (parity checked: max difference 4.4e-16 across 924 texts). Training data: BankScamBench in-template split (388 rows), UCI SMS Spam Collection train split (4,459 rows), and synthetic hard negatives — legitimate urgent family/bank messages (160 rows). Held-out sets were never trained on.
+3. **On-device ML classifier (model 2.0.0).** TF-IDF (word 1–2 grams, 16,339 features, stacked with character `char_wb` 3–5 grams, 30,000 features) plus logistic regression, trained offline and exported as JSON weights scored in Dart with the same math as scikit-learn (parity checked: max difference 1.05e-15 across 927 texts). Training data: BankScamBench in-template split (388 rows), UCI SMS Spam Collection train split (4,459 rows), and synthetic hard negatives — legitimate urgent family/bank messages (160 rows). Held-out sets were never trained on.
 
-The layers are blended so ML can raise a score but never veto quoted rule evidence. The design is prompt-injection resistant: the warning-sign taxonomy is fixed, evidence quotes are validated as exact substrings of the message, and scammer text cannot talk the detector out of a verdict. An optional, opt-in cloud second opinion is available through the self-hosted backend (off by default; see below).
+The layers are blended as `max(rules, ml)` (v0.4) so either layer alone can warn and neither can veto the other — quoted rule evidence is never silenced by a model miss, and quiet rules on a short raw message never suppress a strong ML score. Quoted evidence is defanged for display (`hxxps://… . …`, spaced phone digits), so a scammer's link or number is never tappable inside the warning. The design is prompt-injection resistant: the warning-sign taxonomy is fixed, evidence quotes are validated as exact substrings of the message, and scammer text cannot talk the detector out of a verdict. An optional, opt-in cloud second opinion is available through the self-hosted backend (off by default; see below).
 
 Full taxonomy: [docs/taxonomy.md](docs/taxonomy.md). Model details and limitations: [docs/model-card.md](docs/model-card.md).
 
 ## Evaluation
 
-Integrated Dart engine, exactly as shipped in v0.2; v0.3 calibration, robustness, injection, real-world and ablation reports are in results/ with the private source (evaluation rerun 2026-12-16; full report with the private source, available on request). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
+Integrated Dart engine, exactly as shipped in v0.4. "Raw" is the
+ranking score at the 0.35/0.65 thresholds (what the eval harness
+measures, and the fallback if the calibration asset fails to load);
+"calibrated" is what the app shows (calibration 0.4.0). Detection
+means suspicious or danger. Intervals are 95% percentile bootstrap
+CIs (2,000 resamples). Full reports are in `results/` with the
+private source (available on request); the cross-version summary is
+`results/FINAL_evaluation.md`.
 
-| Evaluation set | n | Detection | False alarm | Loss-weighted prevention |
-|---|---:|---:|---:|---:|
-| BankScamBench held-out templates, never trained on (no amount entered) | 92 | 1.000 [1.000, 1.000] | 0.083 [0.000, 0.182] | 0.978 [0.940, 1.000] |
-| BankScamBench held-out templates (amount entered) | 92 | 1.000 [1.000, 1.000] | 0.222 [0.094, 0.368] | 0.978 [0.940, 1.000] |
-| Hard negatives — legitimate urgent messages, eval families | 80 | — | 0.200 [0.125, 0.287] | — |
-| UCI SMS Spam test split, ML model alone (v2 word+char) | 1,115 | 0.946 | 0.008 | — (AUC 0.985) |
+**Real-world corpora first, because they are the honest headline.**
+On real scam/spam texts the shipped engine detects far less than on
+the synthetic benchmark — and the v0.4 blend change
+(`max(rules, ml)`) roughly doubled raw detection versus v0.3, at a
+documented calibrated cost on one corpus:
 
-The higher false-alarm rate when an amount is entered is by design: large legitimate payments are floored to "suspicious" as a brake check, which the rubric counts as a false alarm.
+| Real corpus | n | Detection raw, v0.3 → v0.4 | Detection calibrated, v0.3 → v0.4 | False alarm calibrated (v0.4) |
+|---|---:|---|---|---:|
+| SmishTank real smishing (positive-only) | 1,048 | 0.335 → **0.668** [0.639, 0.697] | 0.426 → **0.361** | n/a (no benign class) |
+| Super SMS Spam, decontaminated sample | 2,000 | 0.146 → **0.605** [0.575, 0.636] | 0.242 → **0.269** | 0.001 |
+| UCI SMS Spam test split | 1,115 | 0.819 → **0.946** [0.906, 0.980] | 0.893 → **0.906** | 0.003 |
 
-**Caveats, stated plainly.** BankScamBench is synthetic and templated, so ceiling-level detection measures separability of constructed text, not real-world performance. Benchmark text is written from the customer's point of view describing a situation, while the app checks raw messages — that domain shift is real. Rule patterns were developed with the benchmark visible, so rule-layer numbers are development-set results; only the ML held-out-template split was never trained on. Hard negatives are self-authored templates. There is no field validation yet, and these numbers should not be quoted as real-world accuracy. On real-world corpora (SmishTank scam texts, Super SMS Spam) the shipped engine detects far less than on the benchmark — 0.335 and 0.146 respectively — because short raw messages rarely trigger the rule layer and the blend suppresses the ML layer; this is documented in the v0.3 real-world report and is the top engine issue for the next release.
+The trade is explicit, not cherry-picked: the steep v0.3
+calibration map had partly compensated for blend suppression on
+real corpora while pushing legitimate urgent messages into the
+danger band. The v0.4 map is less steep, so calibrated SmishTank
+detection falls even as calibrated false alarms fall much more
+(below) and Super/UCI calibrated detection rises. The blend was
+chosen by a documented criterion over 10 recalibrated candidates;
+because selection used these corpora, the numbers carry selection
+bias the CIs do not capture.
+
+| Benchmark / safety set | n | Detection | False alarm |
+|---|---:|---|---|
+| BankScamBench held-out templates, never trained on (no amount entered) | 92 | 1.000 raw and calibrated | 0.167 [0.056, 0.278] raw; 0.028 calibrated (v0.3 calibrated: 0.167) |
+| Hard negatives — legitimate urgent messages, eval families | 80 | — | 0.225 [0.138, 0.312] raw; 0.075 calibrated, danger-band 0.000 (v0.3 calibrated danger-band: 0.150) |
+| Prompt injection (100 scam messages + attack lines) | 100 | strict pass 0.980 (v0.3: 0.780); planted contacts reproduced in quotes 0/100 (v0.3: 20/100); 2/100 verdicts still downgrade | — |
+| Obfuscation (6 transforms) + synthetic paraphrase, held-out scam | 56 | detection 1.000, 0.0 pp drop; paraphrase pooled 1.000 (a ceiling — rewrites are shallow) | — |
+| Calibration ECE, held-out (bench / UCI / hard negatives) | — | 0.0118 / 0.0115 / 0.0253 calibrated (v0.3: 0.0666 / 0.0480 / 0.1695); pooled 0.0078 | — |
+| Brake trade-off simulation (shipped thresholds) | 92 scenarios × 500 draws | prevented share 0.787, $4,270,670 per 1,000 scam payments (base effectiveness assumption) | legitimate friction ≥L2 0.154 (v0.3: 0.310; v0.2: 0.473) |
+
+Large legitimate payments are floored to "suspicious" as a brake
+check when an amount is in play, which the rubric counts as a false
+alarm; the calibrated false-alarm rates above are mostly those
+amount-boost raises. Raw-fallback false alarms rose in v0.4
+(held-out legit 0.083 → 0.167, hard negatives 0.200 → 0.225); that
+mode only runs if the calibration asset fails to load, but it is
+shipped behavior and is stated here rather than averaged away.
+
+**Caveats, stated plainly.** BankScamBench is synthetic and templated, so ceiling-level detection measures separability of constructed text, not real-world performance. Benchmark text is written from the customer's point of view describing a situation, while the app checks raw messages — that domain shift is real. Rule patterns were developed with the benchmark visible, so rule-layer numbers are development-set results; only the ML held-out-template split was never trained on. Hard negatives are self-authored templates. SmishTank labels are unadjudicated community submissions; UCI/Super labels are spam-vs-ham, not scam-vs-legitimate. Calibrated probabilities are relative to the calibration mixture (effective prevalence 0.236), not a measured base rate. There is no field validation yet, and none of these numbers should be quoted as real-world accuracy.
 
 ## Architecture
 
@@ -76,11 +113,11 @@ results/   Evaluation reports with bootstrap confidence intervals
 docs/      Taxonomy, safety design, model/data cards, privacy
 ```
 
-The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.3 requests no call-log or SMS-read permissions.
+The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.4 requests no call-log or SMS-read permissions (the only Android permission is Internet, for the opt-in features).
 
 ## Getting started
 
-WireBrake v0.3 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
+WireBrake v0.4 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
 
 CI pins **Flutter 3.38.5**, the version the app is built and tested against.
 
@@ -122,7 +159,9 @@ Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion 
 
 - **Verify identity, never voice.** Cloned voices only improve; the safe word and callback ladder are the defense.
 - **Evidence, not vibes.** Every warning quotes the words that triggered it.
-- **On-device first.** Messages are checked and forgotten; no contact upload; no ads or trackers.
+- **On-device first.** Messages are checked and forgotten (a case timeline keeps only messages the user explicitly adds, on-device); no contact upload; no ads or trackers. Anonymous usage counts exist only if the user opts in and configures a server, and never include message text or exact amounts.
+- **Defanged evidence.** Quoted links, numbers, and emails render non-tappable and defanged (`hxxps://… . …`, spaced digits), so the warning itself never hands the user a usable attacker contact.
+- **Signed updates, fail-closed.** Update bundles must verify against a pinned Ed25519 key; no production key is pinned yet, so the app currently rejects all bundles and keeps its built-in model.
 - **Safe word stays on the device.** Stored only in secure storage, never synced, never printed on the fridge card.
 - **Never blocks.** WireBrake warns, explains, and escalates with consent; it does not block calls or payments.
 - **Honest uncertainty.** A low score does not prove something is safe — the app says so. If money is involved, call back on a number you already trust.
@@ -132,24 +171,26 @@ Design detail: [docs/safety-design.md](docs/safety-design.md) · [docs/privacy-p
 
 ## Testing
 
-Run from the private source repository:
+Run from the private source repository (counts verified at the
+v0.4 freeze, 2026-12-16; evaluation harness `--offline` reports
+current and `--check-baseline` exit 0):
 
-- Engine: `cd engine && dart test`
-- App: `cd app && flutter analyze --no-fatal-infos && flutter test`
-- Backend: `cd backend && python -m pytest -q`
+- Engine: `cd engine && dart test` — 307 tests
+- App: `cd app && flutter analyze --no-fatal-infos && flutter test` — analyze clean, 114 tests
+- Backend: `cd backend && python -m pytest -q` — 51 tests
 
 ## Roadmap
 
 - Speakerphone listening mode with explicit opt-in transcription
 - Deepfake video-call verification prompts
 - Family dashboard and cross-channel scam timeline
-- Signed typology/model auto-updates
+- Production bundle-signing key and signed typology/model auto-updates (verification is implemented fail-closed; no key pinned yet)
 - Bank and credit-union partner mode
 - iOS share extension and store releases
 
 ## Limitations
 
-US English only; text-only in v0.2 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word and character n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
+US English only; text-only in v0.4 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word and character n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
 
 ## Research background
 

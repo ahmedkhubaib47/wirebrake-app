@@ -1,9 +1,9 @@
-# Evaluation harness (v0.3)
+# Evaluation harness (v0.4)
 
 Single entry point: `run_all.py`. It scores every suite through the
 shipped Dart engine (`score_batch.dart` batch-scores unique texts
 with the full engine, rules-only engine, and ML variants in one
-pass) and writes dated reports to `results/v0.3_*.md` plus the
+pass) and writes dated reports to `results/v0.4_*.md` plus the
 explanation rater pack to `docs/explanation-rater-pack.md`.
 
 ```bash
@@ -31,7 +31,7 @@ normalization/char-n-gram ablation ladder. All rates carry
 
 Downloaded corpora are cached in `.cache/` (gitignored) and never
 committed. A failed download is reported as unavailable in
-`results/v0.3_realworld.md`, never replaced with fabricated rows.
+`results/v0.4_realworld.md`, never replaced with fabricated rows.
 
 `baseline.json` pins headline numbers; `--check-baseline` exits
 nonzero if held-out detection drops or a false-alarm rate rises by

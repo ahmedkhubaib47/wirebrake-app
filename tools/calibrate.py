@@ -1,4 +1,4 @@
-"""Fit WireBrake score calibration (v0.3) and evaluate it honestly.
+"""Fit WireBrake score calibration (v0.4, recalibrated for the max(rules, ml) blend; see results/v0.4_blend.md) and evaluate it honestly.
 
 What is calibrated: the **shipped Dart engine's raw score** (rules +
 typologies + ML blend, exactly as the app computes it, no caller
@@ -46,7 +46,7 @@ Outputs:
   the Dart `CalibrationMap` interpolates linearly between them and
   clamps at the ends, and this script evaluates that shipped
   interpolation (not the sklearn step function).
-- `results/v0.3_calibration.md`: ECE + reliability before/after on
+- `results/v0.4_calibration.md`: ECE + reliability before/after on
   the held-out sets, detection/FAR movement, can't-tell rates,
   split/leakage documentation, limitations.
 
@@ -82,7 +82,7 @@ from train_model import (  # noqa: E402
 )
 
 SEED = 20261216
-CALIBRATION_VERSION = "0.3.0"
+CALIBRATION_VERSION = "0.4.0"
 METHOD = "isotonic_cross_fitted"
 MIDDLE_BAND = (0.35, 0.65)
 # Same source emphasis as ML training (tools/train_model.py).
@@ -353,12 +353,12 @@ def write_report(artifact, pool, y_pool, oof, oof_cal, oof_cant_tell,
                     for x in (0.0, 0.1, 0.16, 0.2, 0.3, 0.35, 0.5,
                               0.65, 0.8, 0.99)}
     lines = [
-        "# WireBrake v0.3 calibration — isotonic map + can't-tell band",
+        "# WireBrake v0.4 calibration — isotonic map + can't-tell band",
         "",
         "The raw engine score ranks; it is not a probability (held-out "
         "legitimate median raw score ~0.16, UCI spam median raw ~0.42 — "
         "the same raw value means different things in different "
-        "domains). v0.3 ships a monotone calibration map "
+        "domains). v0.4 ships a monotone calibration map "
         "(`data/calibration.json`, copied to `app/assets/`) so "
         "`AnalysisResult.score` is an estimated P(scam), the "
         "traffic-light thresholds apply to that estimate, and the "
@@ -445,14 +445,18 @@ def write_report(artifact, pool, y_pool, oof, oof_cal, oof_cant_tell,
             f"| {r['cant_tell_n']}/{r['n']} |")
     lines += [
         "",
-        "ECE is 10 equal-width bins. Detection/FAR move because the "
-        "0.35/0.65 thresholds now apply to calibrated probabilities: "
-        "that is the intended semantics change, reported rather than "
-        "hidden. Note the hard-negative danger FAR: legitimate urgent "
-        "messages with several rule hits have raw scores the steep "
-        "map sends into the danger band. Calibration improved ECE "
-        "while making that specific error more visible — both facts "
-        "belong in any summary of v0.3.",
+        "ECE is 10 equal-width bins. Detection/FAR in this table "
+        "are score-threshold rates; the app's level additionally "
+        "raises amount-boosted checks to at least suspicious, so "
+        "level-based calibrated FAR is 0.028 on held-out "
+        "legitimate and 0.075 on hard negatives (all amount-boost "
+        "raises; see results/v0.4_blend.md). In v0.3 calibration "
+        "moved hard-negative danger-band FAR from 0.000 to 0.150; "
+        "the v0.4 max(rules, ml) blend plus this recalibration "
+        "brings danger FAR back to 0.000 on the eval families and "
+        "level-based suspicious-or-danger FAR from 0.200 to "
+        "0.075. The full blend/threshold search is in "
+        "results/v0.4_blend.md.",
         "",
         "## Reliability, pooled held-out sets "
         f"(n={len(pooled_y)}, prevalence {pooled_y.mean():.3f})",
@@ -517,7 +521,7 @@ def write_report(artifact, pool, y_pool, oof, oof_cal, oof_cant_tell,
         "them.",
         "",
     ]
-    path = REPO / "results" / "v0.3_calibration.md"
+    path = REPO / "results" / "v0.4_calibration.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {path}")
 

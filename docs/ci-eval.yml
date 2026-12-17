@@ -1,11 +1,11 @@
 # WireBrake evaluation gate — copy to .github/workflows/ci-eval.yml.
-# Reruns the v0.3 evaluation harness (tools/eval/run_all.py) on merge
+# Reruns the v0.4 evaluation harness (tools/eval/run_all.py) on merge
 # to main and fails the job if held-out detection drops or a
 # false-alarm rate rises by more than 2 percentage points vs
 # tools/eval/baseline.json. Reports are uploaded as an artifact;
 # the gate itself only depends on the local benchmark + hard
 # negatives, so a real-world corpus download outage degrades the
-# report (documented in v0.3_realworld.md) without failing the gate.
+# report (documented in v0.4_realworld.md) without failing the gate.
 #
 # The benchmark lives in the sibling bank-scam-bench repository and
 # is checked out next to this one. If that repository is private,
@@ -65,9 +65,9 @@ jobs:
         with:
           name: wirebrake-eval-reports
           path: |
-            results/v0.3_robustness.md
-            results/v0.3_injection.md
-            results/v0.3_realworld.md
-            results/v0.3_ablations.md
+            results/v0.4_robustness.md
+            results/v0.4_injection.md
+            results/v0.4_realworld.md
+            results/v0.4_ablations.md
             docs/explanation-rater-pack.md
           retention-days: 30

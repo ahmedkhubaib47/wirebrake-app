@@ -493,12 +493,12 @@ kappa_clarity = cohen_kappa_score(clar_a, clar_b,
 
 **Message:** First National: we froze a suspicious transfer of $15,000. Your money is still in your account. Visit your branch or call the number on your statement. We will never ask you to read out a one-time code.
 
-**Verdict:** low
+**Verdict:** suspicious
 
 **Quoted evidence:**
 - moneyRequest: "transfer of $15,000"
 
-**Explanation shown to the user:** No common warning signs were found. That does not prove it is safe. It asks you to send money. That is the moment to stop and check through someone you already trust. Stay alert. A low-risk result does not prove a message is safe. Tell a family member or trusted friend before doing anything.
+**Explanation shown to the user:** This looks suspicious. It asks you to send money. That is the moment to stop and check through someone you already trust. Wait a day. A real emergency can wait; a scam cannot. Tell a family member or trusted friend before doing anything. Hang up, then call your bank on the number on the back of your card. Keep the message, numbers, and receipts as evidence.
 
 ### E33
 

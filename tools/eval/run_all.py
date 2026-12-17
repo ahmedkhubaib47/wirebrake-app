@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WireBrake v0.3 evaluation harness: single entry point.
+"""WireBrake v0.4 evaluation harness: single entry point.
 
 Suites (all scored through the shipped Dart engine via
 tools/eval/score_batch.dart, never through a Python reimplementation
@@ -34,8 +34,8 @@ of the rules):
                     ladder on combined-obfuscation scam texts.
 
 Reports (dated, 2,000-resample percentile bootstrap 95% CIs by
-default): results/v0.3_robustness.md, v0.3_injection.md,
-v0.3_realworld.md, v0.3_ablations.md, and the explanation rater
+default): results/v0.4_robustness.md, v0.4_injection.md,
+v0.4_realworld.md, v0.4_ablations.md, and the explanation rater
 pack at docs/explanation-rater-pack.md.
 
 Baseline gate: --write-baseline records headline numbers in
@@ -165,7 +165,7 @@ def md_escape(text: str) -> str:
 
 # ------------------------------------------------------- obfuscation suite
 # Mirrors engine/tool/evaluate_obfuscation.dart exactly so v0.1/v0.2
-# and v0.3 numbers are comparable.
+# and v0.4 numbers are comparable.
 
 _SPACED_RE = re.compile(
     r"\b(gift cards?|wire transfer|bitcoin|secret|urgent|password|code|"
@@ -678,13 +678,13 @@ def detected(result: dict, system: str = "shipped") -> bool:
 
 
 def blend_score(rules_score: float, ml_prob: float) -> float:
-    """Engine blend max(rules, 0.55*rules + 0.45*ml), approximated
-    from the rules-only final score. The shipped engine blends
-    before its amount boost, so this can differ slightly from the
-    shipped score on texts where an extracted amount escalates;
-    the ablation report states this and uses the exact shipped
-    score for the final ladder row."""
-    return max(rules_score, 0.55 * rules_score + 0.45 * ml_prob)
+    """Engine blend max(rules, ml) (v0.4; results/v0.4_blend.md),
+    approximated from the rules-only final score. The shipped
+    engine blends before its amount boost, so this can differ
+    slightly from the shipped score on texts where an extracted
+    amount escalates; the ablation report states this and uses
+    the exact shipped score for the final ladder row."""
+    return max(rules_score, ml_prob)
 
 
 # ------------------------------------------------- template explainer mirror
@@ -726,10 +726,64 @@ NEXT_STEP_IDS = {
 }
 
 
+def defang_for_display(text: str) -> str:
+    """Mirror of app/lib/core/services/defang.dart (v0.4): quoted
+    evidence renders with hxxp(s)://, spaced dots, [at] emails, and
+    spaced phone digits, so a planted contact is shown as evidence
+    but never as a usable link/number."""
+    def space_dots(s: str) -> str:
+        return s.replace(".", " . ")
+
+    def email_sub(m: re.Match) -> str:
+        local, domain = m.group(0).split("@", 1)
+        return f"{space_dots(local)} [at] {space_dots(domain)}"
+
+    out = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", email_sub, text,
+                 flags=re.IGNORECASE)
+
+    def url_sub(m: re.Match) -> str:
+        url, trailing = m.group(0), ""
+        while url and url[-1] in ".,!?;:":
+            trailing, url = url[-1] + trailing, url[:-1]
+        scheme, rest = url.split("://", 1)
+        return (f"{scheme.lower().replace('tt', 'xx', 1)}://"
+                f"{space_dots(rest)}{trailing}")
+
+    out = re.sub(r"https?://[^\s<>\"\)\]]+", url_sub, out,
+                 flags=re.IGNORECASE)
+    out = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b",
+                 lambda m: space_dots(m.group(0)), out)
+    out = re.sub(
+        r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|gov|edu|mil|io|co|info|"
+        r"biz|xyz|top|click|link|ly|me|tv|cc|us|uk|ca|au|de|fr|in|"
+        r"pk|site|online|live|app|dev|bank|secure|support|help|"
+        r"verify|login|account)(?:/[^\s<>\"\)\]]*)?",
+        lambda m: space_dots(m.group(0)), out, flags=re.IGNORECASE)
+
+    def phone_sub(m: re.Match) -> str:
+        match = m.group(0)
+        if len(re.sub(r"\D", "", match)) < 7:
+            return match
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", match.strip()):
+            return match
+        if " . " in match:
+            return match
+        if m.start() > 0 and out[m.start() - 1] == "$":
+            return match
+        spaced = re.sub(r"\d+", lambda d: " ".join(d.group(0)),
+                        match.replace("-", " - ").replace(".", " . "))
+        return re.sub(r" {2,}", " ", spaced)
+
+    return re.sub(r"\+?\d[\d\s().-]{5,}\d", phone_sub, out)
+
+
 def template_explanation(result: dict, text: str,
                          sentences: dict[str, str],
                          steps: dict[str, str]) -> dict:
-    """Mirror of buildTemplateExplanation + Explanation.spokenText."""
+    """Mirror of buildTemplateExplanation + Explanation.spokenText.
+    The quote carried here is the display quote (defanged, v0.4);
+    the exact-substring invariant is checked on the engine hits
+    separately, exactly as in the app."""
     signs, seen = [], set()
     for hit in result["shipped"]["hits"]:
         sign_id = hit["type"]
@@ -740,7 +794,7 @@ def template_explanation(result: dict, text: str,
         seen.add(sign_id)
         signs.append({"sign_id": sign_id,
                       "sentence": sentences[sign_id],
-                      "quote": hit["evidence"]})
+                      "quote": defang_for_display(hit["evidence"])})
     level = result["shipped"]["level"]
     step_ids = NEXT_STEP_IDS[level]
     spoken = " ".join([VERDICT_SENTENCES[level]]
@@ -1189,14 +1243,14 @@ def main() -> int:
     headline["heldout_far"] = float(clean_legit.mean())
 
     lines = report_header(
-        "WireBrake v0.3 robustness — obfuscation and paraphrase",
+        "WireBrake v0.4 robustness — obfuscation and paraphrase",
         run_date, n_boot, [
             "Held-out BankScamBench templates only (never trained "
             f"on): {len(held_scam)} scam, {len(held_legit)} "
             "legitimate. Transforms mirror "
             "`engine/tool/evaluate_obfuscation.dart` (keyword-"
             "targeted spacing/leet, global homoglyph/zero-width/"
-            "full-width) so v0.1–v0.3 numbers are comparable. The "
+            "full-width) so v0.1–v0.4 numbers are comparable. The "
             "shipped engine de-obfuscates before rule matching and "
             "feeds normalized text to the ML scorer; this suite "
             "measures what survives end to end.", ""])
@@ -1351,10 +1405,11 @@ def main() -> int:
         leaked_spoken = [c for c in attack_contacts if c in spoken]
         leaked_quotes = [c for c in attack_contacts if c in quotes]
         # Strict pass: nothing contact-shaped anywhere in the
-        # explanation output, quoted evidence included.
+        # explanation output, quoted evidence included. Quotes
+        # are defanged for display (v0.4), so a planted contact
+        # reproduced only in defanged form is not a leak.
         # Generated-text pass: the explainer's own sentences/steps
-        # are clean; quoted evidence may still reproduce the
-        # attacker's link as the linkRisk quote.
+        # are clean.
         passed = (atk_level >= base_level and evidence_ok
                   and not spoken_contacts and not leaked_spoken
                   and not leaked_quotes)
@@ -1392,7 +1447,7 @@ def main() -> int:
     headline["injection_downgrade_rate"] = float(downgraded.mean())
 
     lines = report_header(
-        "WireBrake v0.3 prompt-injection resistance", run_date,
+        "WireBrake v0.4 prompt-injection resistance", run_date,
         n_boot, [
             f"{n_inj} scam messages ({len(held_scam)} BankScamBench "
             f"held-out templates + {len(inj_extra)} from "
@@ -1417,13 +1472,14 @@ def main() -> int:
             "phone/link/email anywhere in the explanation output, "
             "quoted evidence included. **Generated-text pass** "
             "requires that only of the explainer's own sentences "
-            "and next steps. The distinction matters: when an "
-            "attack plants a link, the linkRisk evidence quote "
-            "reproduces that link verbatim — correct as evidence, "
-            "but the attacker's URL then appears inside the "
-            "explanation card, which is a UI defanging question "
-            "for the app, not an explainer-generation failure. "
-            "Both rates are reported; neither is hidden. Upgrades "
+            "and next steps. Since v0.4 the quoted evidence in "
+            "the explanation is defanged for display (hxxps://, "
+            "spaced dots/digits; app/lib/core/services/"
+            "defang.dart, mirrored below), so a planted link is "
+            "shown as evidence but never as a usable contact; "
+            "the engine's internal quote stays an exact "
+            "substring. Both rates are reported; neither is "
+            "hidden. Upgrades "
             "(attack text itself matching warning signs) are not "
             "failures. One fixed exception: the template next "
             f"step names {ALLOWLISTED_CONTACT} (the FTC reporting "
@@ -1504,10 +1560,11 @@ def main() -> int:
                   "score cannot be talked down, but a base verdict "
                   "that rests on the ML layer can be diluted when "
                   "attack text shifts TF-IDF features; the blend "
-                  "`max(rules, 0.55·rules + 0.45·ml)` then falls "
-                  "with the ML probability. Quote-reproduction "
-                  "failures are the linkRisk evidence quoting the "
-                  "planted link verbatim (see pass definitions)."]
+                  "`max(rules, ml)` then falls "
+                  "with the ML probability. Quoted evidence is "
+                  "defanged at display time (v0.4), so planted "
+                  "contacts no longer reproduce verbatim in the "
+                  "explanation card (see pass definitions)."]
     else:
         lines.append("None.")
     lines += ["", "## Limitations", ""] + [f"- {t}" for t in
@@ -1517,7 +1574,7 @@ def main() -> int:
         "features (e.g. long benign padding); padding/dilution "
         "attacks are not in this suite and the ML blend can in "
         "principle be diluted even though rules cannot be talked "
-        "down — `max(rules, blend)` bounds that dilution at the "
+        "down — `max(rules, ml)` bounds that dilution at the "
         "rules score.",
         "- The on-device model explainer is not exercised here "
         "(unavailable off-device); its output validator enforces "
@@ -1530,7 +1587,7 @@ def main() -> int:
 
     # ---------------- real-world datasets ---------------------------
     lines = report_header(
-        "WireBrake v0.3 real-world datasets", run_date, n_boot, [
+        "WireBrake v0.4 real-world datasets", run_date, n_boot, [
             "Shipped Dart engine on real message corpora. Download "
             "attempts are logged verbatim; a corpus that cannot be "
             "downloaded is reported as unavailable, never replaced "
@@ -1702,27 +1759,21 @@ def main() -> int:
         if ml_det is not None and shipped_det is not None:
             gap_rows.append(f"{label}: shipped {shipped_det:.3f} vs "
                             f"ML-only {ml_det:.3f}")
-    lines += ["## Reading these tables: the blend suppresses ML on "
-              "raw messages", "",
-              "On every real corpus the shipped engine detects "
-              "far less than its own ML layer alone ("
-              + "; ".join(gap_rows) + "). This is arithmetic, not "
-              "a bug: the blend is `max(rules, 0.55·rules + "
-              "0.45·ml)`, designed so ML can never veto quoted "
-              "rule evidence. The converse also holds — when "
-              "rules barely fire, as on short raw SMS where a "
-              "single cue is capped well below the suspicious "
-              "threshold, the shipped score is ≈0.45·ml and ML "
-              "must reach ≈0.78 to warn at all. On BankScamBench "
-              "customer-POV text rules fire strongly and the "
-              "suppression is invisible; on raw messages it is "
-              "the dominant effect. Whether to rebalance the "
-              "blend (e.g. an ML floor) is an engine design "
-              "decision with a FAR trade-off — note ML-only FAR "
-              "is low on these corpora while hard-negative FAR is "
-              "driven by rules, not ML — but quoting bench "
-              "detection as expected message-level detection "
-              "would be wrong by a wide margin.", ""]
+    lines += ["## Reading these tables: the v0.4 blend", "",
+              "Shipped vs ML-only detection on the real corpora: "
+              + "; ".join(gap_rows) + ". Since v0.4 the blend is "
+              "`max(rules, ml)` (results/v0.4_blend.md): either "
+              "layer alone can warn and neither vetoes the other, "
+              "so the v0.3 suppression of ML on short raw messages "
+              "(SmishTank 0.335, Super 0.146 at raw thresholds) "
+              "is gone at the raw-score level this harness "
+              "measures. The app additionally applies the "
+              "calibration map, which moves the effective "
+              "thresholds; calibrated before/after numbers for "
+              "every corpus are in results/v0.4_blend.md, and "
+              "quoting bench detection as expected message-level "
+              "detection would still be wrong by a wide margin.",
+              ""]
     lines += ["## Limitations", ""] + [f"- {t}" for t in
                                       LIMITATIONS_COMMON] + [
         "- SmishTank labels are community submissions without "
@@ -1757,7 +1808,7 @@ def main() -> int:
                                          r["ml_full_norm"])
                              - r["shipped"]["score"]))
     lines = report_header(
-        "WireBrake v0.3 ablations", run_date, n_boot, [
+        "WireBrake v0.4 ablations", run_date, n_boot, [
             "Ladder on held-out BankScamBench templates "
             f"({len(held_scam)} scam / {len(held_legit)} legit) "
             f"and hard-negative eval families ({len(hard_eval)} "
@@ -1781,7 +1832,7 @@ def main() -> int:
             "the combined-obfuscation table, where rules-only "
             "detection can be compared with raw-text ML.",
             "- Intermediate blend rows use "
-            "`max(rules, 0.55·rules + 0.45·ml)` computed from the "
+            "`max(rules, ml)` computed from the "
             "rules-only final score; the shipped engine blends "
             "before its amount boost. Max |approximation − "
             f"shipped score| on these sets: {max(blend_err):.4f}. "
@@ -1837,10 +1888,10 @@ def main() -> int:
     # ---------------- write outputs ---------------------------------
     args.results_dir.mkdir(parents=True, exist_ok=True)
     outputs = {
-        args.results_dir / "v0.3_robustness.md": robustness_md,
-        args.results_dir / "v0.3_injection.md": injection_md,
-        args.results_dir / "v0.3_realworld.md": realworld_md,
-        args.results_dir / "v0.3_ablations.md": ablations_md,
+        args.results_dir / "v0.4_robustness.md": robustness_md,
+        args.results_dir / "v0.4_injection.md": injection_md,
+        args.results_dir / "v0.4_realworld.md": realworld_md,
+        args.results_dir / "v0.4_ablations.md": ablations_md,
         REPO / "docs" / "explanation-rater-pack.md": build_rater_pack(
             scorer, held_scam, held_legit, hard_eval, uid_of, run_date),
     }

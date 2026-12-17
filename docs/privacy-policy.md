@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Effective date: 2026-12-16** (applies to WireBrake v0.3)
+**Effective date: 2026-12-16** (applies to WireBrake v0.4)
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -16,6 +16,10 @@ checking happens on your device, and nothing is collected by default.
 - WireBrake never reads or uploads your contacts, text messages, or
   call log. You choose what to check, by pasting it or sharing it to
   the app.
+- Links, phone numbers, and emails quoted as evidence are shown
+  defanged (for example `hxxps://… . …` with spaced digits) and are
+  never tappable, so a warning cannot hand you a usable scammer
+  contact.
 
 ## What stays on your device
 
@@ -37,6 +41,14 @@ work for you:
 - **Practice quiz scores** — stored only on your device.
 - **Alert history** — a local record that an alert was composed: the
   time, the risk level, and the contact's name. No message content.
+- **Brake outcomes** — if you record what you did at the brake
+  (continued, stopped, or postponed), WireBrake keeps the time,
+  friction level, payment rail, and a coarse amount band (never the
+  exact amount) on your device only.
+- **Incident report (only if you create one)** — the Golden Hour
+  report PDF is generated on your device from what you entered. It
+  leaves the phone only if you choose to share or save it somewhere,
+  through your own apps.
 
 ## Optional features you control (all off by default)
 
@@ -50,7 +62,7 @@ work for you:
   someone else, that operator's practices apply to what you send
   them. Any API key you enter for the server is kept in the device's
   secure storage.
-- **Anonymous counts (off by default, new in v0.2).** If you turn
+- **Anonymous counts (off by default).** If you turn
   on "Share anonymous counts" in Settings and configure a server,
   the app sends only: event type (for example, brake shown), friction
   level, scam type, amount band (never the exact amount), payment
@@ -65,6 +77,17 @@ work for you:
   carries a risk level and a timestamp, not message content. Alerts
   composed through SMS or the share sheet are sent by your own
   messaging apps and carrier, under their terms.
+- **"Explain this to me" and read-aloud.** Explanations are produced
+  on your device (fixed plain-words templates, and on supported
+  devices an on-device model whose output is validated before it is
+  shown; it can never change the verdict or supply phone numbers or
+  links). The checked text is not sent anywhere for an explanation.
+  Read-aloud uses your phone's built-in text-to-speech.
+- **Update bundles.** WireBrake can verify signed typology/model
+  update bundles, but no production signing key is pinned in v0.4,
+  so the app currently rejects every bundle — unsigned, tampered,
+  or signed with an unpinned key — and keeps its built-in model.
+  No personal data is involved in bundle verification.
 
 ## What WireBrake never does
 
@@ -73,22 +96,24 @@ work for you:
   is the opt-in anonymous counts above, off by default.
 - No sale or sharing of personal data.
 - No reading of your texts, calls, contacts, photos, or location.
-- No microphone or accessibility access in v0.2.
+- No microphone or accessibility access in v0.4.
 
 ## Permissions
 
-- **Internet** — only for the optional online second opinion and
-  anonymous counts you enable.
-- **Notifications** — only if you enable alerts or reminders.
+- **Internet** — the only permission the Android build requests,
+  used only for the optional online second opinion and anonymous
+  counts you enable and configure. With those off (the default),
+  checking, the brake, drills, and recovery work fully offline.
 
-WireBrake does not request SMS, call-log, contacts, microphone, or
-location permissions.
+WireBrake does not request SMS, call-log, contacts, microphone,
+notification, or location permissions in v0.4.
 
 ## Deleting your data
 
 **Settings → Delete all my data** removes everything WireBrake has
 stored on the device: settings, the safe word, trusted contacts,
-alert history, and any saved verdicts. Uninstalling the app also
+alert history, brake outcomes, practice quiz scores, any case
+timeline messages, and any saved verdicts. Uninstalling the app also
 removes its on-device data. There is no WireBrake account and no
 server-side copy of your data to delete; if you used the optional
 online second opinion with a server run by someone else, contact

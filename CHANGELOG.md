@@ -2,6 +2,81 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.4.0] — 2026-12-16
+
+Blend rebalancing, evidence defanging, and hard-negative
+false-alarm repair — the three v0.3 evaluation findings, fixed
+and re-measured (`results/v0.4_blend.md`, `v0.4_injection.md`,
+`v0.4_realworld.md`, `v0.4_calibration.md`).
+
+### Changed
+
+- **Blend `max(rules, ml)`** replaces
+  `max(rules, 0.55·rules + 0.45·ml)`, chosen by a documented
+  criterion over 10 candidates, each recalibrated from the same
+  cross-fitted pool. Raw real-corpus detection roughly doubles
+  (SmishTank 0.335 -> 0.668, Super SMS Spam 0.146 -> 0.605,
+  UCI 0.819 -> 0.946). Recalibrated (calibration 0.4.0), the
+  trade is explicit: hard-negative FAR 0.200 -> 0.075 and
+  danger-band FAR 0.150 -> 0.000, held-out legit FAR
+  0.167 -> 0.028, Super/UCI calibrated detection up, calibrated
+  SmishTank detection down 0.426 -> 0.361. Thresholds unchanged
+  (0.35/0.65); a threshold sweep shows tuning alone could not
+  fix the v0.3 danger FAR without collapsing danger detection.
+- **Evidence defanging**: quoted links, phone numbers, and
+  emails render non-tappable and defanged (`hxxps://… . …`,
+  spaced digits, `[at]`) in verdict evidence and in the
+  explanation card (template and validated model output);
+  generated explanation sentences containing contact details —
+  live or defanged — are rejected. Engine quotes stay exact
+  substrings internally. Injection strict pass 0.780 -> 0.980,
+  planted contacts reproduced in quotes 20/100 -> 0/100.
+- **Plain-words + contrast audit**: no phishing/smishing/
+  malware/spoofing jargon in user-facing strings (guard test
+  added); all audited text/background pairs pass WCAG AA,
+  including can't-tell and filled-tile pairs now locked in
+  `app/test/contrast_test.dart`.
+
+### Added
+
+- **Release freeze package** — `CITATION.cff` and `.zenodo.json`
+  citation metadata (Zenodo-ready; **no DOI has been issued** —
+  deposit/upload is still Ahmed's to do), `docs/release-freeze.md`
+  manifest with component versions and SHA-256 checksums,
+  `docs/feedback-log.md` (outside reviewers PENDING, none received
+  yet), `docs/usability-check-pack.md` (protocol only; GSU IRB
+  approval not yet obtained, no sessions run), and
+  `results/FINAL_evaluation.md` summarizing v0.1–v0.4.
+- **Brake trade-off rerun** (`results/v0.4_brake_tradeoff.md`) for
+  the v0.4 calibrated probabilities, same draws and thresholds:
+  legitimate friction ≥L2 0.310 -> 0.154, prevented share
+  0.786 -> 0.787 ($4,266,320 -> $4,270,670 per 1,000 scam
+  payments under the labeled base-effectiveness assumption).
+  Brake policy artifact stays at policy version 0.3.0 (thresholds
+  and rail weights unchanged; only the probability input moved).
+
+### Versions
+
+- App 0.4.0+4, engine 0.4.0, ML model 2.0.0, calibration 0.4.0,
+  brake policy 0.3.0. Verified in the finishing pass: engine
+  307 tests, app 114 tests, backend 51 tests,
+  `flutter analyze --no-fatal-infos` clean, evaluation harness
+  `--offline` reports current and `--check-baseline` exit 0.
+
+### Notes
+
+- External items remain pending and are not claimed: Zenodo
+  deposit/DOI, license decision, Play Console/store submission
+  and release signing, GSU IRB approval, OSF pre-registration,
+  outside reviewers (BBB/AARP/Atlanta Legal Aid/GSU participants),
+  production bundle-signing key (no key pinned, so the app
+  currently rejects all update bundles), backend hosting, Apple
+  Developer signing, and trademark/domain checks. See
+  `docs/release-freeze.md`.
+- The app source remains in a private repository during
+  development and is available on request; the public repository
+  contains the README, documentation, and this changelog.
+
 ## [0.3.0] — 2026-12-16
 
 Calibrated honesty, unfolding-conversation tracking, signed updates,
