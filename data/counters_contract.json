@@ -1,0 +1,62 @@
+{
+  "contract_version": "1",
+  "description": "Single source of truth for the anonymous counters schema shared by the app (app/lib/core/services/counters.dart) and the backend (backend/app/counters.py). Both sides have a test that reads this file, so a value the app can send but the backend would reject fails CI instead of silently dropping events in production.",
+  "event_type": [
+    "verdict_shown",
+    "brake_shown",
+    "brake_outcome",
+    "recovery_started",
+    "recovery_step_done"
+  ],
+  "scam_type": [
+    "grandparent_distress",
+    "bank_impersonation",
+    "government_impersonation",
+    "tech_support",
+    "toll_fee",
+    "delivery",
+    "investment_crypto",
+    "romance",
+    "employment_task",
+    "recovery_scam",
+    "other",
+    "unknown",
+    "none"
+  ],
+  "amount_band": [
+    "under_500",
+    "500_5000",
+    "5000_50000",
+    "over_50000",
+    "unknown"
+  ],
+  "amount_band_edges_usd": [500, 5000, 50000],
+  "rail": [
+    "wire",
+    "ach",
+    "bank_transfer",
+    "instant_payment",
+    "zelle",
+    "venmo",
+    "cash_app",
+    "paypal",
+    "gift_card",
+    "crypto",
+    "cash",
+    "check",
+    "card",
+    "p2p",
+    "crypto_atm",
+    "cash_courier",
+    "overnight_mail",
+    "credit_card",
+    "other",
+    "unknown",
+    "none"
+  ],
+  "outcome": [
+    "stopped",
+    "postponed",
+    "continued"
+  ]
+}

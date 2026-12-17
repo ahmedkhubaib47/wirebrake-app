@@ -93,6 +93,23 @@ class ScamEngine {
   /// Per-type contribution cap in the noisy-or combination.
   static const double _typeCap = 0.40;
 
+  /// Longest input analyzed, in UTF-16 code units. Longer text is cut
+  /// to this length before scoring so a huge paste or share cannot
+  /// freeze the device; real scam messages and transcripts are far
+  /// shorter. Matches the backend's MAX_TEXT_LEN.
+  static const int maxInputChars = 20000;
+
+  /// [text] cut to [maxInputChars] without splitting a surrogate pair.
+  /// Evidence offsets stay valid for the original text, because the
+  /// kept part is a prefix of it.
+  static String clampInput(String text) {
+    if (text.length <= maxInputChars) return text;
+    var end = maxInputChars;
+    final last = text.codeUnitAt(end - 1);
+    if (last >= 0xD800 && last <= 0xDBFF) end--; // high surrogate
+    return text.substring(0, end);
+  }
+
   /// Combines the rules/typology score with the ML probability:
   /// `max(rules, ml)`. Public so tests and the evaluation harness
   /// can pin the exact shipped blend (v0.4, `results/v0.4_blend.md`).
@@ -103,6 +120,7 @@ class ScamEngine {
   /// money about to move and enables amount-aware escalation; when it
   /// is null, an amount extracted from the text is used instead.
   AnalysisResult analyze(String text, {double? amountUsd}) {
+    text = clampInput(text);
     final hits = detectSignals(text);
     final typologies = matchTypologies(text);
     final extraction = extractPayment(text);
