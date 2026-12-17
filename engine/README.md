@@ -94,7 +94,9 @@ A plain link to an official domain is deliberately only a weak cue
   Different warning signs together matter far more than repetition.
 - The strongest typology adds evidence:
   `score = 1 − (1 − signals)(1 − 0.6 · typologyConfidence)`.
-- With an ML scorer: `score = max(rules, 0.55·rules + 0.45·ml)`.
+- With an ML scorer: `score = max(rules, ml)` (v0.4; either layer
+  alone can warn, neither vetoes the other, no double-counting.
+  See `results/v0.4_blend.md` for the candidate search).
 - **Amount-aware escalation:** if the amount about to move is ≥ $1,000
   (≥ $10,000) and a money/unusual-payment signal is present, the score
   gains +0.05 (+0.10) and the level is raised to at least suspicious,

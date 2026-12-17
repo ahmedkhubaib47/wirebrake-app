@@ -212,6 +212,34 @@ void main() {
           withMl.analyze(text).score, greaterThan(engine.analyze(text).score));
     });
 
+    test('blend is max(rules, ml): either layer alone can warn (v0.4)', () {
+      // The v0.3 blend max(rules, 0.55*rules + 0.45*ml) suppressed ML
+      // on short raw messages where rules barely fire; v0.4 takes the
+      // max so a strong ML score warns on its own, a strong rules
+      // score warns on its own, and agreement does not double-count.
+      expect(ScamEngine.blendScore(0.0, 0.9), 0.9);
+      expect(ScamEngine.blendScore(0.9, 0.0), 0.9);
+      expect(ScamEngine.blendScore(0.6, 0.6), 0.6);
+      expect(ScamEngine.blendScore(0.2, 0.5), 0.5);
+      expect(ScamEngine.blendScore(0.5, 0.2), 0.5);
+    });
+
+    test('strong ML alone warns even when no rule fires', () {
+      // Intercept-only scorer: ML probability ~0.88 for any text.
+      final loudScorer = MlScorer.fromJson({
+        'vocab': {'hello': 0},
+        'idf': [1.0],
+        'coef': [0.0],
+        'intercept': 2.0,
+        'sublinear_tf': true,
+      });
+      final result =
+          ScamEngine(mlScorer: loudScorer).analyze('hello there friend');
+      expect(result.hits, isEmpty);
+      expect(result.score, closeTo(0.8808, 1e-3));
+      expect(result.level, RiskLevel.danger);
+    });
+
     test('ML cannot veto fixed rules', () {
       // A scorer that loves this text (very negative coefficients)
       // must not silence quoted warning signs.

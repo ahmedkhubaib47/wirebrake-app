@@ -19,9 +19,13 @@ import 'typologies.dart';
 /// 2. **Typology matchers**: the strongest typology confidence adds
 ///    evidence (`1 - (1 - signals) * (1 - 0.6 * typology)`).
 /// 3. **Optional ML scorer** ([MlScorer]): blended as
-///    `max(rules, 0.55 * rules + 0.45 * ml)`. The ML layer can raise a
-///    score but never veto the fixed rules — a model miss must not
-///    silence quoted warning signs.
+///    `max(rules, ml)` (v0.4; see `results/v0.4_blend.md`). Either
+///    layer alone can warn and neither can veto the other — a model
+///    miss must not silence quoted warning signs, and quiet rules on
+///    a short raw message must not suppress a strong ML score (the
+///    v0.3 weighted blend did exactly that on real SMS corpora).
+///    The max also never double-counts: two moderate layers that
+///    agree stay moderate instead of inflating each other.
 ///
 /// Traffic-light thresholds: **danger >= 0.65**, **suspicious >= 0.35**.
 /// They were chosen so that one or two weak cues (a family member asking
@@ -89,6 +93,11 @@ class ScamEngine {
   /// Per-type contribution cap in the noisy-or combination.
   static const double _typeCap = 0.40;
 
+  /// Combines the rules/typology score with the ML probability:
+  /// `max(rules, ml)`. Public so tests and the evaluation harness
+  /// can pin the exact shipped blend (v0.4, `results/v0.4_blend.md`).
+  static double blendScore(double rules, double ml) => math.max(rules, ml);
+
   /// Analyzes [text] (a message, or a conversation transcript) and
   /// returns the verdict. [amountUsd], when known, is the amount of
   /// money about to move and enables amount-aware escalation; when it
@@ -125,8 +134,7 @@ class ScamEngine {
       // was trained on; scoring raw obfuscated text collapses the ML
       // layer (measured 7.4pp detection drop). Leet copy is not used:
       // it would mangle amounts and ordinary words.
-      final blended = 0.55 * score + 0.45 * ml.score(normalizeText(text).text);
-      score = math.max(score, blended);
+      score = blendScore(score, ml.score(normalizeText(text).text));
     }
 
     final hasMoneySignal = hits.any(
