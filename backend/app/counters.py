@@ -110,6 +110,14 @@ class Rail(str, Enum):
     cash = "cash"
     check = "check"
     card = "card"
+    # App-side rails (engine BrakeRail/PaymentRail, snake_cased). Kept as
+    # their own values so research reports can tell a crypto ATM from an
+    # exchange transfer, or a cash courier from cash by overnight mail.
+    p2p = "p2p"
+    crypto_atm = "crypto_atm"
+    cash_courier = "cash_courier"
+    overnight_mail = "overnight_mail"
+    credit_card = "credit_card"
     other = "other"
     unknown = "unknown"
     none = "none"

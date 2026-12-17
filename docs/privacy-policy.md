@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Effective date: 2026-12-16** (applies to WireBrake v0.4)
+**Effective date: 2026-12-17** (applies to WireBrake v0.4.1)
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -50,6 +50,11 @@ work for you:
   leaves the phone only if you choose to share or save it somewhere,
   through your own apps.
 
+**No cloud backup.** WireBrake opts out of Android backup and
+device-to-device transfer, so none of the data above is copied to
+Google Drive or to a new phone. Setting up a new phone means setting
+up WireBrake again, including the safe word.
+
 ## Optional features you control (all off by default)
 
 - **Verdict history (off by default).** If you turn it on, WireBrake
@@ -63,8 +68,9 @@ work for you:
   them. Any API key you enter for the server is kept in the device's
   secure storage.
 - **Anonymous counts (off by default).** If you turn
-  on "Share anonymous counts" in Settings and configure a server,
-  the app sends only: event type (for example, brake shown), friction
+  on "Share anonymous counts" in Settings, the app sends counts over
+  HTTPS to the WireBrake counts server built into the app (or to a
+  server you type in Settings instead). It sends only: event type (for example, brake shown), friction
   level, scam type, amount band (never the exact amount), payment
   rail, outcome, app and policy versions, and the date. It never
   sends message text, names, phone numbers, exact amounts, device

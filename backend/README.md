@@ -68,8 +68,15 @@ the service itself speaks plain HTTP.
   `GET /v1/stats/public`, which are public by design: an API key
   embedded in the mobile app is extractable and would prove nothing,
   so counters rely on strict schema validation plus rate limiting. If
-  `WIREBRAKE_API_KEYS` is unset the service runs in **dev mode**:
-  requests are allowed and a warning is logged. Never deploy dev mode.
+  `WIREBRAKE_API_KEYS` is unset, authenticated endpoints **fail closed
+  with 503**. Only `WIREBRAKE_ENV=development` (local testing) lets
+  them run without keys, with a warning logged per request.
+- Request bodies over 64 KB are rejected with 413 before parsing, and
+  every response carries `Cache-Control: no-store`, `nosniff`, and
+  `X-Frame-Options: DENY`.
+- Family codes are stored as HMAC-SHA256 with the server secret
+  `WIREBRAKE_FAMILY_CODE_PEPPER` (plain SHA-256 if it is unset; set it
+  before the first alert is stored).
 - In-memory token-bucket rate limits per API key (per client IP in dev
   mode): 60/min for `/v1/check`, 10/min for `/v1/alerts`, and 60/min
   per client for `/v1/counters` and `/v1/stats/public`, returning 429.
@@ -94,7 +101,7 @@ never echo the submitted input.
 | `friction_level` | no | integer 0–3 |
 | `scam_type` | yes | a typology id from the fixed taxonomy (`grandparent_distress`, `bank_impersonation`, `government_impersonation`, `tech_support`, `toll_fee`, `delivery`, `investment_crypto`, `romance`, `employment_task`, `recovery_scam`), or `other` / `unknown` / `none` |
 | `amount_band` | yes | `under_500`, `500_5000`, `5000_50000`, `over_50000`, `unknown` — never an exact amount |
-| `rail` | yes | `wire`, `ach`, `bank_transfer`, `instant_payment`, `zelle`, `venmo`, `cash_app`, `paypal`, `gift_card`, `crypto`, `cash`, `check`, `card`, `other`, `unknown`, `none` |
+| `rail` | yes | `wire`, `ach`, `bank_transfer`, `instant_payment`, `zelle`, `venmo`, `cash_app`, `paypal`, `gift_card`, `crypto`, `cash`, `check`, `card`, `p2p`, `crypto_atm`, `cash_courier`, `overnight_mail`, `credit_card`, `other`, `unknown`, `none` |
 | `outcome` | no | `stopped`, `postponed`, `continued` |
 | `app_version` | yes | dotted version, e.g. `0.2.0` (max 24 chars) |
 | `policy_version` | yes | short slug or dotted version, e.g. `brake-v2`, `v2`, `2.1` (max 24 chars) |

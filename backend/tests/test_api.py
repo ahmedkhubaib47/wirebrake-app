@@ -71,8 +71,18 @@ def test_bundle_requires_auth(client):
 
 def test_dev_mode_allows_without_keys(client, monkeypatch):
     monkeypatch.setenv("WIREBRAKE_API_KEYS", "")
+    monkeypatch.setenv("WIREBRAKE_ENV", "development")
     r = client.post("/v1/check", json={"text": BENIGN})
     assert r.status_code == 200
+
+
+def test_missing_keys_fail_closed_outside_development(client, monkeypatch):
+    monkeypatch.setenv("WIREBRAKE_API_KEYS", "")
+    monkeypatch.delenv("WIREBRAKE_ENV", raising=False)
+    r = client.post("/v1/check", json={"text": BENIGN})
+    assert r.status_code == 503
+    monkeypatch.setenv("WIREBRAKE_ENV", "production")
+    assert client.post("/v1/check", json={"text": BENIGN}).status_code == 503
 
 
 # -------------------------------------------------------------------- check
@@ -300,3 +310,37 @@ def test_rate_limit_is_per_key(client):
     other = client.post("/v1/alerts", json=ALERT,
                         headers={"X-API-Key": "test-key-2"})
     assert other.status_code == 201
+
+
+# ------------------------------------------------------------- hardening
+
+def test_oversized_body_is_rejected_before_parsing(client):
+    big = "x" * (70 * 1024)
+    r = client.post("/v1/check", content=('{"text": "' + big + '"}'),
+                    headers=dict(AUTH, **{"Content-Type": "application/json"}))
+    assert r.status_code == 413
+
+
+def test_oversized_counter_body_is_rejected(client):
+    r = client.post("/v1/counters", content=b"{" + b" " * (70 * 1024) + b"}",
+                    headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_security_headers_present(client):
+    r = client.get("/health")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["x-frame-options"] == "DENY"
+
+
+def test_family_code_hash_uses_pepper_when_set(monkeypatch):
+    from app import main as m
+    monkeypatch.delenv("WIREBRAKE_FAMILY_CODE_PEPPER", raising=False)
+    plain = m._hash_family_code("family-123")
+    monkeypatch.setenv("WIREBRAKE_FAMILY_CODE_PEPPER", "server-secret")
+    peppered = m._hash_family_code("family-123")
+    assert plain != peppered
+    assert len(peppered) == 64
+    import hashlib
+    assert plain == hashlib.sha256(b"family-123").hexdigest()

@@ -2,6 +2,74 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.4.1] — 2026-12-17
+
+Production-readiness fixes from a full code review
+(`docs/production-readiness.md`). No change to detection scores on
+any evaluation set: the only engine change is an input-length cap far
+above real message sizes.
+
+### Fixed
+
+- **Wrong AARP helpline number.** The recovery plan, incident report
+  and recovery screen gave 1-888-687-2277 (AARP's general line). The
+  AARP Fraud Watch Network Helpline is **1-877-908-3360**
+  (Mon–Fri, 8 a.m.–8 p.m. ET).
+- **Anonymous counts never reached the server.** The app sent amount
+  bands (`under_100`, `1000_9999`, ...), rail names (`giftCard`,
+  `cashCourier`, ...) and missing `scam_type`/`rail` fields that the
+  backend schema rejects with 422, and the fire-and-forget client
+  dropped every such event silently. Both sides now follow one
+  contract file, `data/counters_contract.json`, enforced by
+  `backend/tests/test_counters_contract.py` and
+  `app/test/counters_contract_test.dart`. Amount bands are now
+  `under_500` / `500_5000` / `5000_50000` / `over_50000` (local brake
+  outcomes too); the backend accepts the app's own rails
+  (`p2p`, `crypto_atm`, `cash_courier`, `overnight_mail`,
+  `credit_card`).
+- **Contradictory verdict text.** A danger or suspicious verdict from
+  the wording model alone showed "No common warning signs were found"
+  under a red headline. It now says the overall wording matches scam
+  messages.
+
+### Security and privacy
+
+- Server addresses (second opinion, counts) must be **https**; plain
+  http is refused except for local hosts in debug builds. Release
+  builds also set `usesCleartextTraffic="false"`.
+- **No Android backup or device transfer** (`allowBackup="false"` plus
+  data-extraction rules): contacts and settings stay on the phone, and
+  restored secure-storage values can no longer break on a new device.
+- Second-opinion responses are capped at 256 KB with a read timeout.
+- Backend **fails closed**: without `WIREBRAKE_API_KEYS`, authenticated
+  endpoints return 503 unless `WIREBRAKE_ENV=development`.
+- Backend rejects request bodies over 64 KB (413) before parsing, and
+  sends `no-store`, `nosniff`, `DENY` and a deny-all CSP on every
+  response.
+- Family codes are stored as HMAC-SHA256 with the server secret
+  `WIREBRAKE_FAMILY_CODE_PEPPER` (plain SHA-256 fallback for existing
+  deployments).
+
+### Robustness
+
+- Engine input capped at 20,000 characters (`ScamEngine.maxInputChars`,
+  same as the backend) in the engine, the text field and share intake,
+  without splitting surrogate pairs. Evidence offsets stay valid.
+- Share intake accepts any `text/*` type (some apps send
+  `text/plain; charset=utf-8`).
+
+### Release engineering
+
+- Release signing from `android/key.properties` (gitignored); without
+  it, Gradle warns that the build carries the debug key.
+- CI: backend tests now run (`.github/workflows/ci-backend.yml`);
+  engine `dart analyze`; version tags build a **signed App Bundle**
+  from repository secrets, with the counts server baked in via
+  `--dart-define=WIREBRAKE_COUNTERS_URL`.
+- Settings hides the counts-server field when a server is built in.
+- App version 0.4.1+5; `wireBrakeAppVersion` is pinned to pubspec by a
+  test.
+
 ## [0.4.0] — 2026-12-16
 
 Blend rebalancing, evidence defanging, and hard-negative

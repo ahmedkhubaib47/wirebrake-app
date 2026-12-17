@@ -24,8 +24,9 @@ Auth: X-API-Key header on /v1/* when WIREBRAKE_API_KEYS is set
 (comma-separated), EXCEPT the two counter endpoints above: an API key
 embedded in a mobile app is extractable and proves nothing, so counters
 rely on strict schema validation plus rate limiting instead. If
-WIREBRAKE_API_KEYS is unset, the service runs in dev mode: requests are
-allowed and a warning is logged. Never run dev mode in production.
+WIREBRAKE_API_KEYS is unset, authenticated endpoints fail closed with
+503 unless WIREBRAKE_ENV=development is set explicitly (local testing
+only: requests are then allowed and a warning is logged).
 
 Rate limiting: in-memory token bucket per API key (or client IP in dev
 mode): 60/min for /v1/check, 10/min for /v1/alerts, 60/min per client
@@ -101,12 +102,30 @@ def _configured_keys() -> list[str]:
     return [k.strip() for k in raw.split(",") if k.strip()]
 
 
+def _is_development() -> bool:
+    """True only when the operator explicitly opts into development mode.
+
+    Production is the default: a server started without API keys must
+    fail closed, not silently run open to the internet.
+    """
+    return os.environ.get("WIREBRAKE_ENV", "production").strip().lower() in (
+        "development", "dev", "test")
+
+
 def require_api_key(request: Request) -> str:
     keys = _configured_keys()
     if not keys:
-        logger.warning(
-            "WIREBRAKE_API_KEYS unset: dev mode, /v1/* is unauthenticated")
-        return "dev-mode"
+        if _is_development():
+            logger.warning(
+                "WIREBRAKE_API_KEYS unset in development mode: "
+                "/v1/* is unauthenticated")
+            return "dev-mode"
+        logger.error(
+            "WIREBRAKE_API_KEYS unset outside development mode; refusing "
+            "authenticated endpoints (set WIREBRAKE_ENV=development for "
+            "local testing)")
+        raise HTTPException(status_code=503,
+                            detail="server authentication is not configured")
     presented = request.headers.get("x-api-key", "")
     for key in keys:
         if hmac.compare_digest(presented, key):
@@ -184,7 +203,7 @@ def public_rate_limit(scope: str):
 
 def _db() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.execute(
         "CREATE TABLE IF NOT EXISTS alerts ("
         " family_code_hash TEXT NOT NULL,"
@@ -195,8 +214,19 @@ def _db() -> sqlite3.Connection:
 
 
 def _hash_family_code(code: str) -> str:
-    # The raw family code is a shared secret between family members; only
-    # its SHA-256 hash is stored, so a database leak does not reveal codes.
+    """Stored form of a family code (a shared secret between relatives).
+
+    With WIREBRAKE_FAMILY_CODE_PEPPER set (recommended; a long random
+    server secret kept outside the database), this is HMAC-SHA256, so a
+    stolen database alone cannot be brute-forced: family codes are short
+    enough that a plain unsalted hash could be reversed by guessing.
+    Without a pepper it falls back to plain SHA-256, the original
+    behaviour, so existing deployments keep reading their rows.
+    """
+    pepper = os.environ.get("WIREBRAKE_FAMILY_CODE_PEPPER", "")
+    if pepper:
+        return hmac.new(pepper.encode("utf-8"), code.encode("utf-8"),
+                        hashlib.sha256).hexdigest()
     return hashlib.sha256(code.encode("utf-8")).hexdigest()
 
 
@@ -278,7 +308,100 @@ class StripIdentifyingHeadersMiddleware:
         await self.asgi_app(scope, receive, send)
 
 
+MAX_BODY_BYTES = 64 * 1024  # largest valid body is a 20,000-char check
+
+
+class BodySizeLimitMiddleware:
+    """Reject request bodies over MAX_BODY_BYTES before they are parsed.
+
+    Pydantic's max_length only runs after the whole body has been read
+    and decoded, so without this a client could make the server buffer
+    and parse arbitrarily large JSON. Checks Content-Length up front and
+    also counts streamed (chunked) bytes.
+    """
+
+    def __init__(self, asgi_app, max_bytes: int = MAX_BODY_BYTES):
+        self.asgi_app = asgi_app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.asgi_app(scope, receive, send)
+            return
+        for name, value in scope.get("headers", []):
+            if name.lower() == b"content-length":
+                try:
+                    too_big = int(value) > self.max_bytes
+                except ValueError:
+                    too_big = True
+                if too_big:
+                    await _send_json(send, 413,
+                                     {"detail": "request body too large"})
+                    return
+        received = 0
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message.get("type") == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise _BodyTooLarge()
+            return message
+
+        try:
+            await self.asgi_app(scope, limited_receive, send)
+        except _BodyTooLarge:
+            await _send_json(send, 413, {"detail": "request body too large"})
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+async def _send_json(send, status: int, body: dict) -> None:
+    payload = json.dumps(body).encode("utf-8")
+    await send({"type": "http.response.start", "status": status,
+                "headers": [(b"content-type", b"application/json"),
+                            (b"content-length", str(len(payload)).encode())]})
+    await send({"type": "http.response.body", "body": payload})
+
+
+class SecurityHeadersMiddleware:
+    """API responses are never cached and never sniffed or framed."""
+
+    _HEADERS = [
+        (b"x-content-type-options", b"nosniff"),
+        (b"cache-control", b"no-store"),
+        (b"referrer-policy", b"no-referrer"),
+        (b"x-frame-options", b"DENY"),
+        (b"content-security-policy", b"default-src 'none'"),
+    ]
+
+    def __init__(self, asgi_app):
+        self.asgi_app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.asgi_app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message.get("type") == "http.response.start":
+                existing = {name.lower() for name, _ in
+                            message.get("headers", [])}
+                message = dict(message)
+                message["headers"] = list(message.get("headers", [])) + [
+                    (name, value) for name, value in self._HEADERS
+                    if name not in existing]
+            await send(message)
+
+        await self.asgi_app(scope, receive, send_with_headers)
+
+
 app.add_middleware(StripIdentifyingHeadersMiddleware)
+app.add_middleware(BodySizeLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.exception_handler(RequestValidationError)
