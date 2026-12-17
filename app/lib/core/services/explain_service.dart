@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
+import 'defang.dart';
+
 /// "Explain this to me": a plain-English explanation of a verdict.
 ///
 /// Safety design (prompt-injection resistant by construction):
@@ -79,7 +81,17 @@ class ExplainedSign {
 
   final String signId;
   final String sentence;
+
+  /// The exact quoted evidence (exact substring of the message).
+  /// Internal/validation form only — render [displayQuote], never
+  /// this, so a quoted link or number is not usable from the
+  /// explanation card.
   final String quote;
+
+  /// [quote] defanged for display: `hxxps://… . …`, spaced phone
+  /// digits, `[at]` emails. Applies to both the template explainer
+  /// and validated model output, since both build [ExplainedSign].
+  String get displayQuote => defangForDisplay(quote);
 }
 
 class Explanation {
@@ -221,25 +233,11 @@ Explanation buildTemplateExplanation(ExplainInput input) {
   );
 }
 
-final _linkPattern = RegExp(
-  r'(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|gov|io|info|xyz|top|click|link)\b)',
-  caseSensitive: false,
-);
-final _emailPattern = RegExp(r'[\w.+-]+@[\w-]+\.[\w.]+', caseSensitive: false);
-
-/// Phone-like: 7+ digits, allowing spaces, dashes, dots, parentheses, +.
-final _phonePattern = RegExp(r'\+?\d[\d\s().-]{5,}\d');
-
-bool _containsContactPattern(String text) {
-  if (_linkPattern.hasMatch(text) || _emailPattern.hasMatch(text)) {
-    return true;
-  }
-  for (final match in _phonePattern.allMatches(text)) {
-    final digits = match.group(0)!.replaceAll(RegExp(r'\D'), '');
-    if (digits.length >= 7) return true;
-  }
-  return false;
-}
+/// Generated sentences must contain no contact details at all —
+/// live or already defanged. Only quoted evidence may show the
+/// attacker's link/number, and only defanged at display time
+/// ([ExplainedSign.displayQuote]).
+bool _containsContactPattern(String text) => containsContactPattern(text);
 
 /// Validates untrusted model output. Returns null on any violation, in
 /// which case the caller must use the template explanation.

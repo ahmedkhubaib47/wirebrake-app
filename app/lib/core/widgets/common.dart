@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
+import '../services/defang.dart';
+
 /// WireBrake design tokens.
 ///
 /// Identity: a brake pedal at night. Deep ink-navy surfaces, one signal-red
@@ -380,6 +382,14 @@ class SectionCard extends StatelessWidget {
 
 /// Highlighted excerpt of the scammer's own words, styled as evidence:
 /// amber tint, left rule, quote mark. Text is always primary-on-tint.
+///
+/// The quote is defanged for display ([defangForDisplay]): links,
+/// phone numbers, and emails inside it render as `hxxps://… . …`,
+/// spaced digits, and `[at]`, in a plain [Text] with no tap target,
+/// link recognizer, or selectable text — the attacker's contact
+/// details must never be usable from inside the warning itself.
+/// The exact quote stays exact in the engine result; only the
+/// rendering is made safe.
 class EvidenceQuote extends StatelessWidget {
   const EvidenceQuote({super.key, required this.text});
 
@@ -407,7 +417,7 @@ class EvidenceQuote extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Text(
-                    '"$text"',
+                    '"${defangForDisplay(text)}"',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       fontStyle: FontStyle.italic,
                       color: WireBrakeColors.textPrimary,

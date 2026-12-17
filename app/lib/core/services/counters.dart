@@ -12,7 +12,7 @@ import 'brake_policy.dart';
 /// names, no phone numbers, no account identifiers. Sending is
 /// fire-and-forget: every failure is swallowed and the app works fully
 /// with the backend off or unreachable.
-const wireBrakeAppVersion = '0.2.0';
+const wireBrakeAppVersion = '0.4.0';
 
 /// Event types the app can count.
 abstract final class CounterEvents {
@@ -31,7 +31,7 @@ class CounterEvent {
     this.amountUsd,
     this.rail,
     this.outcome,
-    this.policyVersion = '0.2.0',
+    this.policyVersion = '0.3.0',
     this.at,
   });
 

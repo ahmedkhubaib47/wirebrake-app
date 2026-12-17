@@ -1,7 +1,7 @@
 name: wirebrake
 description: "WireBrake - put a brake on the scam before the money moves. On-device scam-message checker for older adults and their families."
 publish_to: 'none'
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: ^3.10.0

@@ -423,7 +423,7 @@ class _ExplainSectionState extends ConsumerState<_ExplainSection> {
               Text(sign.sentence, style: textTheme.bodyLarge),
               if (sign.quote.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                EvidenceQuote(text: sign.quote),
+                EvidenceQuote(text: sign.displayQuote),
               ],
               const SizedBox(height: 12),
             ],

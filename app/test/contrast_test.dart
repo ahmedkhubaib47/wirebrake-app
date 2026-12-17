@@ -112,6 +112,28 @@ void main() {
             WireBrakeColors.safe,
             WireBrakeColors.safeLight,
           ),
+          // v0.4 audit pairs: verdict states and filled/accent
+          // surfaces that the theme-level pairs above do not cover.
+          "can't-tell label/surfaceHigh": (
+            WireBrakeColors.textSecondary,
+            WireBrakeColors.surfaceHigh,
+          ),
+          "can't-tell headline/surfaceHigh": (
+            WireBrakeColors.textPrimary,
+            WireBrakeColors.surfaceHigh,
+          ),
+          'white/brakeDeep filled tile': (
+            Colors.white,
+            WireBrakeColors.brakeDeep,
+          ),
+          'steel/tealLight accent': (
+            WireBrakeColors.steel,
+            WireBrakeColors.tealLight,
+          ),
+          'evidence text/amber tint (elder)': (
+            WireBrakeColors.textPrimary,
+            WireBrakeColors.amberLight,
+          ),
         };
         for (final entry in pairs.entries) {
           expect(
