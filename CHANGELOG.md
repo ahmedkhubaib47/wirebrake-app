@@ -2,6 +2,46 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.2.0] — 2026-12-16
+
+Loss-weighted brake, explanations, Golden Hour recovery, and honest
+counting. Friction now follows expected loss, every verdict can be
+explained in plain words, recovery steps are ordered by payment rail,
+and anonymous usage counts exist only if the user opts in.
+
+### Added
+
+- **Loss-weighted brake policy** (policy version 0.2.0, versioned
+  JSON) — expected loss = scam probability x amount x how hard the
+  payment rail is to reverse (starting-assumption weights, labeled).
+  Four friction levels from a short note to a suggested 24-hour wait
+  with trusted-contact and bank-fraud-line steps. Never blocks;
+  outcome (continued / stopped / postponed) recorded on-device.
+  Trade-off simulation published: dollars prevented vs friction on
+  legitimate payments, assumptions labeled.
+- **"Explain this to me"** — plain-words explanation of every verdict
+  from quoted evidence, with read-aloud. Template explainer ships;
+  on-device AI bridge (ML Kit GenAI) is implemented behind strict
+  output validation (evidence quotes must match exactly, no phone
+  numbers or links from generated text, verdict never changed by the
+  model) and activates only on supported devices.
+- **Golden Hour recovery plan** — "I already paid" asks how and
+  when, then orders sourced steps by payment rail with a
+  time-since-payment timer, recovery-scam warning on every screen,
+  and an on-device incident report PDF.
+- **Character n-grams** in the classifier (model 2.0.0, word +
+  char_wb blocks, Dart/sklearn parity ~1e-15). UCI SMS detection
+  0.940 -> 0.946, false alarms 0.016 -> 0.008; hard-negative false
+  alarms 0.000 -> 0.025 (flagged in the evaluation report).
+- **Opt-in anonymous counters** — off by default. If enabled, the
+  app sends only event type, friction level, scam type, amount band,
+  rail, outcome, versions, and date. Backend rejects any extra
+  field, stores no identifiers or IP addresses, deletes raw rows
+  after 7 days, and publishes only aggregate cells of 10 or more.
+- **Accessibility checks** — tap-target, label, and contrast
+  guideline tests on every main screen; elder mode and 200% text
+  scale verified.
+
 ## [0.1.0] — 2026-12-16
 
 First release. WireBrake v0.1 is a scam-prevention app for the United

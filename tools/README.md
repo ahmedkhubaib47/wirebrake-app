@@ -2,7 +2,9 @@
 
 | Script | Purpose |
 |---|---|
-| `train_model.py` | Train TF-IDF + logistic regression on BankScamBench `in_template` + UCI SMS Spam train split + hard-negative train families; export weights JSON to `data/` and `app/assets/`; verify JSON-scorer parity vs scikit-learn; write `data/training_metrics.json`. |
+| `train_model.py` | Train word TF-IDF + character `char_wb` (3,5) TF-IDF stacked + logistic regression (model v2; v1 word-only retrained alongside for comparison) on BankScamBench `in_template` + UCI SMS Spam train split + hard-negative train families; export weights JSON to `data/` and `app/assets/`; verify JSON-scorer parity vs scikit-learn; write `data/training_metrics.json`, `data/parity_samples.json`, and `results/v0.2_evaluation.md`. |
+| `json_scorer.py` | Pure-Python scorer for exported weights JSON (word + char blocks), mirroring the Dart on-device scorer; used by training/evaluation so they score the shipped artifact. |
+| `brake_simulation.py` | Brake policy trade-off simulation over held-out BankScamBench scenarios (seeded amount/rail draws, labeled assumptions); write `results/v0.2_brake_tradeoff.md` + `.csv`. |
 | `hard_negatives.py` | Deterministic generator for 240 synthetic legitimate-urgent messages (24 template families; 8 eval-only). |
 | `evaluate.py` | Evaluate ML only vs ML + rules vs rules only on held-out templates, full benchmark, hard negatives, and UCI test split; write `results/evaluation.md` + `.json` with bootstrap 95% CIs. |
 

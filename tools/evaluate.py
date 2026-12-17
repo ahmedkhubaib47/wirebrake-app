@@ -32,7 +32,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "backend"))
 sys.path.insert(0, str(REPO / "tools"))
 
-from app.engine import TfidfLogisticScorer, check_text  # noqa: E402
+from app.engine import check_text  # noqa: E402
+from json_scorer import JsonScorer  # noqa: E402
 from train_model import load_bench, load_hard_negatives, load_uci  # noqa: E402
 
 SEED = 20261216
@@ -92,7 +93,7 @@ def fmt(value: float | None, ci: list[float] | None) -> str:
 
 
 def main() -> int:
-    scorer = TfidfLogisticScorer.from_file(REPO / "data" / "model_weights.json")
+    scorer = JsonScorer.from_file(REPO / "data" / "model_weights.json")
     if scorer is None:
         print("model weights missing; run tools/train_model.py first")
         return 1

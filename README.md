@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **Status: v0.1 (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1.
+> **Status: v0.2 (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1 and v0.2.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -27,8 +27,9 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | Conversation risk score | Traffic-light escalation (safe / suspicious / danger) with one clear next step |
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
-| Money-movement brake | Friction checklist and cooling-off timer before wire, gift-card, crypto, or cash-courier payments; stronger intervention for larger amounts |
+| Money-movement brake | Loss-weighted friction (policy 0.2.0): expected loss from scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks |
 | Practice drills | Rehearse scam scenarios before a real attack, clearly labeled as practice |
+| Explain this to me | Plain-words explanation of every verdict from quoted evidence, with read-aloud; generated text can never change the verdict or supply phone numbers/links |
 | Golden Hour recovery plan | Concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
 
@@ -46,14 +47,14 @@ Full taxonomy: [docs/taxonomy.md](docs/taxonomy.md). Model details and limitatio
 
 ## Evaluation
 
-Integrated Dart engine, exactly as shipped in v0.1 (evaluation rerun 2026-12-16; full report with the private source, available on request). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
+Integrated Dart engine, exactly as shipped in v0.2 (evaluation rerun 2026-12-16; full report with the private source, available on request). Detection means suspicious or danger; loss-weighted prevention credits danger at 1.0 and suspicious at 0.5 of synthetic potential loss. Intervals are 95% percentile bootstrap CIs (2,000 resamples).
 
 | Evaluation set | n | Detection | False alarm | Loss-weighted prevention |
 |---|---:|---:|---:|---:|
 | BankScamBench held-out templates, never trained on (no amount entered) | 92 | 1.000 [1.000, 1.000] | 0.083 [0.000, 0.182] | 0.978 [0.940, 1.000] |
 | BankScamBench held-out templates (amount entered) | 92 | 1.000 [1.000, 1.000] | 0.222 [0.094, 0.368] | 0.978 [0.940, 1.000] |
 | Hard negatives — legitimate urgent messages, eval families | 80 | — | 0.200 [0.125, 0.287] | — |
-| UCI SMS Spam test split, ML model alone | 1,115 | 0.940 | 0.016 | — (AUC 0.984) |
+| UCI SMS Spam test split, ML model alone (v2 word+char) | 1,115 | 0.946 | 0.008 | — (AUC 0.985) |
 
 The higher false-alarm rate when an amount is entered is by design: large legitimate payments are floored to "suspicious" as a brake check, which the rubric counts as a false alarm.
 
@@ -73,11 +74,11 @@ results/   Evaluation reports with bootstrap confidence intervals
 docs/      Taxonomy, safety design, model/data cards, privacy
 ```
 
-The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.1 requests no call-log or SMS-read permissions.
+The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.2 requests no call-log or SMS-read permissions.
 
 ## Getting started
 
-WireBrake v0.1 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
+WireBrake v0.2 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
 
 CI pins **Flutter 3.38.5**, the version the app is built and tested against.
 
@@ -146,7 +147,7 @@ Run from the private source repository:
 
 ## Limitations
 
-US English only; text-only in v0.1 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
+US English only; text-only in v0.2 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word and character n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
 
 ## Research background
 

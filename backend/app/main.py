@@ -10,14 +10,30 @@ The app is fully functional on-device; this service only provides:
                             hash, risk level, and timestamp. Message
                             content is rejected, not stored.
   - GET  /v1/alerts/{code}  list alerts for a family code
+  - POST /v1/counters       opt-in anonymous usage counters: enum/banded
+                            fields and a calendar date only. No message
+                            text, IP address, user agent, identifier, or
+                            precise timestamp is stored (see counters.py).
+  - GET  /v1/stats/public   aggregate counter statistics with small-cell
+                            suppression (cells under 10 are omitted).
 
 Auth: X-API-Key header on /v1/* when WIREBRAKE_API_KEYS is set
-(comma-separated). If unset, the service runs in dev mode: requests are
+(comma-separated), EXCEPT the two counter endpoints above: an API key
+embedded in a mobile app is extractable and proves nothing, so counters
+rely on strict schema validation plus rate limiting instead. If
+WIREBRAKE_API_KEYS is unset, the service runs in dev mode: requests are
 allowed and a warning is logged. Never run dev mode in production.
 
 Rate limiting: in-memory token bucket per API key (or client IP in dev
-mode): 60/min for /v1/check, 10/min for /v1/alerts. Single-process only;
-use a gateway/Redis limiter for multi-instance deployments.
+mode): 60/min for /v1/check, 10/min for /v1/alerts, 60/min per client
+for /v1/counters and /v1/stats/public. Single-process only; use a
+gateway/Redis limiter for multi-instance deployments.
+
+No IP logging: run uvicorn with --no-access-log (the Dockerfile does),
+keep reverse-proxy access logs off for these routes, and note the
+middleware below strips forwarding/user-agent headers before anything
+downstream could record them. Client addresses are used only as a
+hashed, in-memory rate-limit key and are never stored or logged.
 """
 
 from __future__ import annotations
@@ -35,10 +51,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .counters import CounterEvent, default_db_path, public_stats, record_event
 from .engine import (
     ENGINE_VERSION,
     SIGNAL_TYPES,
@@ -60,6 +78,7 @@ MODEL_PATH = Path(os.environ.get(
     "WIREBRAKE_MODEL_PATH", _REPO_DIR / "data" / "model_weights.json"))
 DB_PATH = Path(os.environ.get(
     "WIREBRAKE_DB_PATH", _BACKEND_DIR / "alerts.db"))
+COUNTERS_DB_PATH = default_db_path()
 BUNDLE_RELEASED_AT = os.environ.get(
     "WIREBRAKE_BUNDLE_RELEASED_AT", "2026-12-16T00:00:00Z")
 
@@ -103,6 +122,12 @@ class TokenBucket:
     def allow(self, identity: str) -> bool:
         now = time.monotonic()
         with self._lock:
+            if len(self._buckets) > 8192:
+                # Bound memory: forget identities idle for over an hour
+                # (their buckets have long since refilled anyway).
+                self._buckets = {
+                    k: v for k, v in self._buckets.items()
+                    if now - v[1] <= 3600}
             tokens, last = self._buckets.get(identity, (self.capacity, now))
             tokens = min(self.capacity, tokens + (now - last) * self.refill)
             if tokens >= 1.0:
@@ -115,6 +140,8 @@ class TokenBucket:
 _LIMITERS = {
     "check": TokenBucket(capacity=60, refill_per_second=60 / 60),
     "alerts": TokenBucket(capacity=10, refill_per_second=10 / 60),
+    "counters": TokenBucket(capacity=60, refill_per_second=60 / 60),
+    "stats": TokenBucket(capacity=60, refill_per_second=60 / 60),
 }
 
 
@@ -126,6 +153,24 @@ def rate_limit(scope: str):
             raise HTTPException(status_code=429,
                                 detail="rate limit exceeded; slow down")
         return identity
+    return dependency
+
+
+def public_rate_limit(scope: str):
+    """Rate limit for the unauthenticated counter endpoints.
+
+    The client address is hashed and held only in the in-memory bucket
+    table — never stored, never logged. Forwarding headers are stripped
+    by middleware and never trusted here, so the limit keys on the
+    direct peer; behind a reverse proxy, enforce per-client limits at
+    the proxy as well (without logging addresses).
+    """
+    def dependency(request: Request):
+        host = request.client.host if request.client else "unknown"
+        who = hashlib.sha256(host.encode("utf-8")).hexdigest()[:16]
+        if not _LIMITERS[scope].allow(f"{scope}:{who}"):
+            raise HTTPException(status_code=429,
+                                detail="rate limit exceeded; slow down")
     return dependency
 
 
@@ -201,6 +246,46 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["X-API-Key", "Content-Type"],
 )
+
+
+class StripIdentifyingHeadersMiddleware:
+    """Remove headers that could identify a client before routing.
+
+    Nothing in this service needs forwarding or user-agent headers;
+    stripping them means no downstream code, error reporter, or log
+    formatter can record them by accident. Pair with uvicorn
+    --no-access-log and proxy access logs off (see README).
+    """
+
+    _STRIP = {b"x-forwarded-for", b"x-real-ip", b"forwarded",
+              b"user-agent"}
+
+    def __init__(self, asgi_app):
+        self.asgi_app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            scope = dict(scope)
+            scope["headers"] = [
+                (name, value) for name, value in scope.get("headers", [])
+                if name.lower() not in self._STRIP]
+        await self.asgi_app(scope, receive, send)
+
+
+app.add_middleware(StripIdentifyingHeadersMiddleware)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request,
+                                   exc: RequestValidationError):
+    # FastAPI's default 422 body echoes the submitted input back. Never
+    # echo request content: report only where and why validation failed.
+    detail = [
+        {"loc": list(err.get("loc", ())), "msg": err.get("msg", ""),
+         "type": err.get("type", "")}
+        for err in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.get("/health")
@@ -298,3 +383,23 @@ def list_alerts(family_code: str) -> dict:
             for r in rows
         ]
     }
+
+
+# ------------------------------------------------------------------ counters
+# Public by design (no API key): a key shipped inside the app would be
+# extractable and would falsely imply the events are authenticated.
+# Protection is the strict enum/banded schema in counters.py plus the
+# per-client rate limit. Only the validated event fields are stored.
+
+@app.post("/v1/counters",
+          dependencies=[Depends(public_rate_limit("counters"))],
+          status_code=201)
+def create_counter(payload: CounterEvent) -> dict:
+    record_event(COUNTERS_DB_PATH, payload)
+    return {"stored": True}
+
+
+@app.get("/v1/stats/public",
+         dependencies=[Depends(public_rate_limit("stats"))])
+def stats_public() -> dict:
+    return public_stats(COUNTERS_DB_PATH)

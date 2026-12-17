@@ -21,13 +21,13 @@
     "n": 480,
     "detection": 1.0,
     "false_alarm": 0.3541666666666667,
-    "loss_weighted_prevention": 0.9733845454034356
+    "loss_weighted_prevention": 0.9782144262663743
   },
   "BankScamBench full set (includes ML training rows — inflated) :: rules + ML (no amount entered)": {
     "n": 480,
     "detection": 1.0,
     "false_alarm": 0.0625,
-    "loss_weighted_prevention": 0.9551127738849109
+    "loss_weighted_prevention": 0.9599426547478496
   },
   "BankScamBench full set (includes ML training rows — inflated) :: rules only (with amount)": {
     "n": 480,

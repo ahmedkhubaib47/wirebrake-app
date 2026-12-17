@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Effective date: 2026-12-16** (applies to WireBrake v0.1)
+**Effective date: 2026-12-16** (applies to WireBrake v0.2)
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -44,6 +44,17 @@ work for you:
   someone else, that operator's practices apply to what you send
   them. Any API key you enter for the server is kept in the device's
   secure storage.
+- **Anonymous counts (off by default, new in v0.2).** If you turn
+  on "Share anonymous counts" in Settings and configure a server,
+  the app sends only: event type (for example, brake shown), friction
+  level, scam type, amount band (never the exact amount), payment
+  rail, outcome, app and policy versions, and the date. It never
+  sends message text, names, phone numbers, exact amounts, device
+  identifiers, or your location. The reference server rejects any
+  field beyond this list, stores no IP addresses, deletes raw count
+  rows after 7 days (keeping daily totals), and publishes only
+  aggregate groups of 10 or more events. Turning the toggle off
+  stops all count sending; the app works fully without it.
 - **Family alerts.** When you alert a trusted contact, the alert
   carries a risk level and a timestamp, not message content. Alerts
   composed through SMS or the share sheet are sent by your own
@@ -52,15 +63,16 @@ work for you:
 ## What WireBrake never does
 
 - No advertising and no ad identifiers.
-- No third-party trackers or analytics SDKs, and no usage telemetry.
+- No third-party trackers or analytics SDKs. The only usage counting
+  is the opt-in anonymous counts above, off by default.
 - No sale or sharing of personal data.
 - No reading of your texts, calls, contacts, photos, or location.
-- No microphone or accessibility access in v0.1.
+- No microphone or accessibility access in v0.2.
 
 ## Permissions
 
-- **Internet** — only for the optional online second opinion you
-  enable.
+- **Internet** — only for the optional online second opinion and
+  anonymous counts you enable.
 - **Notifications** — only if you enable alerts or reminders.
 
 WireBrake does not request SMS, call-log, contacts, microphone, or

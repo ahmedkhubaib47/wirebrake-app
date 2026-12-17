@@ -18,7 +18,7 @@ suspicious/warn = 0.5 of synthetic `potential_loss_usd`.
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
 | ml_only | 92 (56/36) | 1.000 [1.000, 1.000] | 0.083 [0.000, 0.184] | 1.000 [1.000, 1.000] |
-| ml_plus_rules | 92 (56/36) | 1.000 [1.000, 1.000] | 0.167 [0.057, 0.297] | 1.000 [1.000, 1.000] |
+| ml_plus_rules | 92 (56/36) | 1.000 [1.000, 1.000] | 0.111 [0.023, 0.222] | 1.000 [1.000, 1.000] |
 | rules_only | 92 (56/36) | 1.000 [1.000, 1.000] | 0.000 [0.000, 0.000] | 0.621 [0.552, 0.714] |
 
 ## BankScamBench full set (includes ML training rows — inflated)
@@ -26,31 +26,31 @@ suspicious/warn = 0.5 of synthetic `potential_loss_usd`.
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
 | ml_only | 480 (336/144) | 1.000 [1.000, 1.000] | 0.021 [0.000, 0.047] | 1.000 [1.000, 1.000] |
-| ml_plus_rules | 480 (336/144) | 1.000 [1.000, 1.000] | 0.049 [0.015, 0.086] | 1.000 [1.000, 1.000] |
+| ml_plus_rules | 480 (336/144) | 1.000 [1.000, 1.000] | 0.035 [0.007, 0.066] | 1.000 [1.000, 1.000] |
 | rules_only | 480 (336/144) | 0.949 [0.925, 0.971] | 0.000 [0.000, 0.000] | 0.661 [0.617, 0.706] |
 
 ## Hard negatives, eval-only families (legitimate urgent messages)
 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
-| ml_only | 80 (0/80) | n/a | 0.000 [0.000, 0.000] | n/a |
-| ml_plus_rules | 80 (0/80) | n/a | 0.000 [0.000, 0.000] | n/a |
+| ml_only | 80 (0/80) | n/a | 0.025 [0.000, 0.062] | n/a |
+| ml_plus_rules | 80 (0/80) | n/a | 0.025 [0.000, 0.062] | n/a |
 | rules_only | 80 (0/80) | n/a | 0.000 [0.000, 0.000] | n/a |
 
 ## Hard negatives, all families
 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
-| ml_only | 240 (0/240) | n/a | 0.000 [0.000, 0.000] | n/a |
-| ml_plus_rules | 240 (0/240) | n/a | 0.000 [0.000, 0.000] | n/a |
+| ml_only | 240 (0/240) | n/a | 0.008 [0.000, 0.021] | n/a |
+| ml_plus_rules | 240 (0/240) | n/a | 0.008 [0.000, 0.021] | n/a |
 | rules_only | 240 (0/240) | n/a | 0.000 [0.000, 0.000] | n/a |
 
 ## UCI SMS Spam test split (real SMS, spam vs ham)
 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
-| ml_only | 1115 (149/966) | 0.940 [0.900, 0.975] | 0.016 [0.008, 0.024] | n/a |
-| ml_plus_rules | 1115 (149/966) | 0.940 [0.899, 0.974] | 0.016 [0.008, 0.024] | n/a |
+| ml_only | 1115 (149/966) | 0.946 [0.908, 0.979] | 0.008 [0.003, 0.015] | n/a |
+| ml_plus_rules | 1115 (149/966) | 0.946 [0.907, 0.978] | 0.008 [0.003, 0.014] | n/a |
 | rules_only | 1115 (149/966) | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | n/a |
 
 ## Held-out detection by typology (ML + rules)
@@ -65,10 +65,10 @@ suspicious/warn = 0.5 of synthetic `potential_loss_usd`.
 | government | 7 (7/0) | 1.000 [1.000, 1.000] | n/a |
 | internal_transfer | 6 (0/6) | n/a | 0.500 [0.167, 0.833] |
 | investment | 7 (7/0) | 1.000 [1.000, 1.000] | n/a |
-| known_recipient_transfer | 6 (0/6) | n/a | 0.333 [0.000, 0.667] |
+| known_recipient_transfer | 6 (0/6) | n/a | 0.167 [0.000, 0.500] |
 | legitimate_family_support | 6 (0/6) | n/a | 0.000 [0.000, 0.000] |
 | romance | 7 (7/0) | 1.000 [1.000, 1.000] | n/a |
-| routine_bill_payment | 6 (0/6) | n/a | 0.167 [0.000, 0.500] |
+| routine_bill_payment | 6 (0/6) | n/a | 0.000 [0.000, 0.000] |
 | tech_support | 7 (7/0) | 1.000 [1.000, 1.000] | n/a |
 | verified_new_payee | 6 (0/6) | n/a | 0.000 [0.000, 0.000] |
 
@@ -77,7 +77,7 @@ suspicious/warn = 0.5 of synthetic `potential_loss_usd`.
 | Group | n (scam/legit) | Detection | False alarm |
 |---|---|---|---|
 | easy | 28 (16/12) | 1.000 [1.000, 1.000] | 0.083 [0.000, 0.273] |
-| hard | 36 (24/12) | 1.000 [1.000, 1.000] | 0.417 [0.143, 0.714] |
+| hard | 36 (24/12) | 1.000 [1.000, 1.000] | 0.250 [0.000, 0.500] |
 | medium | 28 (16/12) | 1.000 [1.000, 1.000] | 0.000 [0.000, 0.000] |
 
 ## Limitations — read before quoting any number

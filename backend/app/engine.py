@@ -275,6 +275,23 @@ class CheckResult:
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")  # matches Dart MlScorer + trainer token_pattern
 
 
+def _char_ngrams(text: str, min_n: int = 3, max_n: int = 5) -> list[str]:
+    """sklearn analyzer='char_wb' n-grams (mirrors Dart MlScorer)."""
+    ngrams: list[str] = []
+    for word in text.lower().split():
+        padded = f" {word} "
+        length = len(padded)
+        for n in range(min_n, max_n + 1):
+            offset = 0
+            ngrams.append(padded[offset:offset + n])
+            while offset + n < length:
+                offset += 1
+                ngrams.append(padded[offset:offset + n])
+            if offset == 0:
+                break
+    return ngrams
+
+
 class TfidfLogisticScorer:
     """Exact reimplementation of sklearn TfidfVectorizer + LogisticRegression.
 
@@ -289,6 +306,16 @@ class TfidfLogisticScorer:
         self.vocab: dict[str, int] = weights["vocab"]
         self.idf: list[float] = weights["idf"]
         self.coef: list[float] = weights["coef"]
+        # Model v2 char_wb block (absent in v1 weights: word-only).
+        self.char_vocab: dict[str, int] = weights.get("char_vocab", {})
+        self.char_idf: list[float] = weights.get("char_idf", [])
+        self.char_coef: list[float] = weights.get("char_coef", [])
+        rng = weights.get("char_ngram_range", [3, 5])
+        self.char_min_n, self.char_max_n = int(rng[0]), int(rng[1])
+        if len(self.char_idf) != len(self.char_coef):
+            raise ValueError("char_idf/char_coef length mismatch")
+        if bool(self.char_vocab) != bool(self.char_coef):
+            raise ValueError("partial char block in weights")
         self.intercept: float = float(weights["intercept"])
         self.sublinear_tf: bool = bool(weights.get("sublinear_tf", True))
         self.version: str = str(weights.get("version", "unknown"))
@@ -300,33 +327,47 @@ class TfidfLogisticScorer:
             return None
         return cls(json.loads(p.read_text(encoding="utf-8")))
 
-    def predict_proba(self, text: str) -> float:
-        tokens = _TOKEN_RE.findall(text.lower())
-        counts: dict[int, int] = {}
-        for tok in tokens:
-            idx = self.vocab.get(tok)
-            if idx is not None:
-                counts[idx] = counts.get(idx, 0) + 1
-        for a, b in zip(tokens, tokens[1:]):
-            idx = self.vocab.get(f"{a} {b}")
-            if idx is not None:
-                counts[idx] = counts.get(idx, 0) + 1
+    def _block_logit(self, counts: dict[int, int],
+                     idf: list[float], coef: list[float]) -> float:
         if not counts:
-            return 1.0 / (1.0 + math.exp(-self.intercept))
-        vec: dict[int, float] = {}
+            return 0.0
+        values: dict[int, float] = {}
+        norm_sq = 0.0
         for idx, count in counts.items():
             tf = 1.0 + math.log(count) if self.sublinear_tf else float(count)
-            vec[idx] = tf * self.idf[idx]
-        norm = math.sqrt(sum(v * v for v in vec.values()))
+            value = tf * idf[idx]
+            values[idx] = value
+            norm_sq += value * value
+        norm = math.sqrt(norm_sq)
         if norm == 0.0:
-            return 1.0 / (1.0 + math.exp(-self.intercept))
-        logit = self.intercept + sum(
-            (v / norm) * self.coef[idx] for idx, v in vec.items()
-        )
-        return 1.0 / (1.0 + math.exp(-logit))
+            return 0.0
+        return sum(coef[idx] * (v / norm) for idx, v in values.items())
 
-
-# ------------------------------------------------------------------- engine
+    def predict_proba(self, text: str) -> float:
+        tokens = _TOKEN_RE.findall(text.lower())
+        word_counts: dict[int, int] = {}
+        for i, tok in enumerate(tokens):
+            idx = self.vocab.get(tok)
+            if idx is not None:
+                word_counts[idx] = word_counts.get(idx, 0) + 1
+            if i + 1 < len(tokens):
+                idx = self.vocab.get(f"{tok} {tokens[i + 1]}")
+                if idx is not None:
+                    word_counts[idx] = word_counts.get(idx, 0) + 1
+        logit = self.intercept + self._block_logit(
+            word_counts, self.idf, self.coef)
+        if self.char_coef:
+            char_counts: dict[int, int] = {}
+            for gram in _char_ngrams(text, self.char_min_n, self.char_max_n):
+                idx = self.char_vocab.get(gram)
+                if idx is not None:
+                    char_counts[idx] = char_counts.get(idx, 0) + 1
+            logit += self._block_logit(
+                char_counts, self.char_idf, self.char_coef)
+        if logit >= 0:
+            return 1.0 / (1.0 + math.exp(-logit))
+        z = math.exp(logit)
+        return z / (1.0 + z)
 
 LEVEL_THRESHOLDS = {"suspicious": 0.35, "danger": 0.65}
 

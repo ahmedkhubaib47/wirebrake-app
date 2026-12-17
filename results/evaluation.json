@@ -1,5 +1,5 @@
 {
-  "model_version": "1.0.0",
+  "model_version": "2.0.0",
   "uci_status": "cached",
   "thresholds": {
     "warn_suspicious": 0.35,
@@ -39,10 +39,10 @@
           1.0,
           1.0
         ],
-        "false_alarm_rate": 0.16666666666666666,
+        "false_alarm_rate": 0.1111111111111111,
         "false_alarm_ci95": [
-          0.05714285714285714,
-          0.2972972972972973
+          0.023255813953488372,
+          0.2222222222222222
         ],
         "loss_weighted_prevention": 1.0,
         "loss_weighted_prevention_ci95": [
@@ -101,10 +101,10 @@
           1.0,
           1.0
         ],
-        "false_alarm_rate": 0.04861111111111111,
+        "false_alarm_rate": 0.034722222222222224,
         "false_alarm_ci95": [
-          0.014812091503267975,
-          0.08633801620121223
+          0.0072992700729927005,
+          0.06579914860681109
         ],
         "loss_weighted_prevention": 1.0,
         "loss_weighted_prevention_ci95": [
@@ -140,10 +140,10 @@
         "n_legit": 80,
         "detection_rate": NaN,
         "detection_ci95": null,
-        "false_alarm_rate": 0.0,
+        "false_alarm_rate": 0.025,
         "false_alarm_ci95": [
           0.0,
-          0.0
+          0.0625
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -154,10 +154,10 @@
         "n_legit": 80,
         "detection_rate": NaN,
         "detection_ci95": null,
-        "false_alarm_rate": 0.0,
+        "false_alarm_rate": 0.025,
         "false_alarm_ci95": [
           0.0,
-          0.0
+          0.0625
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -184,10 +184,10 @@
         "n_legit": 240,
         "detection_rate": NaN,
         "detection_ci95": null,
-        "false_alarm_rate": 0.0,
+        "false_alarm_rate": 0.008333333333333333,
         "false_alarm_ci95": [
           0.0,
-          0.0
+          0.020833333333333332
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -198,10 +198,10 @@
         "n_legit": 240,
         "detection_rate": NaN,
         "detection_ci95": null,
-        "false_alarm_rate": 0.0,
+        "false_alarm_rate": 0.008333333333333333,
         "false_alarm_ci95": [
           0.0,
-          0.0
+          0.020833333333333332
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -226,15 +226,15 @@
         "n": 1115,
         "n_scam": 149,
         "n_legit": 966,
-        "detection_rate": 0.9395973154362416,
+        "detection_rate": 0.9463087248322147,
         "detection_ci95": [
-          0.8999852071005917,
-          0.9748505801007852
+          0.9084942373896123,
+          0.9791666666666666
         ],
-        "false_alarm_rate": 0.015527950310559006,
+        "false_alarm_rate": 0.008281573498964804,
         "false_alarm_ci95": [
-          0.008205128205128205,
-          0.023859540552302404
+          0.003089598352214212,
+          0.014644734824421125
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -243,15 +243,15 @@
         "n": 1115,
         "n_scam": 149,
         "n_legit": 966,
-        "detection_rate": 0.9395973154362416,
+        "detection_rate": 0.9463087248322147,
         "detection_ci95": [
-          0.8985359361135759,
-          0.9738562091503268
+          0.9066666666666666,
+          0.9782608695652174
         ],
-        "false_alarm_rate": 0.015527950310559006,
+        "false_alarm_rate": 0.008281573498964804,
         "false_alarm_ci95": [
-          0.008272582423270294,
-          0.023786134136343902
+          0.0030990935956809866,
+          0.01444825755443543
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -413,10 +413,10 @@
         "n_legit": 6,
         "detection_rate": NaN,
         "detection_ci95": null,
-        "false_alarm_rate": 0.3333333333333333,
+        "false_alarm_rate": 0.16666666666666666,
         "false_alarm_ci95": [
           0.0,
-          0.6666666666666666
+          0.5
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -458,10 +458,10 @@
         "n_legit": 6,
         "detection_rate": NaN,
         "detection_ci95": null,
-        "false_alarm_rate": 0.16666666666666666,
+        "false_alarm_rate": 0.0,
         "false_alarm_ci95": [
           0.0,
-          0.5
+          0.0
         ],
         "loss_weighted_prevention": null,
         "loss_weighted_prevention_ci95": null
@@ -528,10 +528,10 @@
           1.0,
           1.0
         ],
-        "false_alarm_rate": 0.4166666666666667,
+        "false_alarm_rate": 0.25,
         "false_alarm_ci95": [
-          0.14285714285714285,
-          0.7142857142857143
+          0.0,
+          0.5
         ],
         "loss_weighted_prevention": 1.0,
         "loss_weighted_prevention_ci95": [

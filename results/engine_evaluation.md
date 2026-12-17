@@ -14,8 +14,8 @@ Engine: fixed warning-sign rules + typologies + on-device ML blend (`max(rules, 
 
 | System | n (scam/legit) | Detection [95% CI] | False alarm [95% CI] | Loss-weighted prevention [95% CI] |
 |---|---|---|---|---|
-| rules + ML (shipped, with amount) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.354 [0.276, 0.432] | 0.973 [0.960, 0.984] |
-| rules + ML (no amount entered) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.063 [0.024, 0.104] | 0.955 [0.935, 0.972] |
+| rules + ML (shipped, with amount) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.354 [0.276, 0.432] | 0.978 [0.966, 0.987] |
+| rules + ML (no amount entered) | 480 (336/144) | 1.000 [1.000, 1.000] | 0.063 [0.024, 0.104] | 0.960 [0.941, 0.975] |
 | rules only (with amount) | 480 (336/144) | 0.985 [0.971, 0.997] | 0.354 [0.276, 0.432] | 0.735 [0.694, 0.782] |
 
 ## Hard negatives, eval families (legitimate urgent messages)
