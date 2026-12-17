@@ -41,16 +41,21 @@ Three layers, all computed on-device:
    crypto, romance, employment/task, recovery scam), scored from
    weighted cues based on published FTC/IC3 scam patterns. Matches at
    confidence ≥ 0.30 are reported, strongest first.
-3. **Optional ML scorer.** TF-IDF (unigrams + bigrams) + logistic
-   regression with weights exported from an offline Python trainer
-   (`MlScorer.fromJson`). The math mirrors scikit-learn's
-   `TfidfVectorizer(sublinear_tf=True, norm='l2', ngram_range=(1,2))`:
-   lowercase tokens matching `[a-z0-9]+(?:'[a-z]+)?` (the trainer must
-   use the same `token_pattern`), `tf = 1 + log(count)`,
-   `tfidf = tf * idf`, L2-normalize, sigmoid of
-   `intercept + Σ coef·x`. Weights JSON format:
-   `{"vocab": {"term": index}, "idf": [...], "coef": [...],
-   "intercept": x, "sublinear_tf": true}`.
+3. **Optional ML scorer.** Word TF-IDF (unigrams + bigrams) stacked
+   with character `char_wb` (3–5) TF-IDF + logistic regression, weights
+   exported from an offline Python trainer (`MlScorer.fromJson`). The
+   math mirrors scikit-learn: each block `sublinear_tf=True, norm='l2'`
+   and L2-normalized separately (hstack semantics); word tokens are
+   lowercase `[a-z0-9]+(?:'[a-z]+)?` (the trainer must use the same
+   `token_pattern`); character n-grams follow sklearn `char_wb`
+   exactly (whitespace split, one-space padding per word, punctuation
+   attached). `tf = 1 + log(count)`, `tfidf = tf * idf`, sigmoid of
+   `intercept + Σ coef·x` over both blocks. Weights JSON:
+   `{"vocab", "idf", "coef", "char_vocab", "char_idf", "char_coef",
+   "char_ngram_range": [3, 5], "intercept", "sublinear_tf"}`; the
+   `char_*` block is optional (v1 weights score word-only). Parity
+   with sklearn is asserted in tests against
+   `../data/parity_samples.json`.
 
 ### Prompt-injection-proof by construction
 
@@ -104,6 +109,23 @@ thresholds are a starting point to be tuned against benchmark
 evaluation (BankScamBench) with published detection and false-alarm
 rates; no accuracy is claimed until that evaluation exists.
 
+## Brake policy (loss-weighted friction)
+
+`BrakePolicy` turns a score, an amount, and a payment rail into
+advisory friction: `expectedLoss = probability × amount ×
+railIrreversibility` (cash courier/crypto 1.0, gift card 0.95, wire
+0.9, P2P 0.85, credit card 0.4 — starting assumptions, see
+`lib/src/brake.dart`), mapped to friction levels 0–3 at expected-loss
+thresholds $50/$500/$5,000 with stable action ids per level
+(`verify_independently`, `tell_trusted_contact`,
+`cooling_off_overnight`, …). The canonical policy is
+`../data/brake_policy.json` (version 0.2.0); `BrakePolicy.defaultPolicy`
+embeds the same values and a test asserts they never drift. Unknown
+amount falls back to probability bands capped at level 2; unknown
+rail uses a conservative 0.80 weight. **The brake never blocks** —
+every level is advisory. Trade-off simulation:
+`../results/v0.2_brake_tradeoff.md`.
+
 Every result carries a plain-English `headline` and one calm `nextStep`
 (pause, verify via safe word/callback on a known number, alert a
 trusted contact). A low score always states that it does not prove
@@ -136,7 +158,8 @@ lib/src/models.dart         RiskLevel, SignalType, SignalHit,
                             TypologyMatch, AnalysisResult, evidence check
 lib/src/signals.dart        Layer 1 detectors + link-risk analysis
 lib/src/typologies.dart     Layer 2 typology matchers
-lib/src/ml_scorer.dart      Layer 3 TF-IDF + logistic regression
+lib/src/ml_scorer.dart      Layer 3 word+char TF-IDF + logistic regression
+lib/src/brake.dart          BrakePolicy: loss-weighted advisory friction
 lib/src/engine.dart         ScamEngine: combination, thresholds, guidance
 example/example.dart        sample-message self-check
 test/                       unit tests (signals, typologies, engine, ML)

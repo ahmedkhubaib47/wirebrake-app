@@ -1,11 +1,20 @@
 {
-  "model_version": "1.0.0",
-  "trained_on": "2026-12-16: BankScamBench in_template (388), UCI SMS Spam train split (4459), WireBrake hard negatives train families (160)",
+  "model_version": "2.0.0",
+  "old_model_version": "1.0.0",
+  "trained_on": "2026-12-17: BankScamBench in_template (388), UCI SMS Spam train split (4459), WireBrake hard negatives train families (160)",
   "uci_status": "cached",
   "train_rows": 5007,
-  "vocab_size": 16339,
-  "parity_max_abs_diff": 4.440892098500626e-16,
-  "parity_n_texts": 924,
+  "word_vocab_size": 16339,
+  "char_vocab_size": 30000,
+  "char_max_features": 30000,
+  "char_ngram_range": [
+    3,
+    5
+  ],
+  "weights_bytes": 2638695,
+  "parity_max_abs_diff": 1.0547118733938987e-15,
+  "parity_old_max_abs_diff": 3.3306690738754696e-16,
+  "parity_n_texts": 927,
   "metrics": {
     "bankscambench_held_out_template": {
       "n": 92,
@@ -16,18 +25,21 @@
         "precision": 0.9491525423728814,
         "recall": 1.0,
         "f1": 0.9739130434782609,
+        "detection_rate": 1.0,
         "false_alarm_rate": 0.08333333333333333
       },
       "thr_0.5": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
+        "detection_rate": 1.0,
         "false_alarm_rate": 0.0
       },
       "thr_0.65": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
+        "detection_rate": 1.0,
         "false_alarm_rate": 0.0
       }
     },
@@ -40,18 +52,21 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
+        "detection_rate": 1.0,
         "false_alarm_rate": 0.0
       },
       "thr_0.5": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
+        "detection_rate": 1.0,
         "false_alarm_rate": 0.0
       },
       "thr_0.65": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
+        "detection_rate": 1.0,
         "false_alarm_rate": 0.0
       }
     },
@@ -59,24 +74,27 @@
       "n": 1115,
       "n_positive": 149,
       "n_negative": 966,
-      "auc": 0.9838815012436255,
+      "auc": 0.9847291119540901,
       "thr_0.35": {
-        "precision": 0.9032258064516129,
-        "recall": 0.9395973154362416,
-        "f1": 0.9210526315789473,
-        "false_alarm_rate": 0.015527950310559006
+        "precision": 0.9463087248322147,
+        "recall": 0.9463087248322147,
+        "f1": 0.9463087248322147,
+        "detection_rate": 0.9463087248322147,
+        "false_alarm_rate": 0.008281573498964804
       },
       "thr_0.5": {
         "precision": 0.9714285714285714,
         "recall": 0.912751677852349,
         "f1": 0.9411764705882353,
+        "detection_rate": 0.912751677852349,
         "false_alarm_rate": 0.004140786749482402
       },
       "thr_0.65": {
-        "precision": 1.0,
-        "recall": 0.8456375838926175,
-        "f1": 0.9163636363636364,
-        "false_alarm_rate": 0.0
+        "precision": 0.9852941176470589,
+        "recall": 0.8993288590604027,
+        "f1": 0.9403508771929825,
+        "detection_rate": 0.8993288590604027,
+        "false_alarm_rate": 0.002070393374741201
       }
     },
     "hard_negatives_eval_families": {
@@ -88,18 +106,21 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
-        "false_alarm_rate": 0.0
+        "detection_rate": null,
+        "false_alarm_rate": 0.025
       },
       "thr_0.5": {
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "detection_rate": null,
         "false_alarm_rate": 0.0
       },
       "thr_0.65": {
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "detection_rate": null,
         "false_alarm_rate": 0.0
       }
     },
@@ -112,19 +133,235 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
-        "false_alarm_rate": 0.0
+        "detection_rate": null,
+        "false_alarm_rate": 0.008333333333333333
       },
       "thr_0.5": {
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "detection_rate": null,
         "false_alarm_rate": 0.0
       },
       "thr_0.65": {
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
+        "detection_rate": null,
         "false_alarm_rate": 0.0
+      }
+    }
+  },
+  "metrics_old_word_only": {
+    "bankscambench_held_out_template": {
+      "n": 92,
+      "n_positive": 56,
+      "n_negative": 36,
+      "auc": 1.0,
+      "thr_0.35": {
+        "precision": 0.9491525423728814,
+        "recall": 1.0,
+        "f1": 0.9739130434782609,
+        "detection_rate": 1.0,
+        "false_alarm_rate": 0.08333333333333333
+      },
+      "thr_0.5": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "detection_rate": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "detection_rate": 1.0,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "bankscambench_in_template_TRAIN_CONTAMINATED": {
+      "n": 388,
+      "n_positive": 280,
+      "n_negative": 108,
+      "auc": 1.0,
+      "thr_0.35": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "detection_rate": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.5": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "detection_rate": 1.0,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "detection_rate": 1.0,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "uci_sms_spam_test": {
+      "n": 1115,
+      "n_positive": 149,
+      "n_negative": 966,
+      "auc": 0.9838815012436255,
+      "thr_0.35": {
+        "precision": 0.9032258064516129,
+        "recall": 0.9395973154362416,
+        "f1": 0.9210526315789473,
+        "detection_rate": 0.9395973154362416,
+        "false_alarm_rate": 0.015527950310559006
+      },
+      "thr_0.5": {
+        "precision": 0.9714285714285714,
+        "recall": 0.912751677852349,
+        "f1": 0.9411764705882353,
+        "detection_rate": 0.912751677852349,
+        "false_alarm_rate": 0.004140786749482402
+      },
+      "thr_0.65": {
+        "precision": 1.0,
+        "recall": 0.8456375838926175,
+        "f1": 0.9163636363636364,
+        "detection_rate": 0.8456375838926175,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "hard_negatives_eval_families": {
+      "n": 80,
+      "n_positive": 0,
+      "n_negative": 80,
+      "auc": null,
+      "thr_0.35": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detection_rate": null,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.5": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detection_rate": null,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detection_rate": null,
+        "false_alarm_rate": 0.0
+      }
+    },
+    "hard_negatives_all": {
+      "n": 240,
+      "n_positive": 0,
+      "n_negative": 240,
+      "auc": null,
+      "thr_0.35": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detection_rate": null,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.5": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detection_rate": null,
+        "false_alarm_rate": 0.0
+      },
+      "thr_0.65": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "detection_rate": null,
+        "false_alarm_rate": 0.0
+      }
+    }
+  },
+  "obfuscation_held_out_scam_ml_only": {
+    "n_scam": 56,
+    "n_legit_clean_only": 36,
+    "transforms": {
+      "clean": {
+        "old": {
+          "detection_at_0.35": 1.0,
+          "mean_prob": 0.9531703207389371
+        },
+        "new": {
+          "detection_at_0.35": 1.0,
+          "mean_prob": 0.9722175568959358
+        }
+      },
+      "spaced keywords": {
+        "old": {
+          "detection_at_0.35": 1.0,
+          "mean_prob": 0.917167983122251
+        },
+        "new": {
+          "detection_at_0.35": 1.0,
+          "mean_prob": 0.9528062825316296
+        }
+      },
+      "homoglyphs": {
+        "old": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.156344750317057
+        },
+        "new": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.1469464546680454
+        }
+      },
+      "zero-width": {
+        "old": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.22756294593617574
+        },
+        "new": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.10901938004277041
+        }
+      },
+      "leet keywords": {
+        "old": {
+          "detection_at_0.35": 1.0,
+          "mean_prob": 0.9378178902574301
+        },
+        "new": {
+          "detection_at_0.35": 1.0,
+          "mean_prob": 0.9653351102903772
+        }
+      },
+      "full-width": {
+        "old": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.13559387986492466
+        },
+        "new": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.07344639323700021
+        }
+      },
+      "combined (homoglyph+zero-width+leet)": {
+        "old": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.1683910762750165
+        },
+        "new": {
+          "detection_at_0.35": 0.0,
+          "mean_prob": 0.08596688608493139
+        }
       }
     }
   }

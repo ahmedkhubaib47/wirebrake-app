@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
@@ -116,6 +119,165 @@ void main() {
                 'intercept': 0.0,
               }),
           throwsArgumentError);
+    });
+  });
+
+  group('character n-gram block (v0.2)', () {
+    // Word block as in the fixture above, plus a char block:
+    //   char_vocab: " se"=0, "sen"=1, "send"=2, " mo"=3
+    //   char_idf: [1.0, 2.0, 1.5, 1.0], char_coef: [0.4, -0.2, 0.6, 0.3]
+    // Text "send money send": char counts " se"=2, "sen"=2, "send"=2,
+    // " mo"=1. tf-idf: (1+ln2)*[1.0, 2.0, 1.5] and 1*1.0
+    //   = [1.69315, 3.38629, 2.53972, 1.0], L2 norm 4.66732,
+    // char dot = 0.39077. Word dot (fixture) = 2.00211.
+    // logit = -0.3 + 2.00211 + 0.39077 = 2.09287,
+    // sigmoid = 0.8902084364062196. Each block is normalized
+    // separately, matching sklearn hstack of two TfidfVectorizers.
+    final stacked = MlScorer.fromJson({
+      'vocab': {'send': 0, 'money': 1, 'send money': 2, 'hello': 3},
+      'idf': [1.5, 2.0, 2.5, 1.0],
+      'coef': [0.8, 1.2, 1.5, -0.5],
+      'char_vocab': {' se': 0, 'sen': 1, 'send': 2, ' mo': 3},
+      'char_idf': [1.0, 2.0, 1.5, 1.0],
+      'char_coef': [0.4, -0.2, 0.6, 0.3],
+      'char_ngram_range': [3, 5],
+      'intercept': -0.3,
+      'sublinear_tf': true,
+    });
+
+    test('stacked fixture probability matches hand computation', () {
+      expect(
+          stacked.score('send money send'), closeTo(0.8902084364062196, 1e-9));
+      expect(stacked.featureCount, 8);
+      expect(stacked.wordFeatureCount, 4);
+      expect(stacked.charFeatureCount, 4);
+      expect(stacked.hasCharFeatures, isTrue);
+    });
+
+    test('word-only weights still score as v1 (no char block)', () {
+      expect(scorer.hasCharFeatures, isFalse);
+      expect(
+          scorer.score('send money send'), closeTo(0.8458095628730253, 1e-9));
+    });
+
+    test('char block scores text with no known words', () {
+      // "sending": no word-vocab hit, but " se"/"sen"/"send" grams hit.
+      final p = stacked.score('sending');
+      expect(p, greaterThan(stacked.score('zebra')));
+      expect(stacked.score('zebra'), closeTo(0.425557483188341, 1e-9));
+    });
+
+    test('partial char block is rejected', () {
+      expect(
+          () => MlScorer.fromJson({
+                'vocab': {'a': 0},
+                'idf': [1.0],
+                'coef': [1.0],
+                'char_vocab': {' a ': 0},
+                'intercept': 0.0,
+              }),
+          throwsArgumentError);
+      expect(
+          () => MlScorer.fromJson({
+                'vocab': {'a': 0},
+                'idf': [1.0],
+                'coef': [1.0],
+                'char_vocab': {' a ': 0},
+                'char_idf': [1.0, 2.0],
+                'char_coef': [1.0],
+                'intercept': 0.0,
+              }),
+          throwsArgumentError);
+      expect(
+          () => MlScorer.fromJson({
+                'vocab': {'a': 0},
+                'idf': [1.0],
+                'coef': [1.0],
+                'char_vocab': {' a ': 7},
+                'char_idf': [1.0],
+                'char_coef': [1.0],
+                'intercept': 0.0,
+              }),
+          throwsArgumentError);
+    });
+  });
+
+  group('charNgrams matches sklearn char_wb semantics', () {
+    test('padding, punctuation attached, n=3..5 order', () {
+      expect(
+        MlScorer.charNgrams("Send money, don't pay \$500!"),
+        [
+          ' se', 'sen', 'end', 'nd ', ' sen', 'send', 'end ', ' send',
+          'send ', //
+          ' mo', 'mon', 'one', 'ney', 'ey,', 'y, ', ' mon', 'mone',
+          'oney', 'ney,', 'ey, ', ' mone', 'money', 'oney,', 'ney, ', //
+          ' do', 'don', "on'", "n't", "'t ", ' don', "don'", "on't",
+          "n't ", " don'", "don't", "on't ", //
+          ' pa', 'pay', 'ay ', ' pay', 'pay ', ' pay ', //
+          ' \$5', '\$50', '500', '00!', '0! ', ' \$50', '\$500', '500!',
+          '00! ', ' \$500', '\$500!', '500! ',
+        ],
+      );
+    });
+
+    test('short words counted once (sklearn rule)', () {
+      expect(MlScorer.charNgrams('a bb ccc'), [
+        ' a ',
+        ' bb',
+        'bb ',
+        ' bb ',
+        ' cc',
+        'ccc',
+        'cc ',
+        ' ccc',
+        'ccc ',
+        ' ccc '
+      ]);
+      expect(MlScorer.charNgrams('ab'), [' ab', 'ab ', ' ab ']);
+      expect(MlScorer.charNgrams(''), isEmpty);
+      expect(MlScorer.charNgrams('   '), isEmpty);
+    });
+
+    test('whitespace runs split words; hyphens do not', () {
+      expect(MlScorer.charNgrams('hi-there x'), [
+        ' hi', 'hi-', 'i-t', '-th', 'the', 'her', 'ere', 're ', //
+        ' hi-', 'hi-t', 'i-th', '-the', 'ther', 'here', 'ere ', //
+        ' hi-t', 'hi-th', 'i-the', '-ther', 'there', 'here ', //
+        ' x ',
+      ]);
+    });
+  });
+
+  group('sklearn parity samples (exported at training time)', () {
+    test('Dart scorer matches sklearn predict_proba on parity samples', () {
+      // dart test runs from engine/; ../data holds the exported model
+      // and the sklearn probabilities tools/train_model.py recorded
+      // for a fixed sample set (including obfuscated/edge texts).
+      final weightsFile = File('../data/model_weights.json');
+      final samplesFile = File('../data/parity_samples.json');
+      expect(weightsFile.existsSync(), isTrue,
+          reason: 'run engine tests from the repo checkout');
+      expect(samplesFile.existsSync(), isTrue,
+          reason: 'run tools/train_model.py to export parity samples');
+      final scorer = MlScorer.fromJson(
+          jsonDecode(weightsFile.readAsStringSync()) as Map<String, dynamic>);
+      final samples =
+          jsonDecode(samplesFile.readAsStringSync()) as Map<String, dynamic>;
+      expect(samples['model_version'], isNotNull);
+      final rows = samples['samples'] as List;
+      expect(rows.length, greaterThan(20));
+      var maxDiff = 0.0;
+      for (final row in rows) {
+        final r = row as Map<String, dynamic>;
+        final diff =
+            (scorer.score(r['text'] as String) - (r['sklearn_prob'] as num))
+                .abs()
+                .toDouble();
+        if (diff > maxDiff) maxDiff = diff;
+      }
+      // ignore: avoid_print
+      print('parity: n=${rows.length} max |dart - sklearn| = $maxDiff');
+      expect(maxDiff, lessThan(1e-6));
     });
   });
 }

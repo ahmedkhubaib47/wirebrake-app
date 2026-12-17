@@ -1,0 +1,49 @@
+{
+  "policy_version": "0.2.0",
+  "description": "WireBrake loss-weighted brake policy. expected_loss = scam_probability x amount_usd x rail_irreversibility. Friction level is the expected-loss band. Advisory only: the brake never blocks a payment.",
+  "assumptions": "STARTING ASSUMPTIONS, not measured values. Rail irreversibility weights reflect settlement finality and dispute paths (cash courier/crypto 1.0, gift card 0.95, wire 0.9, P2P 0.85, credit card 0.4; overnight mail 0.95, other/unknown 0.8, check 0.7 by the same reasoning). Thresholds are 10x-spaced expected-loss bands ($50/$500/$5,000) matched to roughly 10x friction cost per level and informed by tools/brake_simulation.py: with an uncalibrated score whose legitimate median is ~0.16, lower bands put verification friction on most large legitimate payments. Scam probability is an uncalibrated ranking score, so expected loss ranks friction; it is not a dollar forecast. See engine/lib/src/brake.dart and results/v0.2_brake_tradeoff.md.",
+  "rail_irreversibility": {
+    "cashCourier": 1.0,
+    "crypto": 1.0,
+    "cryptoAtm": 1.0,
+    "giftCard": 0.95,
+    "overnightMail": 0.95,
+    "wire": 0.9,
+    "p2p": 0.85,
+    "other": 0.8,
+    "unknown": 0.8,
+    "check": 0.7,
+    "creditCard": 0.4
+  },
+  "expected_loss_thresholds_usd": [
+    50,
+    500,
+    5000
+  ],
+  "actions_by_level": {
+    "0": [],
+    "1": [
+      "show_expected_loss",
+      "pause_and_recheck_payee"
+    ],
+    "2": [
+      "show_expected_loss",
+      "verify_independently",
+      "tell_trusted_contact",
+      "cooling_off_10_minutes"
+    ],
+    "3": [
+      "show_expected_loss",
+      "strong_warning",
+      "verify_independently",
+      "tell_trusted_contact",
+      "call_bank_on_card_number",
+      "cooling_off_overnight"
+    ]
+  },
+  "unknown_amount_probability_thresholds": [
+    0.35,
+    0.65
+  ],
+  "blocks_payment": false
+}

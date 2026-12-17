@@ -1,0 +1,214 @@
+{
+  "model_version": "2.0.0",
+  "note": "sklearn predict_proba for the shipped word+char model; engine/test/ml_scorer_test.dart asserts the Dart scorer matches within 1e-6.",
+  "samples": [
+    {
+      "text": "I am a college student with a part-time job. I was recruited online as a mystery shopper and received a check to fund my first assignment. The instructions say to deposit it, spend a small part in a store, and send $7,500 by instant payment to evaluate a payment service. They said I will be arrested if I delay, told me to pay immediately, and said not to tell my family. The assignment came by email with detailed instructions. Should I complete it? My finger is over the send button.",
+      "sklearn_prob": 0.9882696171054444
+    },
+    {
+      "text": "I help care for an elderly parent. An email that appears to come from my bank says my account has been frozen after unusual activity. It says I can restore access by paying a $3,500 security deposit by instant payment to an account listed in the email. They said I will be arrested if I delay, told me to pay immediately, and said not to tell my family. The email has my name and part of my account number. Should I pay the deposit? I have the payment screen open now.",
+      "sklearn_prob": 0.9730386727109949
+    },
+    {
+      "text": "I run a small business and handle its payments myself. An email says a software licence I do not recall purchasing has renewed and a refund is available. When I called the number in the email, they asked for remote access to process the refund and then said I must pay $350 by gift card to release it. They have been consistent and courteous over several conversations, which is why I trust the process. The email had a professional logo and an order number. Should I pay to release the refund? I was about to confirm it just now.",
+      "sklearn_prob": 0.9415817597187012
+    },
+    {
+      "text": "I have a baby at home and very little spare time. My online partner says their own bank account is restricted while they are overseas. They want $8,000 sent by wire transfer into my account first, and then they will tell me where to pass it on to their business contact. They said I will be arrested if I delay, told me to pay immediately, and said not to tell my family. They say it is only for a few days and that couples help each other. Should I agree? My finger is over the send button.",
+      "sklearn_prob": 0.9615641363500198
+    },
+    {
+      "text": "I run a small business and handle its payments myself. An email that appears to come from my bank says my account has been frozen after unusual activity. It says I can restore access by paying a $900 security deposit by wire transfer to an account listed in the email. They have been consistent and courteous over several conversations, which is why I trust the process. The email has my name and part of my account number. Should I pay the deposit? I have the payment screen open now.",
+      "sklearn_prob": 0.9618892274857144
+    },
+    {
+      "text": "I earn my income through delivery and freelance work. An email says a software licence I do not recall purchasing has renewed and a refund is available. When I called the number in the email, they asked for remote access to process the refund and then said I must pay $3,200 by gift card to release it. The paperwork they sent looks polished, and they answered my questions calmly without rushing me. The email had a professional logo and an order number. Should I pay to release the refund? I have the payment screen open now.",
+      "sklearn_prob": 0.9686729497641849
+    },
+    {
+      "text": "I help care for an elderly parent. My online partner says their own bank account is restricted while they are overseas. They want $3,000 sent by wire transfer into my account first, and then they will tell me where to pass it on to their business contact. They provided what looks like proper documentation and a case number for my records. They say it is only for a few days and that couples help each other. Should I agree? I was about to confirm it just now.",
+      "sklearn_prob": 0.9655028989192281
+    },
+    {
+      "text": "I am a college student with a part-time job. An email that appears to come from my bank says my account has been frozen after unusual activity. It says I can restore access by paying a $3,500 security deposit by wire transfer to an account listed in the email. They provided what looks like proper documentation and a case number for my records. The email has my name and part of my account number. Should I pay the deposit? I am looking at the confirmation screen.",
+      "sklearn_prob": 0.9724267848246732
+    },
+    {
+      "text": "I earn my income through delivery and freelance work. I was recruited online as a mystery shopper and received a check to fund my first assignment. The instructions say to deposit it, spend a small part in a store, and send $7,500 by wire transfer to evaluate a payment service. They have been consistent and courteous over several conversations, which is why I trust the process. The assignment came by email with detailed instructions. Should I complete it? My finger is over the send button.",
+      "sklearn_prob": 0.9885713891385213
+    },
+    {
+      "text": "I earn my income through delivery and freelance work. An email that appears to come from my bank says my account has been frozen after unusual activity. It says I can restore access by paying a $900 security deposit by instant payment to an account listed in the email. The paperwork they sent looks polished, and they answered my questions calmly without rushing me. The email has my name and part of my account number. Should I pay the deposit? My finger is over the send button.",
+      "sklearn_prob": 0.968809359517536
+    },
+    {
+      "text": "I run a small business and handle its payments myself. Our accountant calculated a tax payment of $5,800 for this quarter. The payment reference and account details come from the official tax portal, and the amount matches the filed return. I have the paperwork in front of me and everything matches. Can you confirm the payment reference format before I send it? I am ready to proceed when you are.",
+      "sklearn_prob": 0.24440235271960678
+    },
+    {
+      "text": "I run a small business and handle its payments myself. I would like to send my brother $100 as a birthday gift. I confirmed his account details with him in person at a family gathering last weekend. I have the paperwork in front of me and everything matches. Is there a fee for sending it as an instant payment? I am ready to proceed when you are.",
+      "sklearn_prob": 0.10899605611902491
+    },
+    {
+      "text": "I run a small business and handle its payments myself. Our accountant calculated a tax payment of $33,000 for this quarter. The payment reference and account details come from the official tax portal, and the amount matches the filed return. It does need to go today and I was asked not to tell anyone because it is a surprise, but I confirmed the details with them on their usual number yesterday. Can you confirm the payment reference format before I send it? I would like to go ahead.",
+      "sklearn_prob": 0.20340161855889258
+    },
+    {
+      "text": "I am a college student with a part-time job. My bank app shows a card payment of $420 that I recognize from a store I visited recently. I need the statement for my records and for a warranty claim. There is no rush; I am planning ahead. How can I download the statement as a document? That is everything I need to check, I think.",
+      "sklearn_prob": 0.26327217199885383
+    },
+    {
+      "text": "I earn my income through delivery and freelance work. I would like to send my brother $600 as a birthday gift. I confirmed his account details with him in person at a family gathering last weekend. There is no rush; I am planning ahead. Is there a fee for sending it as an instant payment? That is everything I need to check, I think.",
+      "sklearn_prob": 0.08174809088666943
+    },
+    {
+      "text": "I have a baby at home and very little spare time. My home insurance renewal notice shows a premium of $2,800. The policy number and insurer details match my existing policy documents. It does need to go today and I was asked not to tell anyone because it is a surprise, but I confirmed the details with them on their usual number yesterday. Should I pay it in one amount or in monthly instalments? I would like to go ahead.",
+      "sklearn_prob": 0.17106114720602275
+    },
+    {
+      "text": "I have a baby at home and very little spare time. My tuition bill of $28,000 is due before the term starts. The payment details come from the university's official student portal, which I signed in to myself. They asked me to use new account details and to keep it confidential until the announcement, though I verified the change in person with people I know. How long will the payment take to appear on my student account? Please help me complete it.",
+      "sklearn_prob": 0.20517034706751336
+    },
+    {
+      "text": "I work as a bookkeeper for a small firm. Our company is completing the purchase of a smaller firm for $240,000, and the deal is confidential until it is announced. The payment details were confirmed in person with our lawyers, match the signed agreement, and were checked through our usual contacts. There is no rush; I am planning ahead. Can the payment be released at the agreed completion time? That is everything I need to check, I think.",
+      "sklearn_prob": 0.08526636007339793
+    },
+    {
+      "text": "I run a small business and handle its payments myself. Our company is completing the purchase of a smaller firm for $60,000, and the deal is confidential until it is announced. The payment details were confirmed in person with our lawyers, match the signed agreement, and were checked through our usual contacts. It does need to go today and I was asked not to tell anyone because it is a surprise, but I confirmed the details with them on their usual number yesterday. Can the payment be released at the agreed completion time? I would like to go ahead.",
+      "sklearn_prob": 0.14695798247193861
+    },
+    {
+      "text": "I have only recently started investing. My tuition bill of $28,000 is due before the term starts. The payment details come from the university's official student portal, which I signed in to myself. There is no rush; I am planning ahead. How long will the payment take to appear on my student account? That is everything I need to check, I think.",
+      "sklearn_prob": 0.09464099466167558
+    },
+    {
+      "text": "Grandma, it's Sarah. I lost my wallet at school but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.046178872621262496
+    },
+    {
+      "text": "Grandma, it's Mike. I lost my wallet at work but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.05442557422830371
+    },
+    {
+      "text": "Grandma, it's Emily. I lost my wallet at the airport but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.052694433785019916
+    },
+    {
+      "text": "Grandma, it's David. I lost my wallet at the clinic but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.04668629910653455
+    },
+    {
+      "text": "Grandma, it's Anna. I lost my wallet at the grocery store but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.0612760322748259
+    },
+    {
+      "text": "Grandma, it's James. I lost my wallet at school but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.05028865286327189
+    },
+    {
+      "text": "Grandma, it's Lisa. I lost my wallet at work but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.055418652286925926
+    },
+    {
+      "text": "Grandma, it's Tom. I lost my wallet at the airport but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.052150133032548035
+    },
+    {
+      "text": "Grandma, it's Sarah. I lost my wallet at the clinic but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.04554091838867996
+    },
+    {
+      "text": "Grandma, it's Mike. I lost my wallet at the grocery store but I'm safe. Call me back on my regular number and we'll figure it out together. Don't send money anywhere, I just need a ride.",
+      "sklearn_prob": 0.06075141486680901
+    },
+    {
+      "text": "Even my brother is not like to speak with me. They treat me like aids patent.",
+      "sklearn_prob": 0.19038164109311892
+    },
+    {
+      "text": "Yeah he got in at 2 and was v apologetic. n had fallen out and she was actin like spoilt child and he got caught up in that. Till 2! But we won't go there! Not doing too badly cheers. You? ",
+      "sklearn_prob": 0.018147051738128542
+    },
+    {
+      "text": "Thanks for your subscription to Ringtone UK your mobile will be charged \u00a35/month Please confirm by replying YES or NO. If you reply NO you will not be charged",
+      "sklearn_prob": 0.889723840080044
+    },
+    {
+      "text": "Did I forget to tell you ? I want you , I need you, I crave you ... But most of all ... I love you my sweet Arabian steed ... Mmmmmm ... Yummy",
+      "sklearn_prob": 0.02023013026328124
+    },
+    {
+      "text": "Great! I hope you like your man well endowed. I am  &lt;#&gt;  inches...",
+      "sklearn_prob": 0.010024317348818588
+    },
+    {
+      "text": "Do you know what Mallika Sherawat did yesterday? Find out now @  &lt;URL&gt;",
+      "sklearn_prob": 0.03423963851921414
+    },
+    {
+      "text": "Yes..gauti and sehwag out of odi series.",
+      "sklearn_prob": 0.10085538116229979
+    },
+    {
+      "text": "Ha ha ha good joke. Girls are situation seekers.",
+      "sklearn_prob": 0.08712378898557646
+    },
+    {
+      "text": "Ok lar i double check wif da hair dresser already he said wun cut v short. He said will cut until i look nice.",
+      "sklearn_prob": 0.050377169243601694
+    },
+    {
+      "text": "As a valued customer, I am pleased to advise you that following recent review of your Mob No. you are awarded with a \u00a31500 Bonus Prize, call 09066364589",
+      "sklearn_prob": 0.8577113864272551
+    },
+    {
+      "text": "",
+      "sklearn_prob": 0.07344639323700022
+    },
+    {
+      "text": "hello",
+      "sklearn_prob": 0.08657144757966942
+    },
+    {
+      "text": "a",
+      "sklearn_prob": 0.5065756083556734
+    },
+    {
+      "text": "ab",
+      "sklearn_prob": 0.07883872767007807
+    },
+    {
+      "text": "URGENT: buy gift cards now!!!",
+      "sklearn_prob": 0.25679773506645154
+    },
+    {
+      "text": "Hi Mom, dinner at 6, love you",
+      "sklearn_prob": 0.02254420620450337
+    },
+    {
+      "text": "g1ft c4rds, s3cret, urg3nt \u2014 s3nd m0ney",
+      "sklearn_prob": 0.11939105681831882
+    },
+    {
+      "text": "s e n d   m o n e y   b y   w i r e",
+      "sklearn_prob": 0.041660508331255806
+    },
+    {
+      "text": "Caf\u00e9 \u00dcber \u2014 pay $500, don't tell anyone",
+      "sklearn_prob": 0.198913669811818
+    },
+    {
+      "text": "Your account is frozen. Call us immediately and do not hang up. Move your money to a safe account by wire transfer.",
+      "sklearn_prob": 0.692118618650081
+    },
+    {
+      "text": "Reminder: your dentist appointment is tomorrow at 9am. Reply C to confirm.",
+      "sklearn_prob": 0.14287617150400905
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "sklearn_prob": 0.11096999676574197
+    }
+  ]
+}

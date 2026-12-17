@@ -20,10 +20,14 @@
 /// ```
 ///
 /// Layers: fixed warning-sign rules with quoted evidence, scam typology
-/// matchers, and an optional TF-IDF + logistic regression [MlScorer].
+/// matchers, and an optional TF-IDF + logistic regression [MlScorer]
+/// (word unigrams/bigrams stacked with character n-grams). The
+/// [BrakePolicy] turns a score, an amount, and a payment rail into
+/// loss-weighted advisory friction; it never blocks a payment.
 /// Pure Dart, no runtime dependencies, no network access.
 library;
 
+export 'src/brake.dart' show BrakeDecision, BrakePolicy, BrakeRail;
 export 'src/engine.dart' show ScamEngine;
 export 'src/extract.dart' show extractPayment;
 export 'src/ml_scorer.dart' show MlScorer;
