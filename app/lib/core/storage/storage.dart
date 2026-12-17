@@ -11,6 +11,8 @@ class AppSettings {
     this.storeVerdicts = false,
     this.backendEnabled = false,
     this.backendUrl = '',
+    this.shareAnonymousCounts = false,
+    this.countersBackendUrl = '',
   });
 
   /// Bigger text, high contrast, larger touch targets.
@@ -24,17 +26,28 @@ class AppSettings {
   final bool backendEnabled;
   final String backendUrl;
 
+  /// Opt-in: send anonymous aggregate counters (event type, friction
+  /// level, scam type, amount band, rail, outcome, versions, date) to
+  /// the counters server below. Off by default; no message text, names,
+  /// or exact amounts are ever sent.
+  final bool shareAnonymousCounts;
+  final String countersBackendUrl;
+
   AppSettings copyWith({
     bool? elderMode,
     bool? storeVerdicts,
     bool? backendEnabled,
     String? backendUrl,
+    bool? shareAnonymousCounts,
+    String? countersBackendUrl,
   }) {
     return AppSettings(
       elderMode: elderMode ?? this.elderMode,
       storeVerdicts: storeVerdicts ?? this.storeVerdicts,
       backendEnabled: backendEnabled ?? this.backendEnabled,
       backendUrl: backendUrl ?? this.backendUrl,
+      shareAnonymousCounts: shareAnonymousCounts ?? this.shareAnonymousCounts,
+      countersBackendUrl: countersBackendUrl ?? this.countersBackendUrl,
     );
   }
 
@@ -43,6 +56,8 @@ class AppSettings {
     'storeVerdicts': storeVerdicts,
     'backendEnabled': backendEnabled,
     'backendUrl': backendUrl,
+    'shareAnonymousCounts': shareAnonymousCounts,
+    'countersBackendUrl': countersBackendUrl,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -50,6 +65,8 @@ class AppSettings {
     storeVerdicts: json['storeVerdicts'] as bool? ?? false,
     backendEnabled: json['backendEnabled'] as bool? ?? false,
     backendUrl: json['backendUrl'] as String? ?? '',
+    shareAnonymousCounts: json['shareAnonymousCounts'] as bool? ?? false,
+    countersBackendUrl: json['countersBackendUrl'] as String? ?? '',
   );
 }
 
@@ -135,6 +152,44 @@ class VerdictRecord {
   );
 }
 
+/// What the user decided at the brake: continued, stopped, or postponed.
+/// Stored locally only (level, rail, amount band, date); never the
+/// message and never the exact amount.
+class BrakeOutcomeRecord {
+  const BrakeOutcomeRecord({
+    required this.at,
+    required this.outcome,
+    required this.frictionLevel,
+    required this.rail,
+    required this.amountBand,
+  });
+
+  final DateTime at;
+
+  /// 'continued', 'stopped', or 'postponed'.
+  final String outcome;
+  final int frictionLevel;
+  final String rail;
+  final String amountBand;
+
+  Map<String, dynamic> toJson() => {
+    'at': at.toIso8601String(),
+    'outcome': outcome,
+    'frictionLevel': frictionLevel,
+    'rail': rail,
+    'amountBand': amountBand,
+  };
+
+  factory BrakeOutcomeRecord.fromJson(Map<String, dynamic> json) =>
+      BrakeOutcomeRecord(
+        at: DateTime.parse(json['at'] as String),
+        outcome: json['outcome'] as String,
+        frictionLevel: (json['frictionLevel'] as num?)?.toInt() ?? 0,
+        rail: json['rail'] as String? ?? 'other',
+        amountBand: json['amountBand'] as String? ?? 'unknown',
+      );
+}
+
 /// Non-secret local storage backed by shared_preferences.
 class LocalStore {
   LocalStore(this._prefs);
@@ -145,6 +200,7 @@ class LocalStore {
   static const _contactsKey = 'contacts';
   static const _alertsKey = 'alerts';
   static const _verdictsKey = 'verdicts';
+  static const _brakeOutcomesKey = 'brake_outcomes';
 
   AppSettings loadSettings() {
     final raw = _prefs.getString(_settingsKey);
@@ -182,6 +238,20 @@ class LocalStore {
     _verdictsKey,
     jsonEncode(verdicts.map((v) => v.toJson()).toList()),
   );
+
+  List<BrakeOutcomeRecord> loadBrakeOutcomes() =>
+      _loadList(_brakeOutcomesKey, (json) => BrakeOutcomeRecord.fromJson(json));
+
+  Future<void> saveBrakeOutcomes(List<BrakeOutcomeRecord> outcomes) =>
+      _prefs.setString(
+        _brakeOutcomesKey,
+        jsonEncode(outcomes.map((o) => o.toJson()).toList()),
+      );
+
+  Future<void> recordBrakeOutcome(BrakeOutcomeRecord outcome) async {
+    final all = [outcome, ...loadBrakeOutcomes()].take(200).toList();
+    await saveBrakeOutcomes(all);
+  }
 
   List<T> _loadList<T>(String key, T Function(Map<String, dynamic>) fromJson) {
     final raw = _prefs.getString(key);

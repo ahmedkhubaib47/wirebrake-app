@@ -1,7 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/providers.dart';
+import '../../core/services/counters.dart';
 import '../../core/widgets/common.dart';
+import '../brake/brake_screen.dart';
+import 'incident_report.dart';
+import 'recovery_steps.dart';
 
 class Playbook {
   const Playbook({
@@ -80,24 +91,243 @@ const playbooks = <Playbook>[
   ),
 ];
 
+/// Shown on every recovery screen: the second-scam warning.
+class RecoveryScamBanner extends StatelessWidget {
+  const RecoveryScamBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      label:
+          'Warning: beware recovery scams. Nobody legitimate charges '
+          'a fee to get your money back.',
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: WireBrakeColors.amberLight,
+          borderRadius: BorderRadius.circular(WbRadius.lg),
+          border: Border.all(color: WireBrakeColors.amber, width: 1.6),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: WireBrakeColors.amber,
+              size: 30,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Beware the second scam: people may contact you '
+                'offering to recover your money for a fee. That is '
+                'another scam. Real help (your bank, the FTC, the '
+                'Elder Fraud Hotline) never charges a recovery fee.',
+                style: textTheme.bodyLarge,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The Golden Hour recovery plan: what to do in the first hours after
-/// money was sent, a code was shared, or a link was clicked.
-/// (Route name stays /recovery.)
-class RecoveryScreen extends StatelessWidget {
+/// money was sent. Entry asks how they paid and when, then shows
+/// ordered, sourced steps for that rail. (Route name stays /recovery.)
+class RecoveryScreen extends ConsumerStatefulWidget {
   const RecoveryScreen({super.key});
 
+  @override
+  ConsumerState<RecoveryScreen> createState() => _RecoveryScreenState();
+}
+
+class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
+  PaymentType? _rail;
+  DateTime? _paidAt;
+  bool _started = false;
+  RecoveryStepsData? _stepsData;
+  final Set<String> _doneStepIds = {};
+  Timer? _ticker;
+  DateTime _now = DateTime.now();
+
+  final _amountController = TextEditingController();
+  final _payeeController = TextEditingController();
+  final _transactionIdsController = TextEditingController();
+  final _callRefsController = TextEditingController();
+  final _timelineController = TextEditingController();
+  bool _pdfBusy = false;
+  String? _pdfNote;
+
+  @override
+  void initState() {
+    super.initState();
+    loadRecoverySteps()
+        .then((data) {
+          if (mounted) setState(() => _stepsData = data);
+        })
+        .catchError((_) {
+          // Playbooks below still work without the asset.
+        });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _amountController.dispose();
+    _payeeController.dispose();
+    _transactionIdsController.dispose();
+    _callRefsController.dispose();
+    _timelineController.dispose();
+    super.dispose();
+  }
+
   Future<void> _open(String url) async {
-    final uri = Uri.parse(url);
     try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     } catch (_) {
       // Link stays visible on screen so the user can type it manually.
+    }
+  }
+
+  void _startRecovery() {
+    setState(() {
+      _started = true;
+      _now = DateTime.now();
+    });
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+    unawaited(
+      ref
+          .read(counterServiceProvider)
+          .record(
+            ref.read(settingsProvider),
+            CounterEvent(
+              eventType: CounterEvents.recoveryStarted,
+              rail: _rail?.name,
+            ),
+          ),
+    );
+  }
+
+  Future<void> _pickWhen() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _paidAt ?? now,
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now,
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_paidAt ?? now),
+    );
+    if (!mounted) return;
+    setState(() {
+      _paidAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time?.hour ?? 12,
+        time?.minute ?? 0,
+      );
+    });
+  }
+
+  String _sincePaymentLabel() {
+    final paidAt = _paidAt;
+    if (paidAt == null) return '';
+    final elapsed = _now.difference(paidAt);
+    if (elapsed.isNegative || elapsed.inMinutes < 2) {
+      return 'You paid just now. The first hour is when recall and '
+          'freeze requests work best.';
+    }
+    if (elapsed.inMinutes < 60) {
+      return 'It has been about ${elapsed.inMinutes} minutes since '
+          'the payment. Act on the urgent steps now.';
+    }
+    if (elapsed.inHours < 24) {
+      return 'It has been about ${elapsed.inHours} '
+          '${elapsed.inHours == 1 ? 'hour' : 'hours'} since the '
+          'payment. Still act now; some freezes work for days.';
+    }
+    return 'It has been about ${elapsed.inDays} '
+        '${elapsed.inDays == 1 ? 'day' : 'days'} since the payment. '
+        'Recovery is harder, but reporting and securing accounts '
+        'still matter.';
+  }
+
+  IncidentReportData get _reportData => IncidentReportData(
+    railLabel: _rail == null ? '' : paymentLabel(_rail!),
+    paidAt: _paidAt,
+    amount: _amountController.text,
+    payee: _payeeController.text,
+    transactionIds: _transactionIdsController.text,
+    callReferenceNumbers: _callRefsController.text,
+    timeline: _timelineController.text,
+  );
+
+  Future<void> _sharePdf() async {
+    setState(() {
+      _pdfBusy = true;
+      _pdfNote = null;
+    });
+    try {
+      final bytes = await buildIncidentReportPdf(_reportData);
+      await Share.shareXFiles([
+        XFile.fromData(
+          bytes,
+          name: 'wirebrake-incident-report.pdf',
+          mimeType: 'application/pdf',
+        ),
+      ], subject: 'WireBrake incident report');
+      if (mounted) {
+        setState(() => _pdfNote = 'Incident report PDF ready to share.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _pdfNote =
+              'Sharing the PDF did not work on this phone. '
+              'You can still print it below.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pdfBusy = false);
+    }
+  }
+
+  Future<void> _printPdf() async {
+    setState(() {
+      _pdfBusy = true;
+      _pdfNote = null;
+    });
+    try {
+      await Printing.layoutPdf(
+        onLayout: (_) => buildIncidentReportPdf(_reportData),
+        name: 'wirebrake-incident-report.pdf',
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _pdfNote = 'Printing is not available on this phone.');
+      }
+    } finally {
+      if (mounted) setState(() => _pdfBusy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final steps = (_started && _rail != null && _stepsData != null)
+        ? _stepsData!.stepsForRail(_rail!.name)
+        : const <RecoveryStep>[];
+
     return Scaffold(
       appBar: AppBar(title: const Text('Golden Hour recovery plan')),
       body: ListView(
@@ -113,6 +343,227 @@ class RecoveryScreen extends StatelessWidget {
             style: textTheme.bodyLarge,
           ),
           const SizedBox(height: 12),
+          const RecoveryScamBanner(),
+          SectionCard(
+            title: 'I already paid',
+            icon: Icons.healing_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How did you pay?', style: textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final type in PaymentType.values)
+                      ChoiceChip(
+                        label: Text(paymentLabel(type)),
+                        selected: _rail == type,
+                        onSelected: (_) => setState(() => _rail = type),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text('When did you pay?', style: textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Just now'),
+                      selected:
+                          _paidAt != null &&
+                          DateTime.now().difference(_paidAt!).inMinutes < 15,
+                      onSelected: (_) =>
+                          setState(() => _paidAt = DateTime.now()),
+                    ),
+                    ChoiceChip(
+                      label: const Text('About an hour ago'),
+                      selected: false,
+                      onSelected: (_) => setState(
+                        () => _paidAt = DateTime.now().subtract(
+                          const Duration(hours: 1),
+                        ),
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Earlier today'),
+                      selected: false,
+                      onSelected: (_) => setState(
+                        () => _paidAt = DateTime.now().subtract(
+                          const Duration(hours: 6),
+                        ),
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Yesterday or earlier'),
+                      selected: false,
+                      onSelected: (_) => setState(
+                        () => _paidAt = DateTime.now().subtract(
+                          const Duration(days: 1),
+                        ),
+                      ),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.schedule_outlined),
+                      label: const Text('Pick date and time'),
+                      onPressed: _pickWhen,
+                    ),
+                  ],
+                ),
+                if (_paidAt != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Paid: '
+                    '${DateFormat('MMM d, h:mm a').format(_paidAt!)}',
+                    style: textTheme.bodyLarge,
+                  ),
+                ],
+                const SizedBox(height: 14),
+                BigButton(
+                  label: 'Show my recovery steps',
+                  icon: Icons.checklist_outlined,
+                  onPressed: _rail == null ? null : _startRecovery,
+                ),
+                if (_rail == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Choose how you paid first.',
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (_started) ...[
+            const RecoveryScamBanner(),
+            SectionCard(
+              title: 'Your recovery steps',
+              icon: Icons.flag_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    label: _sincePaymentLabel(),
+                    child: Text(
+                      _sincePaymentLabel(),
+                      style: textTheme.bodyLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_stepsData == null)
+                    Text(
+                      'Loading steps... If they do not appear, use '
+                      'the playbooks below and call your bank now.',
+                      style: textTheme.bodyLarge,
+                    )
+                  else
+                    for (var i = 0; i < steps.length; i++)
+                      _RecoveryStepTile(
+                        index: i,
+                        step: steps[i],
+                        done: _doneStepIds.contains(steps[i].id),
+                        onDoneChanged: (done) {
+                          setState(() {
+                            if (done) {
+                              _doneStepIds.add(steps[i].id);
+                            } else {
+                              _doneStepIds.remove(steps[i].id);
+                            }
+                          });
+                          if (done) {
+                            unawaited(
+                              ref
+                                  .read(counterServiceProvider)
+                                  .record(
+                                    ref.read(settingsProvider),
+                                    CounterEvent(
+                                      eventType: CounterEvents.recoveryStepDone,
+                                      rail: _rail?.name,
+                                    ),
+                                  ),
+                            );
+                          }
+                        },
+                        onOpenSource: () => _open(steps[i].sourceUrl),
+                        onCall: steps[i].phone == null
+                            ? null
+                            : () => _open('tel:${steps[i].phone}'),
+                      ),
+                  if (_stepsData != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Step sources last checked '
+                        '${_stepsData!.lastChecked}.',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SectionCard(
+              title: 'Incident report',
+              icon: Icons.description_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Gather the facts in one PDF for your bank, '
+                    'police, or family. It is made on this phone '
+                    'only; nothing is uploaded.',
+                    style: textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  _ReportField(
+                    controller: _amountController,
+                    label: 'Amount paid',
+                  ),
+                  _ReportField(
+                    controller: _payeeController,
+                    label: 'Payee / who received it',
+                  ),
+                  _ReportField(
+                    controller: _transactionIdsController,
+                    label: 'Transaction IDs',
+                  ),
+                  _ReportField(
+                    controller: _callRefsController,
+                    label: 'Call reference numbers',
+                  ),
+                  _ReportField(
+                    controller: _timelineController,
+                    label: 'Timeline of what happened',
+                    minLines: 3,
+                    maxLines: 8,
+                  ),
+                  BigButton(
+                    label: 'Share incident report PDF',
+                    icon: Icons.share_outlined,
+                    onPressed: _pdfBusy ? null : _sharePdf,
+                  ),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: 'Print incident report',
+                    icon: Icons.print_outlined,
+                    filled: false,
+                    onPressed: _pdfBusy ? null : _printPdf,
+                  ),
+                  if (_pdfNote != null) ...[
+                    const SizedBox(height: 8),
+                    Text(_pdfNote!, style: textTheme.bodyLarge),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text('Other situations', style: textTheme.titleLarge),
+          const SizedBox(height: 4),
           for (final playbook in playbooks)
             Card(
               margin: const EdgeInsets.symmetric(vertical: 6),
@@ -121,6 +572,8 @@ class RecoveryScreen extends StatelessWidget {
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const RecoveryScamBanner(),
+                  const SizedBox(height: 10),
                   Text(playbook.intro, style: textTheme.bodyLarge),
                   const SizedBox(height: 10),
                   for (var i = 0; i < playbook.steps.length; i++)
@@ -159,6 +612,8 @@ class RecoveryScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const RecoveryScamBanner(),
+                const SizedBox(height: 8),
                 _HelpLink(
                   label: 'Report fraud to the FTC',
                   detail: 'reportfraud.ftc.gov',
@@ -174,6 +629,11 @@ class RecoveryScreen extends StatelessWidget {
                   detail: '1-833-372-8311 (tap to call)',
                   onTap: () => _open('tel:1-833-372-8311'),
                 ),
+                _HelpLink(
+                  label: 'AARP Fraud Watch Network',
+                  detail: '1-888-687-2277 (tap to call)',
+                  onTap: () => _open('tel:1-888-687-2277'),
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'If money is moving right now, call your bank first, '
@@ -182,6 +642,131 @@ class RecoveryScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportField extends StatelessWidget {
+  const _ReportField({
+    required this.controller,
+    required this.label,
+    this.minLines = 1,
+    this.maxLines = 3,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final int minLines;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: controller,
+        minLines: minLines,
+        maxLines: maxLines,
+        style: Theme.of(context).textTheme.bodyLarge,
+        decoration: InputDecoration(labelText: label),
+      ),
+    );
+  }
+}
+
+class _RecoveryStepTile extends StatelessWidget {
+  const _RecoveryStepTile({
+    required this.index,
+    required this.step,
+    required this.done,
+    required this.onDoneChanged,
+    required this.onOpenSource,
+    required this.onCall,
+  });
+
+  final int index;
+  final RecoveryStep step;
+  final bool done;
+  final ValueChanged<bool> onDoneChanged;
+  final VoidCallback onOpenSource;
+  final VoidCallback? onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: step.urgent
+            ? WireBrakeColors.dangerLight
+            : WireBrakeColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(WbRadius.md),
+        border: Border.all(
+          color: step.urgent ? WireBrakeColors.danger : WireBrakeColors.outline,
+          width: step.urgent ? 1.6 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: WireBrakeColors.surface,
+                child: Text(
+                  '${index + 1}',
+                  style: const TextStyle(
+                    color: WireBrakeColors.steel,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  step.urgent ? 'URGENT: ${step.title}' : step.title,
+                  style: textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(step.detail, style: textTheme.bodyLarge),
+          const SizedBox(height: 6),
+          Text(
+            'Source: ${step.sourceLabel} '
+            '(checked ${step.lastChecked})',
+            style: textTheme.bodyMedium,
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: onOpenSource,
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Open source'),
+              ),
+              if (onCall != null)
+                TextButton.icon(
+                  onPressed: onCall,
+                  icon: const Icon(Icons.call_outlined),
+                  label: Text('Call ${step.phone}'),
+                ),
+            ],
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: done,
+            onChanged: (value) => onDoneChanged(value ?? false),
+            title: const Text('Done'),
+            controlAffinity: ListTileControlAffinity.leading,
           ),
         ],
       ),

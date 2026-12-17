@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wirebrake/app/app.dart';
 import 'package:wirebrake/app/providers.dart';
+import 'package:wirebrake/core/services/explain_service.dart';
+import 'package:wirebrake/core/services/speech_service.dart';
 import 'package:wirebrake/core/storage/storage.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
@@ -56,21 +58,35 @@ Future<MemoryVault> pumpApp(
   WidgetTester tester, {
   AppSettings settings = const AppSettings(),
   Map<String, String> vaultSeed = const {},
+  double textScale = 1,
+  Size viewSize = const Size(1200, 3200),
+  bool disableAnimations = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final store = LocalStore(prefs);
   await store.saveSettings(settings);
   final vault = MemoryVault(vaultSeed);
-  tester.view.physicalSize = const Size(1200, 3200);
+  tester.view.physicalSize = viewSize;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  if (disableAnimations) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         localStoreProvider.overrideWithValue(store),
         vaultProvider.overrideWithValue(vault),
         engineProvider.overrideWithValue(FakeEngine()),
+        explainServiceProvider.overrideWithValue(const TemplateExplainer()),
+        speechServiceProvider.overrideWithValue(
+          const UnavailableSpeechService(),
+        ),
       ],
       child: const WireBrakeApp(),
     ),

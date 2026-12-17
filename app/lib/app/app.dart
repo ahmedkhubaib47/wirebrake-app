@@ -41,7 +41,10 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
     return MaterialApp.router(
       title: 'WireBrake',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(elderMode: settings.elderMode),
+      theme: buildTheme(
+        elderMode: settings.elderMode,
+        reducedMotion: MediaQuery.disableAnimationsOf(context),
+      ),
       routerConfig: _router,
       builder: (context, child) {
         final media = MediaQuery.of(context);

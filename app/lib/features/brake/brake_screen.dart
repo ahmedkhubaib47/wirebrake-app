@@ -1,75 +1,133 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wirebrake_engine/wirebrake_engine.dart';
 
+import '../../app/providers.dart';
+import '../../core/services/brake_policy.dart';
+import '../../core/services/counters.dart';
+import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 
-enum PaymentType { wire, giftCard, crypto, cashCourier, card }
+/// How the money would move. Names mirror the engine's PaymentRail plus
+/// creditCard (manual entry only), and match brake_policy.json weights.
+enum PaymentType {
+  wire,
+  p2p,
+  giftCard,
+  crypto,
+  cryptoAtm,
+  cashCourier,
+  overnightMail,
+  creditCard,
+  check,
+  other,
+}
 
 String paymentLabel(PaymentType type) => switch (type) {
   PaymentType.wire => 'Wire transfer',
+  PaymentType.p2p => 'Payment app (Zelle, Venmo, Cash App)',
   PaymentType.giftCard => 'Gift cards',
   PaymentType.crypto => 'Crypto',
+  PaymentType.cryptoAtm => 'Crypto ATM',
   PaymentType.cashCourier => 'Cash picked up by a courier',
-  PaymentType.card => 'Debit or credit card',
+  PaymentType.overnightMail => 'Cash by overnight mail',
+  PaymentType.creditCard => 'Debit or credit card',
+  PaymentType.check => 'Check',
+  PaymentType.other => 'Something else',
 };
 
 String paymentWarning(PaymentType type) => switch (type) {
   PaymentType.wire =>
     'Wires are very hard to reverse. Banks and government agencies '
         'never ask you to wire money to fix a problem.',
+  PaymentType.p2p =>
+    'Payment-app transfers are usually instant and hard to undo, '
+        'especially to someone new.',
   PaymentType.giftCard =>
     'No real company or agency takes gift cards as payment. If '
         'someone asks for gift card numbers, it is a scam.',
   PaymentType.crypto =>
     'Crypto payments cannot be undone and cannot be traced back '
         'easily. Scammers love crypto for that reason.',
+  PaymentType.cryptoAtm =>
+    'No real agency or company asks you to feed cash into a crypto '
+        'ATM. That is a known scam pattern.',
   PaymentType.cashCourier =>
     'No bank or agency sends a courier to collect cash. This is a '
         'known scam pattern.',
-  PaymentType.card =>
+  PaymentType.overnightMail =>
+    'No real agency asks you to mail cash overnight. Once it is gone, '
+        'it is gone.',
+  PaymentType.creditCard =>
     'Card payments can sometimes be disputed, but only if you act '
         'fast. Check who is really charging you.',
+  PaymentType.check =>
+    'Checks can bounce days later. Never send money back from a check '
+        'someone sent you.',
+  PaymentType.other =>
+    'If the way to pay feels unusual, that feeling is worth trusting. '
+        'Slow down and check first.',
 };
 
-/// Cooling-off time grows with the amount. Bigger loss, stronger brake.
-Duration coolingOffFor(double amountUsd) {
-  if (amountUsd < 1000) return const Duration(minutes: 10);
-  if (amountUsd < 10000) return const Duration(hours: 1);
-  return const Duration(hours: 12);
+PaymentType? paymentTypeForRail(PaymentRail? rail) {
+  if (rail == null) return null;
+  return PaymentType.values.where((t) => t.name == rail.name).firstOrNull;
 }
 
-String coolingOffLabel(double amountUsd) {
-  if (amountUsd < 1000) return '10 minutes';
-  if (amountUsd < 10000) return '1 hour';
-  return 'overnight (about 12 hours)';
-}
-
-const brakeChecklist = <String>[
-  'I verified who this really is (family safe word, or I called the bank on the number on my card).',
-  'I called back on a number I already had saved, not a number from the message or caller.',
-  'I told a family member or trusted friend about this payment.',
-  'I checked with my bank or card company and told them what is happening.',
+/// The three questions at friction level 1 and above.
+const brakeQuestions = <String>[
+  'Did they contact you first, out of the blue?',
+  'Did they ask you to keep this secret?',
+  'Is the way to pay unusual for you?',
 ];
 
-/// The brake: friction before money moves. It never blocks a payment;
-/// it slows things down, explains, and asks for verification.
-class BrakeScreen extends StatefulWidget {
-  const BrakeScreen({super.key});
+const callbackScript =
+    '"I am going to hang up and call you back on the number I already '
+    'have. If this is real, that will be fine." Then hang up, wait a '
+    'few minutes, and call the bank or family member on a number you '
+    'already trust — never a number from the message or caller.';
 
-  @override
-  State<BrakeScreen> createState() => _BrakeScreenState();
+/// Arguments when the brake is opened from a verdict, so extraction
+/// (amount and rail) and the risk score carry over.
+class BrakeArgs {
+  const BrakeArgs({this.result});
+
+  final AnalysisResult? result;
 }
 
-class _BrakeScreenState extends State<BrakeScreen> {
+/// The brake: loss-weighted friction before money moves, from
+/// brake_policy.json (see BrakePolicy). It never blocks a payment; it
+/// slows things down, asks questions, and records the user's decision
+/// locally.
+class BrakeScreen extends ConsumerStatefulWidget {
+  const BrakeScreen({super.key, this.args = const BrakeArgs()});
+
+  final BrakeArgs args;
+
+  @override
+  ConsumerState<BrakeScreen> createState() => _BrakeScreenState();
+}
+
+class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   PaymentType _type = PaymentType.wire;
   final TextEditingController _amountController = TextEditingController();
-  final List<bool> _checked = List.filled(brakeChecklist.length, false);
+  final List<bool?> _answers = List.filled(brakeQuestions.length, null);
+  BrakePolicy _policy = BrakePolicy.defaultPolicy;
   Timer? _timer;
   Duration? _remaining;
   bool _timerDone = false;
-  bool _overridden = false;
+  String? _outcomeRecorded;
+  bool _brakeShownCounted = false;
+
+  AnalysisResult? get _result => widget.args.result;
+
+  /// Without a checked message, use a cautious middle score and say so.
+  double get _riskScore => _result?.score ?? 0.5;
 
   double get _amount =>
       double.tryParse(
@@ -77,7 +135,52 @@ class _BrakeScreenState extends State<BrakeScreen> {
       ) ??
       0;
 
-  bool get _checklistComplete => _checked.every((c) => c);
+  BrakeDecision get _decision => _policy.evaluate(
+    _riskScore,
+    _amount > 0 ? _amount : null,
+    BrakeRail.fromName(_type.name),
+  );
+
+  bool get _anyYes => _answers.any((a) => a == true);
+
+  /// A "yes" to any of the three questions raises friction one level.
+  int get _effectiveLevel =>
+      math.min(3, _decision.frictionLevel + (_anyYes ? 1 : 0));
+
+  @override
+  void initState() {
+    super.initState();
+    final extraction = _result?.extraction;
+    final extractedType = paymentTypeForRail(extraction?.rail);
+    if (extractedType != null) _type = extractedType;
+    if (extraction?.amountUsd != null) {
+      _amountController.text = extraction!.amountUsd!.toStringAsFixed(0);
+    }
+    loadBrakePolicy().then((policy) {
+      if (mounted) setState(() => _policy = policy);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _countBrakeShown());
+  }
+
+  void _countBrakeShown() {
+    if (_brakeShownCounted || !mounted) return;
+    _brakeShownCounted = true;
+    unawaited(
+      ref
+          .read(counterServiceProvider)
+          .record(
+            ref.read(settingsProvider),
+            CounterEvent(
+              eventType: CounterEvents.brakeShown,
+              frictionLevel: _effectiveLevel,
+              scamType: _result?.typologies.firstOrNull?.id,
+              amountUsd: _amount > 0 ? _amount : null,
+              rail: _type.name,
+              policyVersion: _policy.policyVersion,
+            ),
+          ),
+    );
+  }
 
   @override
   void dispose() {
@@ -89,9 +192,8 @@ class _BrakeScreenState extends State<BrakeScreen> {
   void _startTimer() {
     _timer?.cancel();
     setState(() {
-      _remaining = coolingOffFor(_amount);
+      _remaining = const Duration(minutes: 10);
       _timerDone = false;
-      _overridden = false;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
@@ -108,56 +210,80 @@ class _BrakeScreenState extends State<BrakeScreen> {
     });
   }
 
-  Future<void> _override() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Skip the waiting time?'),
-        content: const Text(
-          'Waiting is the strongest protection there is. Scammers need '
-          'you to act before you think or talk to anyone. If this is a '
-          'real emergency, it can almost always wait. Are you sure you '
-          'want to skip the rest of the cooling-off time?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep waiting'),
+  Future<void> _recordOutcome(String outcome) async {
+    await ref
+        .read(localStoreProvider)
+        .recordBrakeOutcome(
+          BrakeOutcomeRecord(
+            at: DateTime.now(),
+            outcome: outcome,
+            frictionLevel: _effectiveLevel,
+            rail: _type.name,
+            amountBand: amountBand(_amount > 0 ? _amount : null),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: WireBrakeColors.brakeDeep,
-              foregroundColor: Colors.white,
+        );
+    unawaited(
+      ref
+          .read(counterServiceProvider)
+          .record(
+            ref.read(settingsProvider),
+            CounterEvent(
+              eventType: CounterEvents.brakeOutcome,
+              frictionLevel: _effectiveLevel,
+              scamType: _result?.typologies.firstOrNull?.id,
+              amountUsd: _amount > 0 ? _amount : null,
+              rail: _type.name,
+              outcome: outcome,
+              policyVersion: _policy.policyVersion,
             ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Yes, skip the wait'),
           ),
-        ],
-      ),
     );
-    if (confirmed == true && mounted) {
-      _timer?.cancel();
-      setState(() {
-        _overridden = true;
-        _timerDone = true;
-        _remaining = Duration.zero;
-      });
+    if (!mounted) return;
+    setState(() => _outcomeRecorded = outcome);
+  }
+
+  Future<void> _callBankFraudLine() async {
+    // There is no single bank fraud number; the safe number is on the
+    // back of the user's card. Open the dialer so they can type it,
+    // and keep the instruction on screen.
+    var launched = false;
+    try {
+      launched = await launchUrl(Uri.parse('tel:'));
+    } catch (_) {
+      launched = false;
+    }
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Call the fraud number on the back of your bank card.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _callElderFraudHotline() async {
+    try {
+      await launchUrl(Uri.parse('tel:1-833-372-8311'));
+    } catch (_) {
+      // Number stays visible on the button.
     }
   }
 
   String _formatRemaining(Duration d) {
-    final hours = d.inHours;
-    final minutes = d.inMinutes.remainder(60);
+    final minutes = d.inMinutes;
     final seconds = d.inSeconds.remainder(60);
-    if (hours > 0) return '$hours h $minutes min left';
-    if (minutes > 0) return '$minutes min $seconds s left';
-    return '$seconds s left';
+    return '$minutes:${seconds.toString().padLeft(2, '0')} left';
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final amount = _amount;
+    final decision = _decision;
+    final level = _effectiveLevel;
+    final extraction = _result?.extraction;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final contacts = ref.watch(contactsProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Start the brake')),
       body: ListView(
@@ -169,6 +295,27 @@ class _BrakeScreenState extends State<BrakeScreen> {
             'really yours.',
             style: textTheme.bodyLarge,
           ),
+          if (extraction != null && !extraction.isEmpty)
+            SectionCard(
+              title: 'From the message you checked',
+              icon: Icons.search_outlined,
+              child: Text(
+                [
+                  if (extraction.amountUsd != null)
+                    'Amount mentioned: '
+                        '\$${extraction.amountUsd!.toStringAsFixed(0)}',
+                  if (extraction.rail != null)
+                    'Way to pay mentioned: '
+                        '${paymentLabel(paymentTypeForRail(extraction.rail) ?? PaymentType.other)}'
+                        '${extraction.railDetail != null ? ' (${extraction.railDetail})' : ''}',
+                  if (extraction.payeeIsNew) 'The payee or account looks new.',
+                  if (extraction.deadlineWords.isNotEmpty)
+                    'Deadline pressure: '
+                        '${extraction.deadlineWords.join(', ')}.',
+                ].join('\n'),
+                style: textTheme.bodyLarge,
+              ),
+            ),
           SectionCard(
             title: 'How are you being asked to pay?',
             icon: Icons.payments_outlined,
@@ -195,115 +342,242 @@ class _BrakeScreenState extends State<BrakeScreen> {
           SectionCard(
             title: 'How much?',
             icon: Icons.attach_money,
+            child: TextField(
+              controller: _amountController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: textTheme.bodyLarge,
+              decoration: const InputDecoration(
+                labelText: 'Amount in dollars',
+                prefixText: '\$ ',
+                helperText:
+                    'Bigger amounts on hard-to-undo rails get a '
+                    'stronger brake.',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          SectionCard(
+            title: brakeLevelLabel(level),
+            icon: Icons.pan_tool_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
-                  controller: _amountController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: textTheme.bodyLarge,
-                  decoration: const InputDecoration(
-                    labelText: 'Amount in dollars',
-                    prefixText: '\$ ',
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 10),
+                Text(switch (level) {
+                  0 =>
+                    'A note: this payment looks lower-risk, but a '
+                        'low score never proves safety. If anything '
+                        'feels off, trust that feeling.',
+                  1 =>
+                    'Pause and answer three questions below before '
+                        'any money moves.',
+                  2 =>
+                    'Take ten minutes to cool off and verify. A '
+                        'real emergency can wait; a scam cannot.',
+                  _ =>
+                    'This is the strongest brake: a large amount, '
+                        'a hard-to-undo way to pay, or strong warning '
+                        'signs. Waiting a day is the safest move.',
+                }, style: textTheme.bodyLarge),
+                const SizedBox(height: 8),
                 Text(
-                  amount <= 0
-                      ? 'Enter the amount to see the suggested waiting '
-                            'time.'
-                      : 'Suggested cooling-off time for this amount: '
-                            '${coolingOffLabel(amount)}.',
-                  style: textTheme.bodyLarge,
+                  _result == null
+                      ? 'No message was checked, so WireBrake uses a '
+                            'cautious middle risk. Brake policy '
+                            '${decision.policyVersion}.'
+                      : 'Based on the checked message, the amount, '
+                            'and how hard this payment is to undo. '
+                            'Brake policy ${decision.policyVersion}.',
+                  style: textTheme.bodyMedium,
                 ),
+                if (decision.expectedLoss != null && level >= 1) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Money at risk if this is a scam: about '
+                    '\$${decision.expectedLoss!.toStringAsFixed(0)} '
+                    'of the amount, given how hard this payment is '
+                    'to undo.',
+                    style: textTheme.bodyLarge,
+                  ),
+                ],
+                if (_anyYes) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'You answered yes to a warning question, so the '
+                    'brake got one level stronger.',
+                    style: textTheme.bodyLarge,
+                  ),
+                ],
               ],
             ),
           ),
-          SectionCard(
-            title: 'Before any money moves',
-            icon: Icons.checklist_outlined,
-            child: Column(
-              children: [
-                for (var i = 0; i < brakeChecklist.length; i++)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _checked[i],
-                    onChanged: (value) =>
-                        setState(() => _checked[i] = value ?? false),
-                    title: Text(brakeChecklist[i]),
-                  ),
-              ],
-            ),
-          ),
-          SectionCard(
-            title: 'Cooling-off timer',
-            icon: Icons.timer_outlined,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_remaining == null)
-                  Text(
-                    'Start the timer and use the time to verify. A real '
-                    'emergency can wait; a scam cannot.',
-                    style: textTheme.bodyLarge,
-                  )
-                else if (!_timerDone)
-                  Text(
-                    _formatRemaining(_remaining!),
-                    style: textTheme.headlineMedium,
-                  )
-                else
-                  Text(
-                    _overridden
-                        ? 'You chose to skip the wait. Please still '
-                              'finish the checklist above and talk to '
-                              'family before paying.'
-                        : 'Cooling-off time is over. If you verified '
-                              'everything above, the decision is yours.',
-                    style: textTheme.bodyLarge,
-                  ),
-                const SizedBox(height: 12),
-                if (_remaining == null || _timerDone)
-                  BigButton(
-                    label: _timerDone
-                        ? 'Restart the cooling-off timer'
-                        : 'Start cooling-off timer',
-                    icon: Icons.play_arrow,
-                    onPressed: amount > 0 ? _startTimer : null,
-                  )
-                else
-                  BigButton(
-                    label: 'Skip the wait (not recommended)',
-                    icon: Icons.fast_forward,
-                    filled: false,
-                    onPressed: _checklistComplete ? _override : null,
-                  ),
-                if (_remaining != null && !_timerDone && !_checklistComplete)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'The skip button unlocks only after every checklist '
-                      'item above is done.',
-                      style: textTheme.bodyMedium,
+          if (level >= 1)
+            SectionCard(
+              title: 'Three questions',
+              icon: Icons.help_outline,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < brakeQuestions.length; i++) ...[
+                    Text(brakeQuestions[i], style: textTheme.bodyLarge),
+                    const SizedBox(height: 6),
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: true, label: Text('Yes')),
+                        ButtonSegment(value: false, label: Text('No')),
+                      ],
+                      selected: _answers[i] == null ? {} : {_answers[i]!},
+                      emptySelectionAllowed: true,
+                      onSelectionChanged: (selection) =>
+                          setState(() => _answers[i] = selection.firstOrNull),
                     ),
+                    const SizedBox(height: 14),
+                  ],
+                  Text(
+                    'A yes to any of these is a warning sign on its own.',
+                    style: textTheme.bodyMedium,
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
+          if (level >= 2)
+            SectionCard(
+              title: 'Ten-minute cooling-off',
+              icon: Icons.timer_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Take a breath. Put the phone down, make a cup of '
+                    'tea, and let ten minutes pass. Nothing real is '
+                    'lost by waiting; scams depend on you not waiting.',
+                    style: textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  if (_remaining != null && !_timerDone) ...[
+                    Semantics(
+                      liveRegion: true,
+                      label:
+                          'Cooling-off time remaining: '
+                          '${_formatRemaining(_remaining!)}',
+                      child: Text(
+                        _formatRemaining(_remaining!),
+                        style: textTheme.headlineMedium,
+                      ),
+                    ),
+                    if (!reduceMotion) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: 1 - _remaining!.inSeconds / 600,
+                        minHeight: 10,
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                  ],
+                  if (_timerDone)
+                    Text(
+                      'Ten minutes are up. If you verified everything, '
+                      'the decision is yours.',
+                      style: textTheme.bodyLarge,
+                    ),
+                  const SizedBox(height: 8),
+                  BigButton(
+                    label: _remaining == null
+                        ? 'Start the ten-minute timer'
+                        : 'Restart the ten-minute timer',
+                    icon: Icons.play_arrow,
+                    filled: false,
+                    onPressed: _startTimer,
+                  ),
+                ],
+              ),
+            ),
+          if (level >= 2)
+            SectionCard(
+              title: 'Words you can use',
+              icon: Icons.record_voice_over_outlined,
+              child: Text(callbackScript, style: textTheme.bodyLarge),
+            ),
+          if (level >= 3)
+            SectionCard(
+              title: 'Wait a day, and check with a person',
+              icon: Icons.schedule_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'WireBrake suggests waiting 24 hours before this '
+                    'payment. Sleep on it, and talk to someone you '
+                    'trust first.',
+                    style: textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: contacts.isEmpty
+                        ? 'Set up a trusted contact'
+                        : 'Check with ${contacts.first.name}',
+                    icon: Icons.people_outline,
+                    onPressed: () => context.push('/family?level=danger'),
+                  ),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: 'Call my bank fraud line (number on my card)',
+                    icon: Icons.call_outlined,
+                    filled: false,
+                    onPressed: _callBankFraudLine,
+                  ),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: 'National Elder Fraud Hotline 1-833-372-8311',
+                    icon: Icons.support_agent_outlined,
+                    filled: false,
+                    onPressed: _callElderFraudHotline,
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 8),
+          Text('Your decision', style: textTheme.titleLarge),
+          const SizedBox(height: 8),
+          if (_outcomeRecorded != null) ...[
+            Text(switch (_outcomeRecorded) {
+              'stopped' =>
+                'Recorded: you decided not to pay. That pause is '
+                    'exactly what the brake is for.',
+              'postponed' =>
+                'Recorded: you will decide later. Waiting is a '
+                    'strong protection.',
+              _ =>
+                'Recorded: you chose to continue. Please still '
+                    'verify through a number you already trust.',
+            }, style: textTheme.bodyLarge),
+            const SizedBox(height: 12),
+          ],
           BigButton(
-            label: 'Alert a trusted contact instead',
-            icon: Icons.people_outline,
+            label: "I won't pay",
+            icon: Icons.pan_tool_outlined,
+            onPressed: () => _recordOutcome('stopped'),
+          ),
+          const SizedBox(height: 12),
+          BigButton(
+            label: "I'll wait and decide later",
+            icon: Icons.schedule_outlined,
             filled: false,
-            onPressed: () => context.push('/family?level=suspicious'),
+            onPressed: () => _recordOutcome('postponed'),
+          ),
+          const SizedBox(height: 12),
+          BigButton(
+            label: 'I still want to pay',
+            icon: Icons.arrow_forward,
+            filled: false,
+            onPressed: () => _recordOutcome('continued'),
           ),
           const SizedBox(height: 12),
           Text(
-            'If someone is pressuring you to skip these steps, that '
-            'pressure is itself the biggest warning sign.',
+            'WireBrake never blocks your money. If someone is '
+            'pressuring you to skip these steps, that pressure is '
+            'itself the biggest warning sign.',
             style: textTheme.bodyLarge,
           ),
         ],

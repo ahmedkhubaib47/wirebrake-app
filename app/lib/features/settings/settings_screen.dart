@@ -15,6 +15,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _urlController;
+  late final TextEditingController _countersUrlController;
   final TextEditingController _apiKeyController = TextEditingController();
   bool _apiKeyLoaded = false;
 
@@ -23,6 +24,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     _urlController = TextEditingController(
       text: ref.read(settingsProvider).backendUrl,
+    );
+    _countersUrlController = TextEditingController(
+      text: ref.read(settingsProvider).countersBackendUrl,
     );
     ref.read(vaultProvider).read(VaultKeys.backendApiKey).then((key) {
       if (mounted && key != null) {
@@ -37,6 +41,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     _urlController.dispose();
+    _countersUrlController.dispose();
     _apiKeyController.dispose();
     super.dispose();
   }
@@ -51,6 +56,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Second-opinion settings saved.')),
+    );
+  }
+
+  Future<void> _saveCounters() async {
+    await ref
+        .read(settingsProvider.notifier)
+        .setCounters(url: _countersUrlController.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Anonymous-count settings saved.')),
     );
   }
 
@@ -91,6 +106,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     setState(() {
       _urlController.clear();
+      _countersUrlController.clear();
       _apiKeyController.clear();
     });
     ScaffoldMessenger.of(context).showSnackBar(
@@ -157,6 +173,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                 ],
+              ],
+            ),
+          ),
+          SectionCard(
+            title: 'Anonymous counts (optional)',
+            icon: Icons.bar_chart_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Share anonymous counts'),
+                  subtitle: const Text(
+                    'Off by default. When on, WireBrake sends only '
+                    'counts like "a brake was shown" with the friction '
+                    'level, scam type, amount band (never the exact '
+                    'amount), payment type, outcome, app and policy '
+                    'versions, and the date. No message text, names, '
+                    'or numbers are ever sent. The app works fully '
+                    'with this off.',
+                  ),
+                  value: settings.shareAnonymousCounts,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setCounters(share: value),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _countersUrlController,
+                  keyboardType: TextInputType.url,
+                  style: textTheme.bodyLarge,
+                  decoration: const InputDecoration(
+                    labelText: 'Counts server address (https://...)',
+                    helperText: 'Counts are sent to {address}/v1/counters.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Save anonymous-count settings',
+                  icon: Icons.save_outlined,
+                  filled: false,
+                  onPressed: _saveCounters,
+                ),
               ],
             ),
           ),

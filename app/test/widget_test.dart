@@ -100,58 +100,102 @@ void main() {
     expect(find.textContaining('an unusual way to pay'), findsOneWidget);
   });
 
-  testWidgets('brake: amount-aware timer and checklist gate the skip', (
+  testWidgets('brake: policy level, questions, timer, outcome', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text("I'm about to pay someone"));
+    await tester.pumpAndSettle();
+
+    // $5,000 wire at cautious-middle risk is friction level 2.
+    await tester.enterText(find.byType(TextField).first, '5000');
+    await tester.pump();
+    await scrollTo(tester, find.textContaining('Level 2'));
+    expect(find.textContaining('Level 2: cooling-off time'), findsOneWidget);
+    expect(find.text('Three questions'), findsOneWidget);
+    expect(find.text('Did they ask you to keep this secret?'), findsOneWidget);
+
+    await scrollTo(tester, find.text('Start the ten-minute timer'));
+    await tester.tap(find.text('Start the ten-minute timer'));
+    await tester.pump();
+    expect(find.textContaining('10:00 left'), findsOneWidget);
+    expect(find.textContaining('Take a breath'), findsOneWidget);
+    await scrollTo(tester, find.text('Words you can use'));
+    expect(find.textContaining('call you back on the number'), findsOneWidget);
+
+    // "I won't pay" is the primary outcome and is recorded.
+    await scrollTo(tester, find.text("I won't pay"));
+    await tester.tap(find.text("I won't pay"));
+    await tester.pump();
+    expect(find.textContaining('you decided not to pay'), findsOneWidget);
+
+    // Dispose the screen so the periodic timer does not leak.
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('brake level 3 shows 24h wait and bank fraud line', (
     tester,
   ) async {
     await pumpApp(tester);
     await tester.tap(find.text("I'm about to pay someone"));
     await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField).first, '5000');
+    await tester.enterText(find.byType(TextField).first, '20000');
     await tester.pump();
-    expect(find.textContaining('Suggested cooling-off time'), findsOneWidget);
-    expect(find.textContaining('1 hour'), findsWidgets);
+    await scrollTo(tester, find.textContaining('Level 3'));
+    expect(find.textContaining('Level 3: strong brake'), findsOneWidget);
+    await scrollTo(tester, find.textContaining('waiting 24 hours'));
+    expect(find.textContaining('waiting 24 hours'), findsOneWidget);
+    expect(find.textContaining('Call my bank fraud line'), findsOneWidget);
+    expect(find.textContaining('1-833-372-8311'), findsOneWidget);
+  });
 
-    await scrollTo(tester, find.text('Start cooling-off timer'));
-    await tester.tap(find.text('Start cooling-off timer'));
-    await tester.pump();
-    expect(find.textContaining('left'), findsOneWidget);
-
-    // Skip is locked until the checklist is complete.
-    final skipButton = tester.widget<OutlinedButton>(
-      find.ancestor(
-        of: find.text('Skip the wait (not recommended)'),
-        matching: find.byType(OutlinedButton),
-      ),
+  testWidgets('verdict explain this to me with read aloud', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Check a message'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Pay now with a gift card and do not tell anyone.',
     );
-    expect(skipButton.onPressed, isNull);
+    await tester.tap(find.text('Check it now'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Explain this to me').last);
+    await tester.tap(find.text('Explain this to me').last);
+    await tester.pumpAndSettle();
     expect(
-      find.textContaining('unlocks only after every checklist item'),
+      find.textContaining('unusual way to pay, like gift cards'),
       findsOneWidget,
     );
+    expect(find.text('Read this aloud'), findsOneWidget);
+    expect(find.textContaining('Do not pay'), findsWidgets);
+  });
 
-    for (var i = 0; i < 4; i++) {
-      final checkbox = find.byType(Checkbox).at(i);
-      await scrollTo(tester, checkbox);
-      await tester.tap(checkbox);
-      await tester.pump();
-    }
-    final unlocked = tester.widget<OutlinedButton>(
-      find.ancestor(
-        of: find.text('Skip the wait (not recommended)'),
-        matching: find.byType(OutlinedButton),
-      ),
+  testWidgets('Golden Hour steps by rail with recovery-scam banner', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('I already paid'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Beware the second scam'), findsWidgets);
+    await tester.tap(find.text('Gift cards'));
+    await tester.pump();
+    await tester.tap(find.text('Just now'));
+    await tester.pump();
+    await scrollTo(tester, find.text('Show my recovery steps'));
+    await tester.tap(find.text('Show my recovery steps'));
+    await tester.pumpAndSettle();
+    await scrollTo(
+      tester,
+      find.textContaining('URGENT: Call the gift card company'),
     );
-    expect(unlocked.onPressed, isNotNull);
-
-    await scrollTo(tester, find.text('Skip the wait (not recommended)'));
-    await tester.tap(find.text('Skip the wait (not recommended)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Skip the waiting time?'), findsOneWidget);
-    await tester.tap(find.text('Keep waiting'));
-    await tester.pumpAndSettle();
-
-    // Dispose the screen so the periodic timer does not leak.
+    expect(
+      find.textContaining('URGENT: Call the gift card company'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('when recall'), findsOneWidget);
+    await scrollTo(tester, find.textContaining('Report it to the FTC'));
+    expect(find.textContaining('Report it to the FTC'), findsOneWidget);
+    await scrollTo(tester, find.text('Share incident report PDF'));
+    expect(find.text('Share incident report PDF'), findsOneWidget);
+    expect(find.text('Print incident report'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

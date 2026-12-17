@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
+import '../core/services/counters.dart';
 import '../core/services/engine_service.dart';
+import '../core/services/explain_service.dart';
+import '../core/services/speech_service.dart';
 import '../core/storage/storage.dart';
 
 /// Overridden in main() once shared_preferences is ready, and in tests.
@@ -17,6 +20,21 @@ final vaultProvider = Provider<SecureVault>((ref) => DeviceSecureVault());
 final engineProvider = Provider<ScamEngine>((ref) => ScamEngine());
 
 final backendClientProvider = Provider<BackendClient>((ref) => BackendClient());
+
+/// Anonymous counters (opt-in, off by default). Fire-and-forget.
+final counterServiceProvider = Provider<CounterService>(
+  (ref) => CounterService(),
+);
+
+/// "Explain this to me": on-device model when available and validated,
+/// template explanation otherwise. The verdict is never the model's.
+final explainServiceProvider = Provider<ExplainService>(
+  (ref) => OnDeviceExplainer(),
+);
+
+final speechServiceProvider = Provider<SpeechService>(
+  (ref) => FlutterTtsSpeechService(),
+);
 
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
   SettingsNotifier.new,
@@ -39,6 +57,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setBackend({bool? enabled, String? url}) =>
       update(state.copyWith(backendEnabled: enabled, backendUrl: url));
+
+  Future<void> setCounters({bool? share, String? url}) => update(
+    state.copyWith(shareAnonymousCounts: share, countersBackendUrl: url),
+  );
 
   void reset() => state = const AppSettings();
 }

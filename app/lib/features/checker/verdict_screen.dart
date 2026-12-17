@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../app/providers.dart';
+import '../../core/services/counters.dart';
 import '../../core/services/engine_service.dart';
+import '../../core/services/explain_service.dart';
+import '../../core/services/speech_service.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../brake/brake_screen.dart';
 
 /// Arguments for the verdict screen. [checkedText] is held in memory only
 /// (for the optional backend second opinion) and never stored.
@@ -39,13 +45,45 @@ class VerdictScreen extends ConsumerWidget {
 }
 
 /// The verdict UI, shared by the checker and conversation check.
-class VerdictView extends ConsumerWidget {
+class VerdictView extends ConsumerStatefulWidget {
   const VerdictView({super.key, required this.args});
 
   final VerdictArgs args;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VerdictView> createState() => _VerdictViewState();
+}
+
+class _VerdictViewState extends ConsumerState<VerdictView> {
+  bool _verdictCounted = false;
+
+  VerdictArgs get args => widget.args;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_verdictCounted || !mounted) return;
+      _verdictCounted = true;
+      final result = args.result;
+      unawaited(
+        ref
+            .read(counterServiceProvider)
+            .record(
+              ref.read(settingsProvider),
+              CounterEvent(
+                eventType: CounterEvents.verdictShown,
+                scamType: result.typologies.firstOrNull?.id,
+                amountUsd: result.extraction?.amountUsd,
+                rail: result.extraction?.rail?.name,
+              ),
+            ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final result = args.result;
     final textTheme = Theme.of(context).textTheme;
     final settings = ref.watch(settingsProvider);
@@ -96,6 +134,7 @@ class VerdictView extends ConsumerWidget {
           icon: Icons.flag_outlined,
           child: Text(result.nextStep, style: textTheme.bodyLarge),
         ),
+        _ExplainSection(args: args),
         if (result.typologies.isNotEmpty)
           SectionCard(
             title: 'This looks like',
@@ -164,7 +203,8 @@ class VerdictView extends ConsumerWidget {
           label: 'Start the brake before paying',
           icon: Icons.pan_tool_outlined,
           filled: false,
-          onPressed: () => context.push('/brake'),
+          onPressed: () =>
+              context.push('/brake', extra: BrakeArgs(result: result)),
         ),
         const SizedBox(height: 16),
         Text(
@@ -265,6 +305,145 @@ class _BackendSecondOpinionState extends ConsumerState<_BackendSecondOpinion> {
             style: textTheme.bodyLarge,
           );
         },
+      ),
+    );
+  }
+}
+
+/// "Explain this to me": plain-English sentences per warning sign,
+/// with read-aloud. The explanation can never change the verdict; see
+/// explain_service.dart for the validation design.
+class _ExplainSection extends ConsumerStatefulWidget {
+  const _ExplainSection({required this.args});
+
+  final VerdictArgs args;
+
+  @override
+  ConsumerState<_ExplainSection> createState() => _ExplainSectionState();
+}
+
+class _ExplainSectionState extends ConsumerState<_ExplainSection> {
+  Explanation? _explanation;
+  bool _loading = false;
+  bool _speaking = false;
+  String? _speechNote;
+  SpeechService? _speech;
+
+  @override
+  void initState() {
+    super.initState();
+    // Captured here: ref must not be used in dispose().
+    _speech = ref.read(speechServiceProvider);
+  }
+
+  Future<void> _explain() async {
+    setState(() => _loading = true);
+    final input = ExplainInput.fromResult(
+      widget.args.result,
+      widget.args.checkedText,
+    );
+    final explanation = await ref.read(explainServiceProvider).explain(input);
+    if (!mounted) return;
+    setState(() {
+      _explanation = explanation;
+      _loading = false;
+    });
+  }
+
+  Future<void> _toggleSpeech() async {
+    final speech = ref.read(speechServiceProvider);
+    if (_speaking) {
+      await speech.stop();
+      if (mounted) setState(() => _speaking = false);
+      return;
+    }
+    final started = await speech.speak(_explanation!.spokenText);
+    if (!mounted) return;
+    setState(() {
+      _speaking = started;
+      _speechNote = started
+          ? null
+          : 'Reading aloud is not available on this phone. '
+                'The explanation is written above.';
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_speech?.stop() ?? Future<void>.value());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final explanation = _explanation;
+    return SectionCard(
+      title: 'Explain this to me',
+      icon: Icons.lightbulb_outline,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (explanation == null)
+            BigButton(
+              label: _loading ? 'Explaining...' : 'Explain this to me',
+              icon: Icons.lightbulb_outline,
+              filled: false,
+              onPressed: _loading ? null : _explain,
+            )
+          else ...[
+            for (final sign in explanation.signs) ...[
+              Text(sign.sentence, style: textTheme.bodyLarge),
+              if (sign.quote.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                EvidenceQuote(text: sign.quote),
+              ],
+              const SizedBox(height: 12),
+            ],
+            if (explanation.signs.isEmpty)
+              Text(
+                'No common warning signs were found in this message. '
+                'That does not prove it is safe.',
+                style: textTheme.bodyLarge,
+              ),
+            const SizedBox(height: 4),
+            Text('What to do:', style: textTheme.titleMedium),
+            for (final id in explanation.nextStepIds)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text(
+                  '• ${nextStepText(id)}',
+                  style: textTheme.bodyLarge,
+                ),
+              ),
+            const SizedBox(height: 12),
+            Semantics(
+              button: true,
+              label: _speaking
+                  ? 'Stop reading aloud'
+                  : 'Read this explanation aloud',
+              child: BigButton(
+                label: _speaking ? 'Stop reading' : 'Read this aloud',
+                icon: _speaking ? Icons.stop : Icons.volume_up_outlined,
+                filled: false,
+                onPressed: _toggleSpeech,
+              ),
+            ),
+            if (_speechNote != null) ...[
+              const SizedBox(height: 8),
+              Text(_speechNote!, style: textTheme.bodyMedium),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              explanation.fromOnDeviceModel
+                  ? 'Explained on your phone. The verdict above comes '
+                        'from WireBrake checks, not from the explanation.'
+                  : 'Plain-English explanation, written by WireBrake. '
+                        'The verdict above does not change.',
+              style: textTheme.bodyMedium,
+            ),
+          ],
+        ],
       ),
     );
   }

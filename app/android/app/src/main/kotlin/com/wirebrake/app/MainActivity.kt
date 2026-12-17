@@ -21,6 +21,7 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL_NAME
         )
+        GenAiBridge().register(flutterEngine)
         channel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "getInitialSharedText" -> {

@@ -22,31 +22,35 @@ void main() {
     expect(result.hits, isNotEmpty);
   });
 
-  group('brake cooling-off is amount-aware', () {
-    test('under 1000 dollars waits 10 minutes', () {
-      expect(coolingOffFor(50), const Duration(minutes: 10));
-      expect(coolingOffFor(999), const Duration(minutes: 10));
-      expect(coolingOffLabel(999), '10 minutes');
-    });
-
-    test('1000 to 10000 dollars waits 1 hour', () {
-      expect(coolingOffFor(1000), const Duration(hours: 1));
-      expect(coolingOffFor(9999), const Duration(hours: 1));
-      expect(coolingOffLabel(5000), '1 hour');
-    });
-
-    test('10000 dollars and up waits overnight', () {
-      expect(coolingOffFor(10000), const Duration(hours: 12));
-      expect(coolingOffFor(250000), const Duration(hours: 12));
-      expect(coolingOffLabel(10000), contains('overnight'));
+  group('brake policy friction levels', () {
+    test('loss-weighted levels from the engine policy', () {
+      final policy = BrakePolicy.defaultPolicy;
+      // Low expected loss: note only.
+      expect(policy.evaluate(0.1, 50, BrakeRail.creditCard).frictionLevel, 0);
+      // $500 wire at cautious-middle risk: level 1 checklist.
+      expect(policy.evaluate(0.5, 500, BrakeRail.wire).frictionLevel, 1);
+      // $5,000 wire: level 2 cooling-off.
+      expect(policy.evaluate(0.5, 5000, BrakeRail.wire).frictionLevel, 2);
+      // $20,000 cash courier at high risk: level 3 strong brake.
+      expect(
+        policy.evaluate(0.9, 20000, BrakeRail.cashCourier).frictionLevel,
+        3,
+      );
+      // The brake never blocks.
+      expect(
+        policy.evaluate(1, 100000, BrakeRail.crypto).blocksPayment,
+        isFalse,
+      );
     });
 
     test('every payment type has a plain-English warning', () {
       for (final type in PaymentType.values) {
         expect(paymentLabel(type), isNotEmpty);
         expect(paymentWarning(type).length, greaterThan(30));
+        // Every manual rail maps to a policy rail weight.
+        expect(BrakeRail.fromName(type.name).name, type.name);
       }
-      expect(brakeChecklist.length, 4);
+      expect(brakeQuestions.length, 3);
     });
   });
 

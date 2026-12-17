@@ -1,7 +1,7 @@
 name: wirebrake
 description: "WireBrake - put a brake on the scam before the money moves. On-device scam-message checker for older adults and their families."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.10.0
@@ -20,6 +20,12 @@ dependencies:
   share_plus: ^10.1.4
   url_launcher: ^6.3.2
   intl: ^0.20.2
+  flutter_tts: ^4.2.5
+  # Pinned below pdf 3.12 / printing 5.14: those pull image 4.11,
+  # which needs an archive API not resolvable on Dart 3.10 (Flutter
+  # 3.38.5). Revisit when the Flutter SDK is upgraded.
+  pdf: '>=3.11.0 <3.12.0'
+  printing: '>=5.13.0 <5.14.0'
 
 dev_dependencies:
   flutter_test:

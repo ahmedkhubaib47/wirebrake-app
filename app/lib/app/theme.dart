@@ -11,7 +11,7 @@ import '../core/widgets/common.dart';
 ///
 /// Elder mode: pure-black background, pure-white primary text, thicker
 /// borders, larger type (scaler in app.dart) and >=56dp touch targets.
-ThemeData buildTheme({required bool elderMode}) {
+ThemeData buildTheme({required bool elderMode, bool reducedMotion = false}) {
   const ink = WireBrakeColors.ink;
   const surface = WireBrakeColors.surface;
   const surfaceHigh = WireBrakeColors.surfaceHigh;
@@ -113,6 +113,20 @@ ThemeData buildTheme({required bool elderMode}) {
 
   return ThemeData(
     useMaterial3: true,
+    // Respect the system reduced-motion setting: no page-transition
+    // animation when the user asked the OS to disable animations.
+    pageTransitionsTheme: reducedMotion
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.android: _NoAnimationPageTransitionsBuilder(),
+              TargetPlatform.iOS: _NoAnimationPageTransitionsBuilder(),
+              TargetPlatform.macOS: _NoAnimationPageTransitionsBuilder(),
+              TargetPlatform.windows: _NoAnimationPageTransitionsBuilder(),
+              TargetPlatform.linux: _NoAnimationPageTransitionsBuilder(),
+              TargetPlatform.fuchsia: _NoAnimationPageTransitionsBuilder(),
+            },
+          )
+        : null,
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: bg,
@@ -355,4 +369,17 @@ ThemeData buildTheme({required bool elderMode}) {
       textStyle: style(base - 2, FontWeight.w600),
     ),
   );
+}
+
+class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoAnimationPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

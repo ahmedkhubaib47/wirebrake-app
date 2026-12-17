@@ -39,7 +39,11 @@ GoRouter buildRouter() {
         builder: (context, state) =>
             FamilyScreen(alertLevel: state.uri.queryParameters['level']),
       ),
-      GoRoute(path: '/brake', builder: (context, state) => const BrakeScreen()),
+      GoRoute(
+        path: '/brake',
+        builder: (context, state) =>
+            BrakeScreen(args: state.extra as BrakeArgs? ?? const BrakeArgs()),
+      ),
       GoRoute(
         path: '/drills',
         builder: (context, state) => const DrillsScreen(),
