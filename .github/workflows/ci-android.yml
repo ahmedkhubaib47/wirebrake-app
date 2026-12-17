@@ -1,13 +1,15 @@
 # WireBrake Android build — copy to .github/workflows/ci-android.yml.
 # Public repository: GitHub Actions standard runners are free.
-# Produces installable debug + release APK artifacts (release uses the
-# debug signing key until a release keystore is configured — fine for
-# testing, not for Play Store submission).
+# Produces installable debug + release APK artifacts. On v* tags also
+# produces a signed app bundle (requires KEYSTORE_BASE64, KEYSTORE_PASSWORD,
+# KEY_ALIAS, KEY_PASSWORD repository secrets — see README release section).
 name: Android Build
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    tags: ["v*"]
     paths: ["app/**", "engine/**", ".github/workflows/ci-android.yml"]
   pull_request:
     paths: ["app/**", "engine/**"]
@@ -22,9 +24,11 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: "3.38.5", cache: true }
-      - name: Engine tests
+      - name: Engine analyze + test
         working-directory: engine
-        run: dart test
+        run: |
+          dart analyze --no-fatal-warnings
+          dart test
       - name: App analyze + test
         working-directory: app
         run: |
@@ -41,3 +45,30 @@ jobs:
           name: WireBrake-APKs
           path: app/build/app/outputs/flutter-apk/*.apk
           retention-days: 30
+      # Signed release bundle on version tags only. Fails loudly if the
+      # signing secrets are missing (app/android/key.properties absent).
+      - name: Decode signing keystore
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > app/android/release.jks
+          cat > app/android/key.properties <<EOF
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+      - name: Build signed app bundle
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: app
+        run: flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: WireBrake-release-bundle
+          path: app/build/app/outputs/bundle/release/*.aab
+          retention-days: 90
