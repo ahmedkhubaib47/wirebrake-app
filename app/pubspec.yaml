@@ -40,11 +40,9 @@ flutter:
     - assets/
     - assets/fonts/OFL-Lora.txt
     - assets/fonts/OFL-DMSans.txt
-  fonts:
-    - family: Lora
-      fonts:
-        - asset: assets/fonts/Lora.ttf
-          weight: 700
-    - family: DM Sans
-      fonts:
-        - asset: assets/fonts/DMSans.ttf
+  # Lora Bold + DM Sans are the design fonts (OFL notices in
+  # assets/fonts). The .ttf files are added through the repository
+  # web upload; until they are present the app falls back to the
+  # system sans/serif. To enable, add the two .ttf files under
+  # assets/fonts and restore the fonts: declaration (see
+  # docs/fonts.md).
