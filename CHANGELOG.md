@@ -2,6 +2,15 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.7.0] — 2026-12-19
+
+Trusted Circle additions: Ask for a second look (masked number,
+exact editable draft, explicit action only, "Did you reach
+someone?" on return, safe word as extra check only), My payment
+rules in plain sentences, manual "Someone just called me" route.
+Automatic call screening is not in production: unproven on real
+devices, excluded from the manifest per design; manual route only.
+
 ## [0.6.0] — 2026-12-19
 
 Payment Brake story-first flow ("What did they ask you to do?"),

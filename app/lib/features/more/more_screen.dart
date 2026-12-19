@@ -19,6 +19,20 @@ class MoreScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         ChoiceRow(
+          icon: Icons.people_outline,
+          label: 'Ask for a second look',
+          subtitle: 'Preview a message to someone you trust',
+          onTap: () => c.push('/second-look'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.rule_outlined,
+          label: 'My payment rules',
+          subtitle: 'Rules you choose, in plain words',
+          onTap: () => c.push('/payment-rules'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
           icon: Icons.key_outlined,
           label: 'Family safe word',
           onTap: () => c.push('/safeword'),
