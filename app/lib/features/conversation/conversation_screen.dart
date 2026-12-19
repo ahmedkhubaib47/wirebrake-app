@@ -80,6 +80,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Check a conversation')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           Text(

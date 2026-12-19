@@ -331,6 +331,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Golden Hour recovery plan')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           Text('The first hours matter most', style: textTheme.headlineSmall),

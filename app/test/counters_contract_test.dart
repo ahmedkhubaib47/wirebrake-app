@@ -28,8 +28,19 @@ void main() {
   });
 
   test('every amount band the app produces is in the contract', () {
-    for (final amount in [null, -1.0, 0.0, 1.0, 499.99, 500.0, 4999.0,
-        5000.0, 49999.0, 50000.0, 1e9]) {
+    for (final amount in [
+      null,
+      -1.0,
+      0.0,
+      1.0,
+      499.99,
+      500.0,
+      4999.0,
+      5000.0,
+      49999.0,
+      50000.0,
+      1e9,
+    ]) {
       expect(values('amount_band'), contains(amountBand(amount)));
     }
   });

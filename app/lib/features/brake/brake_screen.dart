@@ -287,6 +287,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Start the brake')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           Text(

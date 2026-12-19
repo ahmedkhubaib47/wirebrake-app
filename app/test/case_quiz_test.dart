@@ -94,11 +94,12 @@ void main() {
     ]);
     final vault = await pumpApp(tester, vaultSeed: {'case_messages_v1': seed});
 
-    await scrollTo(tester, find.text('Case timeline'));
-    await tester.tap(find.text('Case timeline'));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved cases'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Whole case: Danger: likely a scam'), findsOneWidget);
+    expect(find.text('Whole case: Stop and verify'), findsOneWidget);
     expect(find.text('First contact'), findsWidgets);
     expect(find.text('Asking for payment'), findsWidgets);
     expect(find.textContaining('where it turned red'), findsOneWidget);
@@ -117,8 +118,9 @@ void main() {
 
   testWidgets('adding a message puts it on the timeline', (tester) async {
     final vault = await pumpApp(tester);
-    await scrollTo(tester, find.text('Case timeline'));
-    await tester.tap(find.text('Case timeline'));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved cases'));
     await tester.pumpAndSettle();
     expect(find.text('No messages yet'), findsOneWidget);
 
@@ -154,8 +156,7 @@ void main() {
     tester,
   ) async {
     final vault = await pumpApp(tester);
-    await scrollTo(tester, find.text('Practice drills'));
-    await tester.tap(find.text('Practice drills'));
+    await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Before the drills quiz'));

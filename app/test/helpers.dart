@@ -97,10 +97,18 @@ Future<MemoryVault> pumpApp(
 
 /// Scrolls the page ListView (not a TextField's inner scrollable) until
 /// [finder] is visible.
-Future<void> scrollTo(WidgetTester tester, Finder finder) {
-  return tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+  }
+  if (finder.evaluate().isNotEmpty) {
+    await tester.ensureVisible(finder.first);
+    await tester.pumpAndSettle();
+    final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+    if (tester.getCenter(finder.first).dy > view.height - 80) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+    }
+  }
 }

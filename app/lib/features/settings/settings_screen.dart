@@ -124,6 +124,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           SectionCard(

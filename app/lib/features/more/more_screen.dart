@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/widgets/accessible.dart';
+
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key});
+  @override
+  Widget build(BuildContext c) => Scaffold(
+    appBar: AppBar(title: const Text('More')),
+    body: ListView(
+      cacheExtent: 10000,
+      padding: const EdgeInsets.all(20),
+      children: [
+        ChoiceRow(
+          icon: Icons.people_outline,
+          label: 'People I trust',
+          subtitle: 'Trusted contacts and family safe word',
+          onTap: () => c.push('/family'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.key_outlined,
+          label: 'Family safe word',
+          onTap: () => c.push('/safeword'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.folder_outlined,
+          label: 'Saved cases',
+          subtitle: 'Case timeline on this phone',
+          onTap: () => c.push('/case'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.school_outlined,
+          label: 'Practice',
+          subtitle: 'Practice drills',
+          onTap: () => c.push('/drills'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.forum_outlined,
+          label: 'Check a whole conversation',
+          onTap: () => c.push('/conversation'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.phone_in_talk_outlined,
+          label: 'Someone just called me',
+          onTap: () => c.push('/call-aftercare'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.settings_outlined,
+          label: 'Settings',
+          onTap: () => c.push('/settings'),
+        ),
+      ],
+    ),
+  );
+}

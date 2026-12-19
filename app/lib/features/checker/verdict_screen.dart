@@ -111,6 +111,7 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
     final settings = ref.watch(settingsProvider);
 
     return ListView(
+      cacheExtent: 10000,
       padding: const EdgeInsets.all(20),
       children: [
         Container(

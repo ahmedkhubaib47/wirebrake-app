@@ -22,7 +22,7 @@ import 'endpoint.dart';
 ///
 /// Must equal the `version:` in pubspec.yaml (checked by
 /// test/counters_contract_test.dart).
-const wireBrakeAppVersion = '0.4.1';
+const wireBrakeAppVersion = '0.5.0';
 
 /// Event types the app can count.
 abstract final class CounterEvents {

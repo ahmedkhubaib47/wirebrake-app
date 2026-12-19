@@ -283,6 +283,7 @@ class _DrillsScreenState extends ConsumerState<DrillsScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Practice drills')),
         body: ListView(
+          cacheExtent: 10000,
           padding: const EdgeInsets.all(20),
           children: [
             Text(
@@ -371,6 +372,7 @@ class _DrillsScreenState extends ConsumerState<DrillsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Practice drill')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           Container(

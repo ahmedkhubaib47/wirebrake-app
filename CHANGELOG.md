@@ -2,6 +2,18 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.5.0] — 2026-12-19
+
+Accessible redesign: warm-white/navy/blue/gold visual system, Lora +
+DM Sans (OFL notices in app/assets/fonts), home asks "How can we
+help?" with four full-width routes (about to pay / already paid /
+shared a code or personal details / check a message), reading bar
+(Read aloud, Text size), More grouping, account-exposure help,
+Android shortcuts (Before I pay, Already paid), plain verdict labels
+("No clear signs found", "Check before you act", "Stop and verify").
+Detection engine and scoring unchanged. Exposure guidance source:
+FTC consumer.ftc.gov, verified 2026-12-19.
+
 ## [0.4.1] — 2026-12-17
 
 Production-readiness fixes from a full code review

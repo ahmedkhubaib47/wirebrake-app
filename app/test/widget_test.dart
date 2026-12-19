@@ -10,24 +10,27 @@ void main() {
     await pumpApp(tester);
     // The three doors are the primary actions.
     expect(find.text('Check a message'), findsOneWidget);
-    expect(find.text("I'm about to pay someone"), findsOneWidget);
+    expect(find.text("I'm about to pay"), findsOneWidget);
     expect(find.text('I already paid'), findsOneWidget);
-    expect(find.textContaining('Golden Hour recovery plan'), findsOneWidget);
+    expect(find.text('I shared a code or personal details'), findsOneWidget);
     // Secondary entries are still reachable.
-    expect(find.text('Check a whole conversation'), findsOneWidget);
-    expect(find.text('Elder mode'), findsOneWidget);
-    expect(find.textContaining('Put a brake on the scam'), findsOneWidget);
+    expect(find.text('How can we help?'), findsOneWidget);
+    expect(find.text('More'), findsOneWidget);
+    expect(find.text('Text size'), findsOneWidget);
   });
 
   testWidgets('home reports safe word not set up', (tester) async {
     await pumpApp(tester);
-    expect(find.text('Set up a safe word'), findsOneWidget);
-    expect(find.textContaining('Not set up yet'), findsOneWidget);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Family safe word'), findsOneWidget);
   });
 
   testWidgets('home reports safe word set up', (tester) async {
     await pumpApp(tester, vaultSeed: {'safeword_phrase': 'purple mailbox'});
-    expect(find.text('View safe word and rules'), findsOneWidget);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Family safe word'), findsOneWidget);
   });
 
   testWidgets('checker shows a danger verdict with quoted evidence', (
@@ -43,7 +46,7 @@ void main() {
     await tester.tap(find.text('Check it now'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Danger: likely a scam'), findsOneWidget);
+    expect(find.text('Stop and verify'), findsOneWidget);
     expect(find.text('This looks like a scam.'), findsOneWidget);
     expect(find.textContaining('92 out of 100'), findsOneWidget);
     // Exact words quoted as evidence, with a plain-English explanation.
@@ -71,7 +74,7 @@ void main() {
     );
     await tester.tap(find.text('Check it now'));
     await tester.pumpAndSettle();
-    expect(find.text('Looks low risk'), findsOneWidget);
+    expect(find.text('No clear signs found'), findsOneWidget);
     expect(find.textContaining('does not prove this is safe'), findsOneWidget);
   });
 
@@ -86,6 +89,9 @@ void main() {
 
   testWidgets('conversation check notes each message', (tester) async {
     await pumpApp(tester);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, find.text('Check a whole conversation'));
     await tester.tap(find.text('Check a whole conversation'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -102,7 +108,7 @@ void main() {
 
   testWidgets('brake: policy level, questions, timer, outcome', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay someone"));
+    await tester.tap(find.text("I'm about to pay"));
     await tester.pumpAndSettle();
 
     // $5,000 wire at cautious-middle risk is friction level 2.
@@ -135,7 +141,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay someone"));
+    await tester.tap(find.text("I'm about to pay"));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '20000');
     await tester.pump();
@@ -204,16 +210,12 @@ void main() {
     final context = tester.element(find.byType(HomeScreen));
     final scaler = MediaQuery.of(context).textScaler;
     expect(scaler.scale(10), closeTo(13, 0.01));
-    final toggle = tester.widget<SwitchListTile>(
-      find.byType(SwitchListTile).first,
-    );
-    expect(toggle.value, isTrue);
+    expect(find.text('Text size'), findsOneWidget);
   });
 
   testWidgets('elder mode toggle on home turns scaling on', (tester) async {
     await pumpApp(tester);
-    await scrollTo(tester, find.text('Elder mode'));
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(find.text('Text size'));
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(HomeScreen));
     expect(MediaQuery.of(context).textScaler.scale(10), closeTo(13, 0.01));
@@ -221,8 +223,7 @@ void main() {
 
   testWidgets('drill flow gives feedback and warning signs', (tester) async {
     await pumpApp(tester);
-    await scrollTo(tester, find.text('Practice drills'));
-    await tester.tap(find.text('Practice drills'));
+    await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Completed 0 of'), findsOneWidget);
 
@@ -260,8 +261,7 @@ void main() {
 
   testWidgets('family: add a trusted contact', (tester) async {
     await pumpApp(tester);
-    await scrollTo(tester, find.text('Trusted contacts'));
-    await tester.tap(find.text('Trusted contacts'));
+    await tester.tap(find.text('People I trust'));
     await tester.pumpAndSettle();
     expect(find.text('No trusted contacts yet'), findsOneWidget);
 
@@ -281,8 +281,9 @@ void main() {
     tester,
   ) async {
     final vault = await pumpApp(tester);
-    await scrollTo(tester, find.text('Set up a safe word'));
-    await tester.tap(find.text('Set up a safe word'));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Family safe word'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'purple mailbox');

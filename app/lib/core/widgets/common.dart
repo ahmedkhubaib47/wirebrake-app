@@ -13,43 +13,47 @@ import '../services/defang.dart';
 /// the dark surfaces below. Text styles in theme.dart carry explicit colors
 /// for the same reason: nothing may inherit an assumed color.
 abstract final class WireBrakeColors {
+  static const navyHeader = Color(0xFF122B49);
+  static const gold = Color(0xFFFFCC4D);
+  static const focusRing = Color(0xFF1976DD);
+
   /// App background (deep ink navy).
-  static const ink = Color(0xFF0B1220);
+  static const ink = Color(0xFFFFFCF5); // warm white background
 
   /// Raised surface: cards, sheets, inputs.
-  static const surface = Color(0xFF131E33);
+  static const surface = Color(0xFFFFFFFF);
 
   /// Higher surface: chips, icon containers, pressed states.
-  static const surfaceHigh = Color(0xFF1C2A47);
+  static const surfaceHigh = Color(0xFFF3EFE3);
 
   /// Hairline borders on dark surfaces.
-  static const outline = Color(0xFF2C3E63);
+  static const outline = Color(0xFF94A3B1);
 
   /// Primary text on ink/surface.
-  static const textPrimary = Color(0xFFF4F7FC);
+  static const textPrimary = Color(0xFF122B49); // navy ink
 
   /// Secondary text on ink/surface (still AA at body sizes).
-  static const textSecondary = Color(0xFFB7C3D9);
+  static const textSecondary = Color(0xFF354E67);
 
   /// Brand signal red: primary actions, logo mark.
-  static const brake = Color(0xFFE5484D);
+  static const brake = Color(0xFFA12C1F); // warning
 
   /// Darker red for filled surfaces carrying white text (AA).
-  static const brakeDeep = Color(0xFFC62F35);
+  static const brakeDeep = Color(0xFF124FA1); // action blue
 
   /// Steel-blue accent for informational icons and links.
-  static const steel = Color(0xFF6CB2FF);
+  static const steel = Color(0xFF124FA1);
 
   // Legacy names kept for call sites; values retuned for the dark system.
   static const navy = ink;
   static const teal = steel;
-  static const tealLight = Color(0xFF16283F);
-  static const amber = Color(0xFFFFB224);
-  static const amberLight = Color(0xFF3A2A10);
-  static const danger = Color(0xFFFF6B61);
-  static const dangerLight = Color(0xFF3D1719);
-  static const safe = Color(0xFF3ECF6E);
-  static const safeLight = Color(0xFF123524);
+  static const tealLight = Color(0xFFE8EFF8);
+  static const amber = Color(0xFF7A4D00);
+  static const amberLight = Color(0xFFFFF1C6);
+  static const danger = Color(0xFFA12C1F);
+  static const dangerLight = Color(0xFFFDECEA);
+  static const safe = Color(0xFF1B6B3A);
+  static const safeLight = Color(0xFFE6F4EA);
 }
 
 /// Spacing scale (4pt base).
@@ -87,9 +91,9 @@ IconData riskIcon(RiskLevel level) => switch (level) {
 };
 
 String riskLabel(RiskLevel level) => switch (level) {
-  RiskLevel.low => 'Looks low risk',
-  RiskLevel.suspicious => 'Suspicious',
-  RiskLevel.danger => 'Danger: likely a scam',
+  RiskLevel.low => 'No clear signs found',
+  RiskLevel.suspicious => 'Check before you act',
+  RiskLevel.danger => 'Stop and verify',
 };
 
 /// Plain-English name for each warning sign.
@@ -157,7 +161,7 @@ class BigButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? Colors.white : WireBrakeColors.textPrimary;
+    final fg = WireBrakeColors.textPrimary;
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -178,7 +182,22 @@ class BigButton extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: filled
-            ? FilledButton(onPressed: onPressed, child: child)
+            ? FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: WireBrakeColors.gold,
+                  foregroundColor: WireBrakeColors.textPrimary,
+                  minimumSize: const Size(64, 70),
+                  side: const BorderSide(
+                    color: WireBrakeColors.navyHeader,
+                    width: 2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: onPressed,
+                child: child,
+              )
             : OutlinedButton(onPressed: onPressed, child: child),
       ),
     );
@@ -241,7 +260,7 @@ class RiskMeter extends StatelessWidget {
         children: [
           segment(RiskLevel.low, 'Low'),
           const SizedBox(width: WbSpace.sm),
-          segment(RiskLevel.suspicious, 'Suspicious'),
+          segment(RiskLevel.suspicious, 'Check before you act'),
           const SizedBox(width: WbSpace.sm),
           segment(RiskLevel.danger, 'Danger'),
         ],

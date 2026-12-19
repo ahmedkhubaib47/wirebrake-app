@@ -164,6 +164,7 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              cacheExtent: 10000,
               padding: const EdgeInsets.all(20),
               children: [
                 Text(

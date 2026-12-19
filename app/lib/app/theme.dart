@@ -13,20 +13,17 @@ import '../core/widgets/common.dart';
 /// borders, larger type (scaler in app.dart) and >=56dp touch targets.
 ThemeData buildTheme({required bool elderMode, bool reducedMotion = false}) {
   const ink = WireBrakeColors.ink;
-  const surface = WireBrakeColors.surface;
   const surfaceHigh = WireBrakeColors.surfaceHigh;
   const outline = WireBrakeColors.outline;
-  final bg = elderMode ? Colors.black : ink;
-  final cardBg = elderMode ? const Color(0xFF0E1420) : surface;
-  final text = elderMode ? Colors.white : WireBrakeColors.textPrimary;
-  final text2 = elderMode
-      ? const Color(0xFFD9E2F2)
-      : WireBrakeColors.textSecondary;
-  final border = elderMode ? const Color(0xFF5A6E96) : outline;
+  final bg = elderMode ? Colors.white : ink;
+  final cardBg = Colors.white;
+  final text = elderMode ? Colors.black : WireBrakeColors.textPrimary;
+  final text2 = elderMode ? Colors.black : WireBrakeColors.textSecondary;
+  final border = elderMode ? Colors.black : outline;
   final borderWidth = elderMode ? 1.6 : 1.0;
 
   final scheme = ColorScheme(
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     primary: WireBrakeColors.brakeDeep,
     onPrimary: Colors.white,
     primaryContainer: WireBrakeColors.dangerLight,
@@ -55,13 +52,13 @@ ThemeData buildTheme({required bool elderMode, bool reducedMotion = false}) {
     outlineVariant: outline,
     shadow: Colors.black,
     scrim: Colors.black,
-    inverseSurface: WireBrakeColors.textPrimary,
-    onInverseSurface: ink,
+    inverseSurface: WireBrakeColors.navyHeader,
+    onInverseSurface: Colors.white,
     inversePrimary: WireBrakeColors.brake,
   );
 
-  final minTarget = elderMode ? 60.0 : 54.0;
-  final base = elderMode ? 19.0 : 17.0;
+  final minTarget = 70.0;
+  final base = 21.0;
 
   TextStyle style(
     double size,
@@ -75,6 +72,7 @@ ThemeData buildTheme({required bool elderMode, bool reducedMotion = false}) {
     color: color ?? text,
     height: height,
     letterSpacing: spacing,
+    fontFamily: 'DM Sans',
   );
 
   final textTheme = TextTheme(
@@ -127,7 +125,7 @@ ThemeData buildTheme({required bool elderMode, bool reducedMotion = false}) {
             },
           )
         : null,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: bg,
     canvasColor: bg,

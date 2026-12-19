@@ -326,6 +326,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
       return Scaffold(
         appBar: AppBar(title: Text('${widget.phase.label} quiz')),
         body: ListView(
+          cacheExtent: 10000,
           padding: const EdgeInsets.all(20),
           children: [
             Icon(
@@ -370,6 +371,7 @@ class _QuizViewState extends ConsumerState<QuizView> {
     return Scaffold(
       appBar: AppBar(title: Text('${widget.phase.label} quiz')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           Text(

@@ -131,6 +131,7 @@ class FamilyScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Trusted contacts')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           if (alertLevel != null)

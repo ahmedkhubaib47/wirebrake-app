@@ -117,9 +117,9 @@ void main() {
     });
 
     test('risk labels are calm and clear', () {
-      expect(riskLabel(RiskLevel.low), contains('low risk'));
-      expect(riskLabel(RiskLevel.suspicious), 'Suspicious');
-      expect(riskLabel(RiskLevel.danger), contains('Danger'));
+      expect(riskLabel(RiskLevel.low), 'No clear signs found');
+      expect(riskLabel(RiskLevel.suspicious), 'Check before you act');
+      expect(riskLabel(RiskLevel.danger), 'Stop and verify');
     });
   });
 

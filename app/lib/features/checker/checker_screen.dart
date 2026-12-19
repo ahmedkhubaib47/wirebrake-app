@@ -106,6 +106,7 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Check a message')),
       body: ListView(
+        cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
           Text('What would you like to check?', style: textTheme.titleLarge),

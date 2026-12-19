@@ -124,6 +124,7 @@ class _SafeWordScreenState extends ConsumerState<SafeWordScreen> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              cacheExtent: 10000,
               padding: const EdgeInsets.all(20),
               children: [
                 Text(

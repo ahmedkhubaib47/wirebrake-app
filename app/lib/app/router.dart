@@ -8,6 +8,9 @@ import '../features/conversation/conversation_screen.dart';
 import '../features/drills/drills_screen.dart';
 import '../features/family/family_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/more/more_screen.dart';
+import '../features/exposure/exposure_screen.dart';
+import '../features/trusted/call_aftercare_screen.dart';
 import '../features/recovery/recovery_screen.dart';
 import '../features/safeword/safeword_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -53,6 +56,12 @@ GoRouter buildRouter() {
       GoRoute(
         path: '/recovery',
         builder: (context, state) => const RecoveryScreen(),
+      ),
+      GoRoute(path: '/more', builder: (c, s) => const MoreScreen()),
+      GoRoute(path: '/exposure', builder: (c, s) => const ExposureScreen()),
+      GoRoute(
+        path: '/call-aftercare',
+        builder: (c, s) => const CallAftercareScreen(),
       ),
       GoRoute(
         path: '/settings',

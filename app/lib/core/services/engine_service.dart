@@ -86,9 +86,7 @@ class BackendClient {
       if (response.statusCode != 200) return null;
       // Cap the response: a misbehaving server must not exhaust memory.
       final bytes = <int>[];
-      await for (final chunk in response.timeout(
-        const Duration(seconds: 15),
-      )) {
+      await for (final chunk in response.timeout(const Duration(seconds: 15))) {
         bytes.addAll(chunk);
         if (bytes.length > _maxResponseBytes) return null;
       }

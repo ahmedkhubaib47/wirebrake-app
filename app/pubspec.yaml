@@ -1,7 +1,7 @@
 name: wirebrake
 description: "WireBrake - put a brake on the scam before the money moves. On-device scam-message checker for older adults and their families."
 publish_to: 'none'
-version: 0.4.1+5
+version: 0.5.0+6
 
 environment:
   sdk: ^3.10.0
@@ -38,3 +38,13 @@ flutter:
     # assets/model_weights.json (on-device ML weights) is dropped in here.
     # The app loads it in a try/catch and runs rules-only if it is absent.
     - assets/
+    - assets/fonts/OFL-Lora.txt
+    - assets/fonts/OFL-DMSans.txt
+  fonts:
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf
+          weight: 700
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans.ttf

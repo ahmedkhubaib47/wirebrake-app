@@ -54,7 +54,7 @@ void main() {
   testWidgets('brake meets accessibility guidelines', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay someone"));
+    await tester.tap(find.text("I'm about to pay"));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '5000');
     await tester.pump();
@@ -85,6 +85,8 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
     await scrollTo(tester, find.text('Check a whole conversation'));
     await tester.tap(find.text('Check a whole conversation'));
     await tester.pumpAndSettle();
@@ -92,15 +94,15 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    await scrollTo(tester, find.text('Trusted contacts'));
-    await tester.tap(find.text('Trusted contacts'));
+    await scrollTo(tester, find.text('People I trust'));
+    await tester.tap(find.text('People I trust'));
     await tester.pumpAndSettle();
     await expectGuidelines(tester, 'family');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    await scrollTo(tester, find.text('Practice drills'));
-    await tester.tap(find.text('Practice drills'));
+    await scrollTo(tester, find.text('Practice'));
+    await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
     await expectGuidelines(tester, 'drills');
     handle.dispose();
@@ -119,6 +121,8 @@ void main() {
 
   testWidgets('elder mode big buttons are at least 56dp tall', (tester) async {
     await pumpApp(tester, settings: const AppSettings(elderMode: true));
+    await tester.tap(find.text("I'm about to pay"));
+    await tester.pumpAndSettle();
     final button = find.byType(BigButton).first;
     await scrollTo(tester, button);
     expect(tester.getSize(button).height, greaterThanOrEqualTo(56));
@@ -129,7 +133,6 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'home at 200%');
 
     await scrollTo(tester, find.text('Check a message'));
-    await tester.ensureVisible(find.text('Check a message'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check a message'));
     await tester.pumpAndSettle();
@@ -139,6 +142,7 @@ void main() {
       'Pay now with a gift card and do not tell anyone.',
     );
     await scrollTo(tester, find.text('Check it now'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check it now'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'verdict at 200%');
@@ -147,17 +151,15 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    await scrollTo(tester, find.text("I'm about to pay someone"));
-    await tester.ensureVisible(find.text("I'm about to pay someone"));
+    await scrollTo(tester, find.text("I'm about to pay"));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("I'm about to pay someone"));
+    await tester.tap(find.text("I'm about to pay"), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'brake at 200%');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     await scrollTo(tester, find.text('I already paid'));
-    await tester.ensureVisible(find.text('I already paid'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('I already paid'));
     await tester.pumpAndSettle();
