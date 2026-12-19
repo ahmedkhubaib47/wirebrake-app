@@ -30,6 +30,9 @@ library;
 export 'src/context_policy.dart'
     show ContextAnswers, ContextDecision, PaymentStatus, StoryKind,
         combineLevels, evaluateContext;
+export 'src/repeat_demand.dart'
+    show NewDemand, SavedFacts, compareRepeatDemand;
+export 'src/qr_preview.dart' show QrPreview, previewQrContent;
 export 'src/brake.dart' show BrakeDecision, BrakePolicy, BrakeRail;
 export 'src/calibration.dart' show CalibrationMap;
 export 'src/engine.dart' show ScamEngine;

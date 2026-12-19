@@ -345,6 +345,21 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
           ),
           const SizedBox(height: 12),
           const RecoveryScamBanner(),
+          const SizedBox(height: 12),
+          const Text(
+            'Do not send more money to get money back. Anyone asking '
+            'for a fee to recover your money is running a second scam. '
+            'First action: call your bank or the payment company '
+            'using a number you already know, and ask them to stop '
+            'or recall the payment.',
+            style: TextStyle(fontSize: 21, height: 1.4, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Guidance sources: FTC consumer.ftc.gov, U.S. Department '
+            'of Justice, AARP — verified December 19, 2026. '
+            'See docs/recovery-sources.md.',
+          ),
           SectionCard(
             title: 'I already paid',
             icon: Icons.healing_outlined,

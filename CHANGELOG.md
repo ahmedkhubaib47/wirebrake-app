@@ -2,6 +2,26 @@
 
 All notable changes to WireBrake are documented here.
 
+## [1.0.0] — 2026-12-19
+
+Practice expanded (cloned voice, courier, recovery fee, fake
+withdrawal, ordinary request; all labeled PRACTICE). QR preview:
+decoded content classified and neutralized locally, never opened,
+joined, called, or paid. Screenshot OCR is not included: no
+reliable offline, license-compatible OCR was verified for this
+build, so the option is omitted and paste remains the route.
+Store/Data-safety/source-release drafts in docs/store-materials.md;
+nothing published, signing gap labeled there.
+
+## [0.8.0] — 2026-12-19
+
+Recovery first action and "Do not send more" up front; every
+external recovery fact sourced with verification date in
+docs/recovery-sources.md (FTC, DOJ Elder Justice Initiative, AARP;
+verified 2026-12-19). Scam Memory repeat-demand comparison in the
+engine: exact, correctable facts; displayed winnings never counted
+as paid; no automatic case linking.
+
 ## [0.7.0] — 2026-12-19
 
 Trusted Circle additions: Ask for a second look (masked number,
