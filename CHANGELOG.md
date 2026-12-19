@@ -2,6 +2,16 @@
 
 All notable changes to WireBrake are documented here.
 
+## [0.6.0] — 2026-12-19
+
+Payment Brake story-first flow ("What did they ask you to do?"),
+context policy in the engine (reported secrecy/stay-on-call at
+least L2; lie-to-bank, move-savings, gift-card codes, pay-to-unlock
+L3 at any amount; already-paid second demand routes recovery-first
+with "Do not send more"), combined with the amount/reversibility
+level by highest. Teller Card with exact reviewed wording and a
+large Close returning to the task. Callback script on the brake.
+
 ## [0.5.0] — 2026-12-19
 
 Accessible redesign: warm-white/navy/blue/gold visual system, Lora +

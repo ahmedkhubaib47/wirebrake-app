@@ -11,6 +11,7 @@ import '../features/home/home_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/exposure/exposure_screen.dart';
 import '../features/trusted/call_aftercare_screen.dart';
+import '../features/teller/teller_card_screen.dart';
 import '../features/recovery/recovery_screen.dart';
 import '../features/safeword/safeword_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -57,6 +58,7 @@ GoRouter buildRouter() {
         path: '/recovery',
         builder: (context, state) => const RecoveryScreen(),
       ),
+      GoRoute(path: '/teller', builder: (c, s) => const TellerCardScreen()),
       GoRoute(path: '/more', builder: (c, s) => const MoreScreen()),
       GoRoute(path: '/exposure', builder: (c, s) => const ExposureScreen()),
       GoRoute(

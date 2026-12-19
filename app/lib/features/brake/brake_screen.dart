@@ -123,6 +123,29 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   bool _timerDone = false;
   String? _outcomeRecorded;
   bool _brakeShownCounted = false;
+  StoryKind? _story;
+  final Map<String, bool?> _context = {
+    'newRecipient': null,
+    'secrecy': null,
+    'stayOnCall': null,
+    'lieToBank': null,
+    'moveSavings': null,
+    'giftCardCodes': null,
+    'payToUnlock': null,
+  };
+  ContextDecision get _contextDecision => evaluateContext(
+    ContextAnswers(
+      story: _story,
+      newRecipient: _context['newRecipient'],
+      secrecy: _context['secrecy'],
+      stayOnCall: _context['stayOnCall'],
+      lieToBank: _context['lieToBank'],
+      moveSavings: _context['moveSavings'],
+      giftCardCodes: _context['giftCardCodes'],
+      payToUnlock: _context['payToUnlock'],
+      amountKnown: _amount > 0,
+    ),
+  );
 
   AnalysisResult? get _result => widget.args.result;
 
@@ -144,8 +167,10 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   bool get _anyYes => _answers.any((a) => a == true);
 
   /// A "yes" to any of the three questions raises friction one level.
-  int get _effectiveLevel =>
-      math.min(3, _decision.frictionLevel + (_anyYes ? 1 : 0));
+  int get _effectiveLevel => combineLevels(
+    math.min(3, _decision.frictionLevel + (_anyYes ? 1 : 0)),
+    _contextDecision,
+  );
 
   @override
   void initState() {
@@ -317,6 +342,86 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                 style: textTheme.bodyLarge,
               ),
             ),
+          SectionCard(
+            title: 'What did they ask you to do?',
+            icon: Icons.record_voice_over_outlined,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (kind, label) in [
+                  (StoryKind.familyEmergency, 'Help family in trouble'),
+                  (StoryKind.bankOrPolice, 'Protect my bank account'),
+                  (StoryKind.government, 'Pay a government bill or fine'),
+                  (StoryKind.investment, 'Invest or unlock profits'),
+                  (StoryKind.romanceOrFriend, 'Help someone I met online'),
+                  (StoryKind.jobOrBusiness, 'A job or business payment'),
+                  (StoryKind.prizeOrRefund, 'Claim a prize or refund'),
+                  (StoryKind.techSupport, 'Fix my computer or phone'),
+                  (StoryKind.unsure, 'I am not sure'),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _story == kind,
+                    onSelected: (_) => setState(() => _story = kind),
+                  ),
+              ],
+            ),
+          ),
+          SectionCard(
+            title: 'A few quick questions',
+            icon: Icons.help_outline,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (key, q) in [
+                  ('newRecipient', 'Is this going to someone new?'),
+                  ('secrecy', 'Did they tell you to keep it secret?'),
+                  ('stayOnCall', 'Did they tell you to stay on the phone?'),
+                  ('lieToBank', 'Did they tell you what to say to the bank?'),
+                  ('moveSavings', 'Did they ask you to move savings?'),
+                  ('giftCardCodes', 'Did they ask for gift card codes?'),
+                  ('payToUnlock', 'Must you pay to unlock money?'),
+                ]) ...[
+                  Text(q, style: textTheme.bodyLarge),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (v, label) in [
+                        (true, 'Yes'),
+                        (false, 'No'),
+                        (null, 'Unsure'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected:
+                              _context[key] == v && _context[key] != null ||
+                              (v == null && _context[key] == null && false),
+                          onSelected: (_) => setState(() => _context[key] = v),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                const Text(
+                  'Your answers can make the brake stronger. A low '
+                  'message score never cancels reported pressure.',
+                ),
+              ],
+            ),
+          ),
+          BigButton(
+            label: 'Show the Teller Card',
+            icon: Icons.badge_outlined,
+            onPressed: () => context.push('/teller'),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'At a bank or store? Show the card and ask to speak '
+            'privately. Callback script: "I\'m going to hang up and '
+            'call back using a number I already know."',
+          ),
+          const SizedBox(height: 16),
           SectionCard(
             title: 'How are you being asked to pay?',
             icon: Icons.payments_outlined,
