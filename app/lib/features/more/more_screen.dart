@@ -65,6 +65,13 @@ class MoreScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         ChoiceRow(
+          icon: Icons.qr_code_scanner,
+          label: 'Check a QR code',
+          subtitle: 'Preview safely, never opens',
+          onTap: () => c.push('/qr'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
           icon: Icons.settings_outlined,
           label: 'Settings',
           onTap: () => c.push('/settings'),

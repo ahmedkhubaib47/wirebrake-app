@@ -14,6 +14,7 @@ import '../features/trusted/call_aftercare_screen.dart';
 import '../features/teller/teller_card_screen.dart';
 import '../features/trusted/second_look_screen.dart';
 import '../features/trusted/payment_rules_screen.dart';
+import '../features/qr/qr_preview_screen.dart';
 import '../features/recovery/recovery_screen.dart';
 import '../features/safeword/safeword_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -63,6 +64,7 @@ GoRouter buildRouter() {
       GoRoute(path: '/teller', builder: (c, s) => const TellerCardScreen()),
       GoRoute(path: '/second-look', builder: (c, s) => const SecondLookScreen()),
       GoRoute(path: '/payment-rules', builder: (c, s) => const PaymentRulesScreen()),
+      GoRoute(path: '/qr', builder: (c, s) => const QrPreviewScreen()),
       GoRoute(path: '/more', builder: (c, s) => const MoreScreen()),
       GoRoute(path: '/exposure', builder: (c, s) => const ExposureScreen()),
       GoRoute(

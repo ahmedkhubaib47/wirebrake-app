@@ -217,6 +217,84 @@ const drills = <Drill>[
       'Unusual payment route',
     ],
   ),
+  Drill(
+    title: 'The cloned voice',
+    message:
+        'PRACTICE MESSAGE: A caller sounds exactly like your '
+        'daughter, crying, asking for bail money by wire, and begging '
+        'you not to call her usual number.',
+    options: [
+      'Wire it; you know her voice.',
+      'Hang up and call her usual number. Voices can be cloned from seconds of audio.',
+      'Ask a question only she would know, then wire it.',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Voice is no longer proof. Verify on a number you already '
+        'know; a family safe word is an extra check, never the only one.',
+    warningSigns: ['Familiar voice', 'Secrecy', 'Wire payment', 'Urgency'],
+  ),
+  Drill(
+    title: 'The courier at the door',
+    message:
+        'PRACTICE MESSAGE: A caller claiming to be your bank says '
+        'your cash is unsafe and a courier will collect it tonight '
+        'for safekeeping.',
+    options: [
+      'Hand over the cash; the courier has a badge.',
+      'Refuse and call your bank on the number on your card. Banks never collect cash by courier.',
+      'Give half now, half after a receipt.',
+    ],
+    correctIndex: 1,
+    explanation: 'No bank or agency sends a courier for cash or gold.',
+    warningSigns: ['Courier collection', 'Secrecy', 'Impersonation'],
+  ),
+  Drill(
+    title: 'The recovery fee',
+    message:
+        'PRACTICE MESSAGE: After a loss, a company offers to '
+        'recover your money for an upfront fee paid by gift card.',
+    options: [
+      'Pay; they sound professional.',
+      'Do not pay. Recovery-fee offers target prior victims; report at ReportFraud.ftc.gov.',
+      'Pay half now.',
+    ],
+    correctIndex: 1,
+    explanation: 'Upfront recovery fees are a second scam.',
+    warningSigns: ['Prior victim targeting', 'Upfront fee', 'Gift cards'],
+  ),
+  Drill(
+    title: 'The fake withdrawal',
+    message:
+        'PRACTICE MESSAGE: An investment app shows large profits '
+        'but asks for a tax payment by crypto before any withdrawal.',
+    options: [
+      'Pay the tax to unlock profits.',
+      'Do not pay. Displayed profits can be fictional; real firms deduct tax, they do not demand crypto.',
+      'Borrow to pay quickly.',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Pay-to-unlock is the scam. Shown balances are not money '
+        'you have received.',
+    warningSigns: ['Pay to unlock', 'Crypto tax', 'Fictional balance'],
+  ),
+  Drill(
+    title: 'An ordinary request',
+    message:
+        'PRACTICE MESSAGE: Your grandson texts from his usual '
+        'number: "Lunch Sunday at ours? No need to bring anything."',
+    options: [
+      'Treat it as a scam and block him.',
+      'Reply normally. No payment, secrecy, urgency, or new number.',
+      'Send money just in case.',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Practice includes ordinary messages. No warning signs '
+        'means no alarm needed.',
+    warningSigns: ['None present'],
+  ),
 ];
 
 class DrillsScreen extends ConsumerStatefulWidget {
