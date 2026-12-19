@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-  <shortcut android:shortcutId="before_pay" android:enabled="true" android:shortcutShortLabel="Before I pay" android:shortcutLongLabel="Before I pay">
+  <shortcut android:shortcutId="before_pay" android:enabled="true" android:shortcutShortLabel="@string/shortcut_before_pay" android:shortcutLongLabel="@string/shortcut_before_pay">
     <intent android:action="android.intent.action.VIEW" android:targetPackage="com.wirebrake.app" android:targetClass="com.wirebrake.app.MainActivity"><extra android:name="route" android:value="/brake"/></intent>
     <categories android:name="android.shortcut.conversation"/>
   </shortcut>
-  <shortcut android:shortcutId="already_paid" android:enabled="true" android:shortcutShortLabel="Already paid" android:shortcutLongLabel="Already paid">
+  <shortcut android:shortcutId="already_paid" android:enabled="true" android:shortcutShortLabel="@string/shortcut_already_paid" android:shortcutLongLabel="@string/shortcut_already_paid">
     <intent android:action="android.intent.action.VIEW" android:targetPackage="com.wirebrake.app" android:targetClass="com.wirebrake.app.MainActivity"><extra android:name="route" android:value="/recovery"/></intent>
     <categories android:name="android.shortcut.conversation"/>
   </shortcut>
