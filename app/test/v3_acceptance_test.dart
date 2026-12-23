@@ -104,12 +104,23 @@ void main() {
   });
 
   testWidgets('phone protection works with no native side', (t) async {
+    // Every device question answers null, which is what DeviceService
+    // returns when there is no native side (MissingPluginException on
+    // a real phone). Without a handler the test channel never answers
+    // at all, so the screen would sit on "Checking..." forever; that
+    // hang is a test-environment artifact, not the phone behavior.
+    _mockDevice(t, const {});
     await pumpApp(t);
     await _open(t, 'Phone protection');
     expect(
       find.text('This check is not available on this phone.'),
       findsOneWidget,
     );
+    expect(
+      find.text('Not available on this phone. It needs Android 10 or newer.'),
+      findsOneWidget,
+    );
+    expect(find.text('Checking...'), findsNothing);
   });
 
   testWidgets('the brake says to hang up during a call', (t) async {
