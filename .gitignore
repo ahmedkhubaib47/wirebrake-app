@@ -25,3 +25,8 @@ backend/.env
 data/raw/
 # OS
 .DS_Store
+*.jks
+.cxx/
+
+# Signing keys
+*.pem

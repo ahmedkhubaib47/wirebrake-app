@@ -24,7 +24,10 @@ government agency.
 - Data collected: none by default. Optional anonymous counters are
   off by default and contain no message content, names, numbers,
   amounts, or case details.
-- Data shared: none.
+- Data shared: none by WireBrake. Declare what Google's ML Kit collects
+  (diagnostics), using Google's own data disclosure page.
+- Call screening role: optional, never blocks. Play may ask for a
+  declaration and a demo video.
 - Encryption in transit: counters/second-opinion only over HTTPS
   when the user enables them.
 - Deletion: Delete All in Settings erases local data.

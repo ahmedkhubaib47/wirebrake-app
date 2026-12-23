@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only permission: INTERNET, for the optional opt-in backend
-         second opinion. No SMS, call-log, contacts, or location access. -->
+    <!-- INTERNET: safety list updates and the optional second opinion,
+         both off until the user turns them on. POST_NOTIFICATIONS: asked
+         only when the user turns on call warnings. No SMS, call-log,
+         contacts, camera, microphone, or location access. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:label="WireBrake"
@@ -17,7 +20,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -44,7 +47,34 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
+            <!-- A screenshot the user chose to share. Its words are read on
+                 the phone; the picture is not kept. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+            <!-- Read-only text selection. Never replace text in the source app. -->
+            <intent-filter android:label="@string/check_selected_text">
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
         </activity>
+        <!-- Call warnings. Inactive until the user makes WireBrake the
+             caller ID app; it never blocks a call. -->
+        <service
+            android:name=".CallWarningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService"/>
+            </intent-filter>
+        </service>
+        <!-- Ask Play services to fetch the on-device readers at install. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr,barcode_ui"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -55,6 +85,17 @@
          https://developer.android.com/training/package-visibility and
          https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT. -->
     <queries>
+        <!-- Known screen-control apps, for the phone check. Only these can
+             be seen; WireBrake cannot list the other installed apps. -->
+        <package android:name="com.anydesk.anydeskandroid"/>
+        <package android:name="com.teamviewer.quicksupport.market"/>
+        <package android:name="com.teamviewer.teamviewer.market.mobile"/>
+        <package android:name="com.teamviewer.host.market"/>
+        <package android:name="com.carriez.flutter_hbb"/>
+        <package android:name="com.sand.airdroid"/>
+        <package android:name="com.sand.airmirror"/>
+        <package android:name="com.zoho.assist.agent"/>
+        <package android:name="com.splashtop.sos"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

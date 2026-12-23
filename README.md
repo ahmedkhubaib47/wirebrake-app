@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **Status: v0.4 freeze (2026-12-16).** This public repository contains the README and documentation only. The app source code is in a private repository during development and is available on request — there are no public CI builds or APK downloads here yet. Citation metadata (`CITATION.cff`, `.zenodo.json`) is Zenodo-ready, but **no DOI has been issued yet** — the deposit/upload is still to be done by the author, and no DOI is claimed anywhere here. See [CHANGELOG.md](CHANGELOG.md) for what shipped in v0.1–v0.4 and [docs/release-freeze.md](docs/release-freeze.md) for the freeze manifest, checksums, and external items still pending.
+> **3.0.0 release candidate · Android first.** Not yet tested on real phones. What is new: [changelog](CHANGELOG.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -24,6 +24,14 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 |---|---|
 | Three-door home | One calm home screen with three clear doors: check a message, start the brake before sending money, or get help if something already happened |
 | Message, link, and number checker | Paste or share text, a link, or a number; the verdict quotes the exact red-flag words as evidence, defanged for display so a scammer's link or number is never tappable inside the warning |
+| Link check | Who owns the address, lookalikes of 40+ companies and agencies, hidden destinations, shorteners, reported sites. Never opens the link |
+| Phone number check | Official listings, FTC complaint counts, faked and costly numbers. "No reports" is never shown as safe |
+| Investment and app check | Fake trading, crypto, betting, and job platforms. "Pay to withdraw" is always a stop |
+| Call warnings (Android 10+, off by default) | A notice when a reported or faked number calls. Never blocks, listens, or keeps a call list |
+| Phone check | Finds well-known screen-control apps (AnyDesk, TeamViewer, and others) and apps that can press your screen |
+| Official numbers | Callback numbers read from the organizations' own pages, with the source recorded in the code |
+| Screenshots and QR codes | Read on the phone through Google Play services |
+| Spanish | Common Spanish scam scripts are recognized, with a short answer in Spanish. The rest of the app is in English |
 | Conversation risk score | Traffic-light escalation (safe / suspicious / danger) with one clear next step |
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
@@ -54,8 +62,8 @@ ranking score at the 0.35/0.65 thresholds (what the eval harness
 measures, and the fallback if the calibration asset fails to load);
 "calibrated" is what the app shows (calibration 0.4.0). Detection
 means suspicious or danger. Intervals are 95% percentile bootstrap
-CIs (2,000 resamples). Full reports are in `results/` with the
-private source (available on request); the cross-version summary is
+CIs (2,000 resamples). Full reports are in `results/` in this
+repository; the cross-version summary is
 `results/FINAL_evaluation.md`.
 
 **Real-world corpora first, because they are the honest headline.**
@@ -101,7 +109,7 @@ shipped behavior and is stated here rather than averaged away.
 
 ## Architecture
 
-The source layout (private repository during development; this public repository holds the README and `docs/` only):
+The source layout:
 
 ```
 app/       Flutter app (Android + iOS, one codebase)
@@ -113,17 +121,17 @@ results/   Evaluation reports with bootstrap confidence intervals
 docs/      Taxonomy, safety design, model/data cards, privacy
 ```
 
-The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; v0.4 requests no call-log or SMS-read permissions (the only Android permission is Internet, for the opt-in features).
+The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; the app requests no SMS, call-log, contacts, camera, or microphone permission. It uses Internet for opt-in features, and notifications only if call warnings are turned on.
 
 ## Getting started
 
-WireBrake v0.4 is not yet in the app stores, and the source is private during development (available on request). CI and installable builds (Android APK, unsigned iOS build) run from the private source repository, not from this public docs repository, so there is nothing to download here. The build notes below are for anyone with source access.
+WireBrake is not yet in the app stores. The source is public, but no license has been chosen yet, so all rights are reserved by the author. The Android Build workflow attaches a test APK to each run in the Actions tab.
 
 CI pins **Flutter 3.38.5**, the version the app is built and tested against.
 
 ### Android
 
-With source access, locally (Flutter 3.38.5, JDK 17, Android SDK 36):
+Locally (Flutter 3.38.5, JDK 17, Android SDK 36):
 
 ```bash
 cd app
@@ -137,15 +145,15 @@ Install with `adb install app-debug.apk` or copy the APK to the phone.
 
 ### iOS
 
-One codebase; every plugin supports iOS (table in [docs/ios-build.md](docs/ios-build.md)). Compiling for iOS requires macOS with Xcode — Apple does not allow iOS builds on Linux or Windows. With source access:
+One codebase; every plugin supports iOS (table in [docs/ios-build.md](docs/ios-build.md)). Compiling for iOS requires macOS with Xcode — Apple does not allow iOS builds on Linux or Windows.
 
-1. **CI (no Mac needed):** the private repository's iOS workflow builds an unsigned app on a macOS runner. It runs in the iOS Simulator and proves the build; it cannot install on a physical iPhone.
+1. **CI (no Mac needed):** the iOS workflow builds an unsigned app on a macOS runner. It runs in the iOS Simulator and proves the build; it cannot install on a physical iPhone.
 2. **On a Mac:** `cd app && flutter pub get && flutter run`.
 3. **Real iPhone / TestFlight / App Store:** requires code signing with an Apple Developer account (Apple's $99/year program; a free Apple ID allows 7-day personal-device installs from Xcode).
 
 ### Backend (optional, self-hosted)
 
-No paid service or API key is used anywhere in WireBrake. The backend is WireBrake's own FastAPI code (in the private source repository); the app is fully functional without it and the cloud check is off by default.
+The backend is WireBrake's own FastAPI code; the app is fully functional without it and the cloud check is off by default.
 
 ```bash
 cd backend
@@ -153,7 +161,7 @@ pip install -r requirements.txt
 WIREBRAKE_API_KEYS=choose-a-key uvicorn app.main:app --port 8000
 ```
 
-Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `GET /v1/bundle` and `GET /v1/bundle/model` (typology/model updates), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored.
+Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `POST /v1/link` (looks an address up on Google Web Risk; needs your own Google key, which may cost money), `GET /v1/bundle` and `GET /v1/bundle/model` (not used by the 3.0 app), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored.
 
 ## Privacy and safety principles
 
@@ -161,7 +169,7 @@ Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion 
 - **Evidence, not vibes.** Every warning quotes the words that triggered it.
 - **On-device first.** Messages are checked and forgotten (a case timeline keeps only messages the user explicitly adds, on-device); no contact upload; no ads or trackers. Anonymous usage counts exist only if the user opts in and configures a server, and never include message text or exact amounts.
 - **Defanged evidence.** Quoted links, numbers, and emails render non-tappable and defanged (`hxxps://… . …`, spaced digits), so the warning itself never hands the user a usable attacker contact.
-- **Signed updates, fail-closed.** Update bundles must verify against a pinned Ed25519 key; no production key is pinned yet, so the app currently rejects all bundles and keeps its built-in model.
+- **Signed lists, fail-closed.** Downloaded safety lists must match a key compiled into the app. No key is set yet, so the app uses its built-in lists. See [docs/safety-lists.md](docs/safety-lists.md).
 - **Safe word stays on the device.** Stored only in secure storage, never synced, never printed on the fridge card.
 - **Never blocks.** WireBrake warns, explains, and escalates with consent; it does not block calls or payments.
 - **Honest uncertainty.** A low score does not prove something is safe — the app says so. If money is involved, call back on a number you already trust.
@@ -171,26 +179,28 @@ Design detail: [docs/safety-design.md](docs/safety-design.md) · [docs/privacy-p
 
 ## Testing
 
-Run from the private source repository (counts verified at the
-v0.4 freeze, 2026-12-16; evaluation harness `--offline` reports
-current and `--check-baseline` exit 0):
+Run from the repository root:
 
-- Engine: `cd engine && dart test` — 307 tests
-- App: `cd app && flutter analyze --no-fatal-infos && flutter test` — analyze clean, 114 tests
-- Backend: `cd backend && python -m pytest -q` — 51 tests
+- Engine: `cd engine && dart test` — 448 tests
+- App: `cd app && flutter analyze --no-fatal-infos && flutter test`
+- Backend: `cd backend && python -m pytest -q` — 71 tests
+- Safety lists: `python -m pytest -q tools/safety_pack` — 7 tests
+- Android helpers: see `app/android/app/src/test/kotlin`
 
 ## Roadmap
 
 - Speakerphone listening mode with explicit opt-in transcription
 - Deepfake video-call verification prompts
 - Family dashboard and cross-channel scam timeline
-- Production bundle-signing key and signed typology/model auto-updates (verification is implemented fail-closed; no key pinned yet)
+- Signing key for the safety lists, then daily number updates
+- Model retraining on current scam texts with clear usage rights
+- Family push alerts (needs a Firebase project)
 - Bank and credit-union partner mode
 - iOS share extension and store releases
 
 ## Limitations
 
-US English only; text-only in v0.4 (no voice or caller-ID analysis); iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word and character n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
+The app is in US English, with limited Spanish support. It reads text only and never listens to calls. Call warnings, the phone check, screenshots, and camera QR scanning are Android only; iOS share extension not yet included (paste instead); release signing, trademark/domain checks, and store submissions are pre-launch steps. Detection is benchmark-evaluated on synthetic data with no field validation yet — see the evaluation caveats above. Logistic regression over word and character n-grams can be evaded by paraphrase and novel typologies; it is one layer of the defense, not the whole product.
 
 ## Research background
 

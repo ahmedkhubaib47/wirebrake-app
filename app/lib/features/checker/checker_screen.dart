@@ -8,6 +8,7 @@ import 'package:wirebrake_engine/wirebrake_engine.dart';
 import '../../app/providers.dart';
 import '../../core/widgets/common.dart';
 import '../case/case_store.dart';
+import '../protection/check_result_view.dart';
 import 'verdict_screen.dart';
 
 enum CheckKind { message, link, phone }
@@ -15,9 +16,10 @@ enum CheckKind { message, link, phone }
 /// Paste a message, link, or phone number and check it on the device.
 /// The checked content is not stored.
 class CheckerScreen extends ConsumerStatefulWidget {
-  const CheckerScreen({super.key, this.initialText = ''});
+  const CheckerScreen({super.key, this.initialText = '', this.draft});
 
   final String initialText;
+  final MessageDraft? draft;
 
   @override
   ConsumerState<CheckerScreen> createState() => _CheckerScreenState();
@@ -32,7 +34,9 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
   @override
   void initState() {
     super.initState();
-    _textController = TextEditingController(text: widget.initialText);
+    _textController = TextEditingController(
+      text: widget.draft?.text ?? widget.initialText,
+    );
   }
 
   @override
@@ -46,14 +50,68 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
     CheckKind.message =>
       'Paste the text message or email here, exactly as you got it.',
     CheckKind.link => 'Paste the link here. Do not tap the link itself.',
-    CheckKind.phone => 'Type the phone number, and anything the caller said.',
+    CheckKind.phone => 'Type the phone number with its area code.',
   };
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text != null) {
-      setState(() => _textController.text = data!.text!);
+    if (!mounted) return;
+    final value = data?.text;
+    if (value == null || value.trim().isEmpty) {
+      setState(() => _error = 'Copy a text message first.');
+    } else if (value.length > ScamEngine.maxInputChars) {
+      setState(() => _error = 'Copy a shorter part of the conversation.');
+    } else {
+      setState(() {
+        _textController.text = value;
+        _error = null;
+      });
     }
+  }
+
+  /// Reads the words in a screenshot into the box for the user to review.
+  Future<void> _readPicture() async {
+    final text = await ref.read(deviceServiceProvider).readPicture();
+    if (!mounted || text == null) return;
+    if (text.trim().isEmpty) {
+      setState(() => _error = 'No words found in that picture.');
+      return;
+    }
+    setState(() {
+      _textController.text = ScamEngine.clampInput(text);
+      _error = null;
+    });
+  }
+
+  /// Links and numbers have their own checkers. The message model knows
+  /// nothing about who owns an address or a phone number.
+  bool _checkLinkOrNumber(String text) {
+    final pack = ref.read(safetyPackProvider);
+    final (result, title) = switch (_kind) {
+      CheckKind.link => (LinkChecker(pack: pack).check(text), 'Link check'),
+      CheckKind.phone => (
+        NumberChecker(pack: pack).check(text),
+        'Phone number check',
+      ),
+      CheckKind.message => (null, ''),
+    };
+    if (result == null) return false;
+    if (result.has('not_a_link') || result.has('not_a_number')) {
+      setState(
+        () => _error = '${result.headline}. ${result.reasons.first.text}',
+      );
+      return true;
+    }
+    setState(() => _error = null);
+    context.push(
+      '/check-result',
+      extra: CheckResultArgs(
+        result: result,
+        title: title,
+        link: _kind == CheckKind.link ? text : null,
+      ),
+    );
+    return true;
   }
 
   Future<void> _check() async {
@@ -62,6 +120,7 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
       setState(() => _error = 'Paste or type something first.');
       return;
     }
+    if (_checkLinkOrNumber(text)) return;
     final amountText = _amountController.text.replaceAll(
       RegExp(r'[^0-9.]'),
       '',
@@ -76,12 +135,9 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
       '/verdict',
       extra: VerdictArgs(
         result: result,
+        earlierConcern: widget.draft?.previous?.needsReview ?? false,
         checkedText: text,
-        sourceLabel: switch (_kind) {
-          CheckKind.message => 'Message check',
-          CheckKind.link => 'Link check',
-          CheckKind.phone => 'Phone number check',
-        },
+        sourceLabel: 'Message check',
       ),
     );
   }
@@ -109,7 +165,23 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
         cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
-          Text('What would you like to check?', style: textTheme.titleLarge),
+          if (widget.draft?.shared ?? false) ...[
+            Text('Review shared text', style: textTheme.titleLarge),
+            const Text(
+              'Remove private details and codes before checking. Anyone can send text here. WireBrake cannot confirm the sender.',
+            ),
+            TextButton.icon(
+              onPressed: () => context.pop(),
+              icon: const Icon(Icons.close),
+              label: const Text('Discard shared text'),
+            ),
+          ] else
+            Text('What would you like to check?', style: textTheme.titleLarge),
+          if (widget.draft?.previous?.needsReview ?? false)
+            const Text(
+              'An earlier message raised concern. Pause before sending money.',
+            ),
+
           const SizedBox(height: 12),
           SegmentedButton<CheckKind>(
             segments: const [
@@ -130,13 +202,20 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
               ),
             ],
             selected: {_kind},
-            onSelectionChanged: (selection) =>
-                setState(() => _kind = selection.first),
+            onSelectionChanged: (selection) => setState(() {
+              _kind = selection.first;
+              _error = null;
+            }),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _textController,
-            minLines: 5,
+            enableIMEPersonalizedLearning: false,
+            enableSuggestions: false,
+            autocorrect: false,
+            smartQuotesType: SmartQuotesType.disabled,
+            smartDashesType: SmartDashesType.disabled,
+            minLines: _kind == CheckKind.message ? 5 : 2,
             maxLines: 12,
             // Same cap as the engine: a huge paste cannot freeze the
             // phone, and there is no counter to distract the reader.
@@ -159,17 +238,30 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
               label: const Text('Paste from clipboard'),
             ),
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: textTheme.bodyLarge,
-            decoration: const InputDecoration(
-              labelText: 'Amount they are asking for (optional)',
-              prefixText: '\$ ',
-              helperText: 'Bigger amounts get a stronger warning.',
+          if (_kind == CheckKind.message) ...[
+            if (Theme.of(context).platform == TargetPlatform.android)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _readPicture,
+                  icon: const Icon(Icons.image_search_outlined),
+                  label: const Text('Read a screenshot'),
+                ),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _amountController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: textTheme.bodyLarge,
+              decoration: const InputDecoration(
+                labelText: 'Amount they are asking for (optional)',
+                prefixText: '\$ ',
+                helperText: 'Bigger amounts get a stronger warning.',
+              ),
             ),
-          ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -186,12 +278,37 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
             onPressed: _check,
           ),
           const SizedBox(height: 12),
-          BigButton(
-            label: 'Add to case timeline',
-            icon: Icons.timeline_outlined,
-            filled: false,
-            onPressed: _addToCase,
-          ),
+          if (_kind == CheckKind.message) ...[
+            BigButton(
+              label: 'Compare payment requests',
+              icon: Icons.compare_arrows,
+              filled: false,
+              onPressed: () {
+                final previous = widget.draft?.previous?.checkedText;
+                final text = _textController.text;
+                context.push(
+                  '/compare',
+                  extra: previous == null ? (text, '') : (previous, text),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            const ExpansionTile(
+              title: Text('WhatsApp & Messages'),
+              childrenPadding: EdgeInsets.all(14),
+              children: [
+                Text(
+                  'Select a message. If Share is available on Android, choose WireBrake. Otherwise choose Copy and paste it here. Forward sends it to another chat. WireBrake cannot read your inbox.',
+                ),
+              ],
+            ),
+            BigButton(
+              label: 'Add to case timeline',
+              icon: Icons.timeline_outlined,
+              filled: false,
+              onPressed: _addToCase,
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             'The check happens on your phone. What you paste is not stored '

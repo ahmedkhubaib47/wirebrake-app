@@ -17,7 +17,7 @@ listed below by priority.
 | Area | Before | Now | Remaining |
 | --- | --- | --- | --- |
 | Detection engine | Strong: fixed rules, evidence quoted from the original text, calibrated, injection-proof, 300+ tests | Input capped at 20,000 characters | Real-world detection 0.61–0.67 (see below) |
-| App privacy | Strong: on-device, no trackers, secure storage for secrets | No backup or device transfer; https-only servers | Safe-word screen can be screenshotted |
+| App privacy | Strong: on-device, no trackers, secure storage for secrets | No backup or device transfer; https-only servers | Safe-word screen blocks screenshots (3.0) |
 | Counters (impact data) | Broken: every event rejected by the server | Shared contract file, tests on both sides, server baked in at build time | Deploy the server; existing databases need a migration (below) |
 | Recovery content | One wrong phone number | Corrected; all numbers and links checked | Outside review by AARP, BBB, Legal Aid |
 | Backend | Good schema and privacy design; open if keys were missing | Fails closed, body size limit, security headers, peppered hashes | Single-process rate limiter; no monitoring |

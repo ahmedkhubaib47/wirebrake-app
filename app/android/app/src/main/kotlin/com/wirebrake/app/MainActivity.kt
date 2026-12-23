@@ -1,61 +1,118 @@
 package com.wirebrake.app
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/**
- * Receives text shared into WireBrake (ACTION_SEND, text/plain) and
- * hands it to the Dart side over a method channel. The Dart side opens
- * the checker with the shared text. No message content is stored.
- */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
-    private var initialSharedText: String? = null
+    private var deviceChannel: MethodChannel? = null
+    private var device: DeviceBridge? = null
+    private var shares = SharedText()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Do not pass another app's extras, ClipData or routing hints into
+        // Flutter. A restored task must never replay a discarded message.
+        val launch = intent
+        val shared = SharedText.extraFor(launch?.action) != null
+        if (shared) setIntent(Intent())
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        if (shared && savedInstanceState == null) receive(launch)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        initialSharedText = extractSharedText(intent)
-        channel = MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            CHANNEL_NAME
-        )
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
         GenAiBridge().register(flutterEngine)
+        device = DeviceBridge(this)
+        deviceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DeviceBridge.CHANNEL_NAME)
+        deviceChannel?.setMethodCallHandler(device)
         channel?.setMethodCallHandler { call, result ->
             when (call.method) {
-                "getInitialSharedText" -> {
-                    result.success(initialSharedText)
-                    initialSharedText = null
-                }
+                "getInitialSharedText" -> result.success(shares.takeInitial())
                 else -> result.notImplemented()
             }
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        val text = extractSharedText(intent)
-        if (text != null) {
-            channel?.invokeMethod("onSharedText", text)
-        }
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        channel?.setMethodCallHandler(null)
+        channel = null
+        deviceChannel?.setMethodCallHandler(null)
+        deviceChannel = null
+        device = null
+        shares = SharedText()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
-    private fun extractSharedText(intent: Intent?): String? {
-        if (intent == null) return null
-        if (intent.action != Intent.ACTION_SEND) return null
-        // Some apps send "text/plain; charset=utf-8" or another text/* type.
-        if (intent.type?.startsWith("text/") != true) return null
-        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-        if (text.isNullOrEmpty()) return null
-        // Same cap as the engine (ScamEngine.maxInputChars): a huge share
-        // must not stall the method channel or the UI.
-        return if (text.length > MAX_SHARED_CHARS) text.substring(0, MAX_SHARED_CHARS) else text
+    @Deprecated("Still the route FlutterActivity uses for results")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (device?.onActivityResult(requestCode, resultCode, data) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (SharedText.extraFor(intent.action) == null) {
+            super.onNewIntent(intent)
+            return
+        }
+        super.onNewIntent(Intent())
+        receive(intent)
+    }
+
+    private fun receive(source: Intent) {
+        if (source.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (SharedText.isPicture(source.action, source.type)) {
+            receivePicture(source)
+            return
+        }
+        val key = SharedText.extraFor(source.action) ?: return
+        val text = try {
+            // Read literal text only. Never open a link, coerce an
+            // attachment, or run an embedded intent.
+            val value = source.getCharSequenceExtra(key) ?: source.clipData
+                ?.takeIf { key == Intent.EXTRA_TEXT && it.itemCount == 1 }
+                ?.getItemAt(0)?.text
+            SharedText.plainText(source.type, value)
+        } catch (_: RuntimeException) {
+            // A malformed parcel must not crash the app or reach the logs.
+            null
+        }
+        deliver(text, R.string.share_rejected)
+    }
+
+    /** Reads the words in a shared screenshot, then treats them as text. */
+    private fun receivePicture(source: Intent) {
+        val picture = try {
+            @Suppress("DEPRECATION")
+            source.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        } catch (_: RuntimeException) {
+            null
+        }
+        if (picture == null) {
+            deliver(null, R.string.picture_rejected)
+            return
+        }
+        ImageTools.readText(this, picture) { deliver(it, R.string.picture_rejected) }
+    }
+
+    private fun deliver(text: String?, whenEmpty: Int) {
+        if (text == null) {
+            Toast.makeText(this, whenEmpty, Toast.LENGTH_LONG).show()
+            return
+        }
+        val accepted = shares.receive(text) { channel?.invokeMethod("onSharedText", it) }
+        if (!accepted) Toast.makeText(this, R.string.share_pending, Toast.LENGTH_LONG).show()
     }
 
     companion object {
         private const val CHANNEL_NAME = "com.wirebrake.app/share"
-        private const val MAX_SHARED_CHARS = 20000
     }
 }

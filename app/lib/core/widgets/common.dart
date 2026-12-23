@@ -109,6 +109,8 @@ String signalLabel(SignalType type) => switch (type) {
   SignalType.credentialRequest => 'Asking for a code or password',
   SignalType.linkRisk => 'A risky link',
   SignalType.moneyRequest => 'Asking for money',
+  SignalType.investmentLure => 'Promising easy money',
+  SignalType.strangerContact => 'A stranger making friends',
 };
 
 /// The WireBrake mark: a red brake octagon with a pause glyph.

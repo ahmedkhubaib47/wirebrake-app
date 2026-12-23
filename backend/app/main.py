@@ -3,6 +3,9 @@
 The app is fully functional on-device; this service only provides:
   - POST /v1/check          second-opinion scoring (text is never stored
                             or logged)
+  - POST /v1/link           opt-in lookup of one address on Google's Web
+                            Risk lists; 503 when no key is configured.
+                            The address is never stored or logged
   - GET  /v1/bundle         Ed25519-signed typology/model update manifest
                             envelope {payload, signature_b64,
                             public_key_b64, algorithm, key_id}; 503 when
@@ -29,7 +32,8 @@ WIREBRAKE_API_KEYS is unset, authenticated endpoints fail closed with
 only: requests are then allowed and a warning is logged).
 
 Rate limiting: in-memory token bucket per API key (or client IP in dev
-mode): 60/min for /v1/check, 10/min for /v1/alerts, 60/min per client
+mode): 60/min for /v1/check, 30/min for
+/v1/link, 10/min for /v1/alerts, 60/min per client
 for /v1/counters and /v1/stats/public. Single-process only; use a
 gateway/Redis limiter for multi-instance deployments.
 
@@ -53,6 +57,9 @@ import re
 import sqlite3
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -75,7 +82,7 @@ from .engine import (
 logger = logging.getLogger("wirebrake.backend")
 # Deliberately no request-body logging anywhere in this service.
 
-API_VERSION = "1.0.0"
+API_VERSION = "3.0.0"
 MAX_TEXT_LEN = 20000
 FAMILY_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{5,63}$")
 
@@ -164,6 +171,7 @@ class TokenBucket:
 
 _LIMITERS = {
     "check": TokenBucket(capacity=60, refill_per_second=60 / 60),
+    "link": TokenBucket(capacity=30, refill_per_second=30 / 60),
     "alerts": TokenBucket(capacity=10, refill_per_second=10 / 60),
     "counters": TokenBucket(capacity=60, refill_per_second=60 / 60),
     "stats": TokenBucket(capacity=60, refill_per_second=60 / 60),
@@ -236,6 +244,22 @@ class CheckRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=MAX_TEXT_LEN)
     amount_usd: float | None = Field(default=None, ge=0, le=10_000_000)
+
+
+class LinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=4, max_length=2048)
+
+    @field_validator("url")
+    @classmethod
+    def _web_address(cls, v: str) -> str:
+        parts = urllib.parse.urlsplit(v)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError("url must be an http or https address")
+        # The app already drops these; make sure here too, because they
+        # can hold names, emails, or one-time codes.
+        return urllib.parse.urlunsplit(
+            (parts.scheme, parts.netloc, parts.path, "", ""))
 
 
 class AlertRequest(BaseModel):
@@ -438,6 +462,38 @@ def check(payload: CheckRequest) -> dict:
         "headline": result.headline,
         "next_step": result.next_step,
     }
+
+
+WEB_RISK_URL = "https://webrisk.googleapis.com/v1/uris:search"
+_THREATS = ("SOCIAL_ENGINEERING", "MALWARE", "UNWANTED_SOFTWARE")
+
+
+def _web_risk_threats(url: str, key: str) -> list[str]:
+    """Threat types Google lists for [url]. This server never opens it."""
+    query = urllib.parse.urlencode(
+        [("threatTypes", t) for t in _THREATS] + [("uri", url)])
+    # The key goes in a header so it cannot end up in a URL log.
+    request = urllib.request.Request(
+        f"{WEB_RISK_URL}?{query}", headers={"X-Goog-Api-Key": key})
+    with urllib.request.urlopen(request, timeout=8) as response:
+        body = json.loads(response.read(64 * 1024))
+    return list((body.get("threat") or {}).get("threatTypes") or [])
+
+
+@app.post("/v1/link", dependencies=[Depends(rate_limit("link"))])
+def link(payload: LinkRequest) -> dict:
+    key = os.environ.get("WIREBRAKE_WEB_RISK_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=503,
+                            detail="link lookup is not configured")
+    try:
+        threats = _web_risk_threats(payload.url, key)
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        # No detail: an error message could repeat the address.
+        raise HTTPException(status_code=502,
+                            detail="link lookup is unavailable") from None
+    # "listed: false" means not on the list, never "safe".
+    return {"listed": bool(threats), "threats": threats}
 
 
 def _model_sha256() -> str | None:

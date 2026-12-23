@@ -36,6 +36,14 @@ IconData _verdictIcon(AnalysisResult result) =>
 String _verdictLabel(AnalysisResult result) =>
     result.cantTell ? "We can't tell" : riskLabel(result.level);
 
+/// Ephemeral route data. The previous message is available only in this flow.
+class MessageDraft {
+  const MessageDraft({this.text = '', this.shared = false, this.previous});
+  final String text;
+  final bool shared;
+  final VerdictArgs? previous;
+}
+
 /// Arguments for the verdict screen. [checkedText] is held in memory only
 /// (for the optional backend second opinion) and never stored.
 class VerdictArgs {
@@ -44,12 +52,15 @@ class VerdictArgs {
     required this.checkedText,
     required this.sourceLabel,
     this.perMessageNotes = const [],
+    this.earlierConcern = false,
   });
 
   final AnalysisResult result;
   final String checkedText;
   final String sourceLabel;
   final List<String> perMessageNotes;
+  final bool earlierConcern;
+  bool get needsReview => earlierConcern || result.level != RiskLevel.low;
 }
 
 class VerdictScreen extends ConsumerWidget {
@@ -114,6 +125,26 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
       cacheExtent: 10000,
       padding: const EdgeInsets.all(20),
       children: [
+        if (args.earlierConcern) ...[
+          SectionCard(
+            title: 'Keep the earlier warning in mind',
+            icon: Icons.pause_circle_outline,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'This score covers only the latest message. Pause before paying. Call a number you already trusted before this request. WireBrake has not held any payment.',
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Get private help',
+                  icon: Icons.support_agent,
+                  onPressed: () => context.push('/teller'),
+                ),
+              ],
+            ),
+          ),
+        ],
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
@@ -162,7 +193,54 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
           icon: Icons.flag_outlined,
           child: Text(result.nextStep, style: textTheme.bodyLarge),
         ),
+        if (looksSpanish(args.checkedText))
+          SectionCard(
+            title: 'En español',
+            icon: Icons.translate_outlined,
+            child: Text(
+              spanishVerdict(result.level),
+              style: textTheme.bodyLarge,
+            ),
+          ),
         _ExplainSection(args: args),
+        if (args.sourceLabel == 'Message check') ...[
+          SectionCard(
+            title: 'Did someone tell you what to say?',
+            icon: Icons.record_voice_over_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'If someone asked you to hide the reason for paying, end the call when safe. Use the number on your bank card, even if they say the payment was verified.',
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Ask for a second look',
+                  icon: Icons.people_outline,
+                  onPressed: () => context.push('/second-look'),
+                ),
+                const SizedBox(height: 10),
+                BigButton(
+                  label: 'Check a follow-up',
+                  icon: Icons.forum_outlined,
+                  filled: false,
+                  onPressed: () => context.push(
+                    '/checker',
+                    extra: MessageDraft(previous: args),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                BigButton(
+                  label: 'Compare payment requests',
+                  icon: Icons.compare_arrows,
+                  filled: false,
+                  onPressed: () =>
+                      context.push('/compare', extra: (args.checkedText, '')),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (result.typologies.isNotEmpty)
           SectionCard(
             title: 'This looks like',
@@ -239,8 +317,13 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
           label: 'Start the brake before paying',
           icon: Icons.pan_tool_outlined,
           filled: false,
-          onPressed: () =>
-              context.push('/brake', extra: BrakeArgs(result: result)),
+          onPressed: () => context.push(
+            '/brake',
+            extra: BrakeArgs(
+              result: result,
+              earlierConcern: args.earlierConcern,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         Text(

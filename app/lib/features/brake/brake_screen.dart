@@ -95,7 +95,8 @@ const callbackScript =
 /// Arguments when the brake is opened from a verdict, so extraction
 /// (amount and rail) and the risk score carry over.
 class BrakeArgs {
-  const BrakeArgs({this.result});
+  const BrakeArgs({this.result, this.earlierConcern = false});
+  final bool earlierConcern;
 
   final AnalysisResult? result;
 }
@@ -123,16 +124,9 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   bool _timerDone = false;
   String? _outcomeRecorded;
   bool _brakeShownCounted = false;
+  bool _onCall = false;
   StoryKind? _story;
-  final Map<String, bool?> _context = {
-    'newRecipient': null,
-    'secrecy': null,
-    'stayOnCall': null,
-    'lieToBank': null,
-    'moveSavings': null,
-    'giftCardCodes': null,
-    'payToUnlock': null,
-  };
+  final Map<String, bool?> _context = {};
   ContextDecision get _contextDecision => evaluateContext(
     ContextAnswers(
       story: _story,
@@ -168,7 +162,10 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
 
   /// A "yes" to any of the three questions raises friction one level.
   int get _effectiveLevel => combineLevels(
-    math.min(3, _decision.frictionLevel + (_anyYes ? 1 : 0)),
+    math.max(
+      widget.args.earlierConcern || _context['suppliedContact'] == true ? 2 : 0,
+      math.min(3, _decision.frictionLevel + (_anyYes ? 1 : 0)),
+    ),
     _contextDecision,
   );
 
@@ -185,6 +182,9 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
       if (mounted) setState(() => _policy = policy);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _countBrakeShown());
+    ref.read(deviceServiceProvider).onCall().then((onCall) {
+      if (mounted && onCall) setState(() => _onCall = true);
+    });
   }
 
   void _countBrakeShown() {
@@ -315,6 +315,17 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
         cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
+          if (_onCall)
+            SectionCard(
+              title: 'You are on a call right now',
+              icon: Icons.phone_disabled_outlined,
+              child: Text(
+                'If the person on the phone is telling you to pay, hang up '
+                'first. A real bank or agency will not mind. Then call back '
+                'on a number you already had.',
+                style: textTheme.bodyLarge,
+              ),
+            ),
           Text(
             'About to send money? Slow down here first. WireBrake will '
             'never block your money. It just makes sure the decision is '
@@ -379,6 +390,10 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                   ('secrecy', 'Did they tell you to keep it secret?'),
                   ('stayOnCall', 'Did they tell you to stay on the phone?'),
                   ('lieToBank', 'Did they tell you what to say to the bank?'),
+                  (
+                    'suppliedContact',
+                    'Did you check using a link or number they gave you?',
+                  ),
                   ('moveSavings', 'Did they ask you to move savings?'),
                   ('giftCardCodes', 'Did they ask for gift card codes?'),
                   ('payToUnlock', 'Must you pay to unlock money?'),
@@ -395,14 +410,18 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                         ChoiceChip(
                           label: Text(label),
                           selected:
-                              _context[key] == v && _context[key] != null ||
-                              (v == null && _context[key] == null && false),
+                              _context.containsKey(key) && _context[key] == v,
                           onSelected: (_) => setState(() => _context[key] = v),
                         ),
                     ],
                   ),
                   const SizedBox(height: 10),
                 ],
+                if (_context['suppliedContact'] == true ||
+                    widget.args.earlierConcern)
+                  const Text(
+                    'Pause. A number or link from the request could lead back to the same person. Call a number you already had before this request.',
+                  ),
                 const Text(
                   'Your answers can make the brake stronger. A low '
                   'message score never cancels reported pressure.',
@@ -479,8 +498,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                     'Pause and answer three questions below before '
                         'any money moves.',
                   2 =>
-                    'Take ten minutes to cool off and verify. A '
-                        'real emergency can wait; a scam cannot.',
+                    'Pause the payment and check independently. If someone is in immediate danger, contact emergency services now.',
                   _ =>
                     'This is the strongest brake: a large amount, '
                         'a hard-to-undo way to pay, or strong warning '

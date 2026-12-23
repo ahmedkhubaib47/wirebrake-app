@@ -12,6 +12,27 @@ class MoreScreen extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       children: [
         ChoiceRow(
+          icon: Icons.trending_up,
+          label: 'Check an investment or app',
+          subtitle: 'Trading, crypto, betting, online jobs',
+          onTap: () => c.push('/platform'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.phone_forwarded_outlined,
+          label: 'Official numbers',
+          subtitle: 'Banks, Medicare, Social Security',
+          onTap: () => c.push('/official'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
+          icon: Icons.security_outlined,
+          label: 'Phone protection',
+          subtitle: 'Call warnings and screen-control apps',
+          onTap: () => c.push('/protection'),
+        ),
+        const SizedBox(height: 12),
+        ChoiceRow(
           icon: Icons.people_outline,
           label: 'People I trust',
           subtitle: 'Trusted contacts and family safe word',

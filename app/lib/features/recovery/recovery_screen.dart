@@ -352,7 +352,11 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
             'First action: call your bank or the payment company '
             'using a number you already know, and ask them to stop '
             'or recall the payment.',
-            style: TextStyle(fontSize: 21, height: 1.4, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: 21,
+              height: 1.4,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -777,12 +781,15 @@ class _RecoveryStepTile extends StatelessWidget {
                 ),
             ],
           ),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: done,
-            onChanged: (value) => onDoneChanged(value ?? false),
-            title: const Text('Done'),
-            controlAffinity: ListTileControlAffinity.leading,
+          Material(
+            color: Colors.transparent,
+            child: CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: done,
+              onChanged: (value) => onDoneChanged(value ?? false),
+              title: const Text('Done'),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
           ),
         ],
       ),

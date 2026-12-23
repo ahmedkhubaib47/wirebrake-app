@@ -61,25 +61,62 @@ class BackendClient {
 
   static const _maxResponseBytes = 256 * 1024;
 
+  /// Whether the server's dangerous-site list has [link]. Null when it
+  /// cannot be asked. Everything after `?` or `#` is removed first: it
+  /// often holds a name, an email, or a one-time code.
+  Future<bool?> linkListed({
+    required String baseUrl,
+    required String apiKey,
+    required String link,
+  }) async {
+    final found = linkPattern.firstMatch(link)?.group(0);
+    if (found == null) return null;
+    final bare = found.replaceFirst(RegExp(r'[?#].*$'), '');
+    final json = await _post(baseUrl, apiKey, '/v1/link', {
+      'url': bare.contains('://') ? bare : 'https://$bare',
+    });
+    return json?['listed'] is bool ? json!['listed'] as bool : null;
+  }
+
   Future<BackendVerdict?> check({
     required String baseUrl,
     required String apiKey,
     required String text,
   }) async {
+    final json = await _post(baseUrl, apiKey, '/v1/check', {'text': text});
+    if (json == null) return null;
+    try {
+      return BackendVerdict(
+        score: ((json['score'] as num?)?.toDouble() ?? 0)
+            .clamp(0.0, 1.0)
+            .toDouble(),
+        level: json['level'] as String? ?? 'unknown',
+        headline: json['headline'] as String? ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _post(
+    String baseUrl,
+    String apiKey,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
     // https only: this request carries the text of the message.
     final base = serverBaseUri(baseUrl);
     if (base == null) return null;
-    final uri = endpointUri(base, '/v1/check');
     HttpClient? client;
     try {
       client = _clientFactory();
       client.connectionTimeout = const Duration(seconds: 10);
-      final request = await client.postUrl(uri);
+      final request = await client.postUrl(endpointUri(base, path));
       request.headers.contentType = ContentType.json;
       if (apiKey.isNotEmpty) {
         request.headers.set('X-API-Key', apiKey);
       }
-      request.write(jsonEncode({'text': text}));
+      request.write(jsonEncode(body));
       final response = await request.close().timeout(
         const Duration(seconds: 15),
       );
@@ -90,14 +127,7 @@ class BackendClient {
         bytes.addAll(chunk);
         if (bytes.length > _maxResponseBytes) return null;
       }
-      final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-      return BackendVerdict(
-        score: ((json['score'] as num?)?.toDouble() ?? 0)
-            .clamp(0.0, 1.0)
-            .toDouble(),
-        level: json['level'] as String? ?? 'unknown',
-        headline: json['headline'] as String? ?? '',
-      );
+      return jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
     } catch (_) {
       return null;
     } finally {

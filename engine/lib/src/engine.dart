@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
 import 'calibration.dart';
+import 'check.dart';
 import 'extract.dart';
+import 'link_checker.dart';
 import 'ml_scorer.dart';
 import 'models.dart';
 import 'normalize.dart';
+import 'safety_pack.dart';
 import 'signals.dart';
 import 'typologies.dart';
 
@@ -69,17 +72,40 @@ import 'typologies.dart';
 /// the original text, so its calibration against the evaluation
 /// benchmark is unchanged by the de-obfuscation layer.
 ///
+/// Minimum levels (v3): the statistical score is one opinion, not the
+/// judge. Some quoted evidence decides a minimum level by itself
+/// ([SignalHit.floor]): a demand to pay before withdrawing, gift card
+/// codes, a link that imitates a bank. A low model score can never
+/// cancel it. Two independent cautions, or a fake link next to pressure
+/// or a request for money, count as danger.
+///
+/// Official web addresses are taken out before the ML scorer runs, and a
+/// bare link is never sent to it. It was trained on sentences and gave
+/// chase.com a high scam score; [LinkChecker] judges addresses instead.
+///
 /// The engine is prompt-injection-proof by construction: the taxonomy,
 /// patterns, and weights are fixed in code, and the input text is only
 /// ever pattern-matched. Text telling a checker to mark it safe is
 /// scored as a manipulation cue and can only raise the score.
 class ScamEngine {
-  ScamEngine({MlScorer? mlScorer, CalibrationMap? calibration})
-      : _mlScorer = mlScorer,
-        _calibration = calibration;
+  ScamEngine({
+    MlScorer? mlScorer,
+    CalibrationMap? calibration,
+    SafetyPack pack = SafetyPack.empty,
+  })  : _mlScorer = mlScorer,
+        _calibration = calibration,
+        _pack = pack;
 
   final MlScorer? _mlScorer;
+  final SafetyPack _pack;
   final CalibrationMap? _calibration;
+
+  /// The same engine with a different set of published warnings.
+  ScamEngine withPack(SafetyPack pack) => ScamEngine(
+        mlScorer: _mlScorer,
+        calibration: _calibration,
+        pack: pack,
+      );
 
   /// The calibration map in use, or null for raw-score operation.
   CalibrationMap? get calibration => _calibration;
@@ -121,7 +147,7 @@ class ScamEngine {
   /// is null, an amount extracted from the text is used instead.
   AnalysisResult analyze(String text, {double? amountUsd}) {
     text = clampInput(text);
-    final hits = detectSignals(text);
+    final hits = detectSignals(text, pack: _pack);
     final typologies = matchTypologies(text);
     final extraction = extractPayment(text);
     // Caller-supplied amount = money the user is about to move: always
@@ -147,12 +173,21 @@ class ScamEngine {
       score = 1.0 - (1.0 - score) * (1.0 - 0.6 * typologies.first.confidence);
     }
     final ml = _mlScorer;
-    if (ml != null) {
+    final words = text.replaceAllMapped(
+      linkPattern,
+      (m) => const LinkChecker().check(m[0]!).status == CheckStatus.official
+          ? ' '
+          : m[0]!,
+    );
+    // A bare link or number has no words for the model to judge.
+    final wordCount =
+        _letters.allMatches(text.replaceAll(linkPattern, ' ')).length;
+    if (ml != null && wordCount >= 3) {
       // Normalized text: de-obfuscation restores the words the scorer
       // was trained on; scoring raw obfuscated text collapses the ML
       // layer (measured 7.4pp detection drop). Leet copy is not used:
       // it would mangle amounts and ordinary words.
-      score = blendScore(score, ml.score(normalizeText(text).text));
+      score = blendScore(score, ml.score(normalizeText(words).text));
     }
 
     final hasMoneySignal = hits.any(
@@ -184,19 +219,40 @@ class ScamEngine {
       level = RiskLevel.suspicious;
     }
 
+    // v3: quoted evidence sets a minimum the score cannot undo.
+    final floor = _floorFor(hits);
+    if (floor.index > level.index) level = floor;
+
     // "Can't tell": middle-band probability with no quoted rule
     // evidence. Level stays suspicious; the words admit uncertainty.
     final inMiddleBand = calibration == null
         ? calibratedScore >= suspiciousThreshold &&
             calibratedScore < dangerThreshold
         : calibration.isMiddleBand(calibratedScore);
-    final cantTell = inMiddleBand && hits.isEmpty;
-    if (cantTell) {
+    // v3: the calibration map jumps from about 0.14 to 0.55, so the
+    // middle band above is almost never reached. A raw score just under
+    // the jump is just as undecided, and is no longer shown as "low".
+    final nearMiss = calibration != null &&
+        level == RiskLevel.low &&
+        calibration.apply(math.min(rawScore + undecidedMargin, 1)) >=
+            suspiciousThreshold;
+    final strongHit = hits.any((h) => h.weight >= 0.1);
+    final cantTell =
+        (inMiddleBand || nearMiss) && !strongHit && floor == RiskLevel.low;
+    if (cantTell || nearMiss) {
       level = RiskLevel.suspicious;
     }
+    // Keep the number and the words in agreement.
+    final shownScore = switch (level) {
+      RiskLevel.danger => math.max(calibratedScore, dangerThreshold),
+      RiskLevel.suspicious => inMiddleBand
+          ? calibratedScore
+          : math.max(calibratedScore, suspiciousThreshold),
+      RiskLevel.low => calibratedScore,
+    };
 
     return AnalysisResult(
-      score: calibratedScore,
+      score: shownScore,
       rawScore: rawScore,
       cantTell: cantTell,
       level: level,
@@ -208,6 +264,41 @@ class ScamEngine {
           : _nextStep(level, amountUsd: effectiveAmountUsd, hits: hits),
       extraction: extraction,
     );
+  }
+
+  /// A "low" result this close (in raw score) to a warning is reported as
+  /// undecided instead (v3).
+  static const double undecidedMargin = 0.08;
+
+  static final RegExp _letters = RegExp(r'\p{L}{2,}', unicode: true);
+
+  /// Signals that turn a cautionary finding into a dangerous one.
+  static const _pressure = {
+    SignalType.urgency,
+    SignalType.secrecy,
+    SignalType.authority,
+    SignalType.credentialRequest,
+    SignalType.unusualPayment,
+    SignalType.isolation,
+  };
+
+  static RiskLevel _floorFor(List<SignalHit> hits) {
+    final cautions = <SignalType>{};
+    for (final h in hits) {
+      if (h.floor == RiskLevel.danger) return RiskLevel.danger;
+      if (h.floor == RiskLevel.suspicious) cautions.add(h.type);
+    }
+    if (cautions.isEmpty) return RiskLevel.low;
+    final pressured = hits.any(
+      (h) =>
+          _pressure.contains(h.type) &&
+          !cautions.contains(h.type) &&
+          h.weight >= 0.12,
+    );
+    return cautions.length >= 2 ||
+            (cautions.contains(SignalType.linkRisk) && pressured)
+        ? RiskLevel.danger
+        : RiskLevel.suspicious;
   }
 
   String _cantTellNextStep({double? amountUsd}) {

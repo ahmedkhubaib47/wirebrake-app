@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/widgets/common.dart';
 
-/// Manual "Someone just called me" route. No call screening, no call-log
-/// access: the person opens this themselves (v0.7; automatic prompts
-/// excluded from production until proven on real devices).
+/// Manual "Someone just called me" route. No call-log access: the person
+/// opens this themselves. Optional call warnings are separate, in Phone
+/// protection (v3).
 class CallAftercareScreen extends StatelessWidget {
   const CallAftercareScreen({super.key});
   @override
@@ -41,6 +41,13 @@ class CallAftercareScreen extends StatelessWidget {
           icon: Icons.help_outline,
           filled: false,
           onPressed: () => c.push('/brake'),
+        ),
+        const SizedBox(height: 12),
+        BigButton(
+          label: 'Find an official number',
+          icon: Icons.phone_forwarded_outlined,
+          filled: false,
+          onPressed: () => c.push('/official'),
         ),
         const SizedBox(height: 12),
         BigButton(

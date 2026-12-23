@@ -13,6 +13,8 @@ class AppSettings {
     this.backendUrl = '',
     this.shareAnonymousCounts = false,
     this.countersBackendUrl = '',
+    this.updateListsDaily = false,
+    this.listsCheckedOn = '',
   });
 
   /// Bigger text, high contrast, larger touch targets.
@@ -33,6 +35,12 @@ class AppSettings {
   final bool shareAnonymousCounts;
   final String countersBackendUrl;
 
+  /// Opt-in: download the public safety lists once a day. Off by default.
+  final bool updateListsDaily;
+
+  /// `YYYY-MM-DD` of the last daily download attempt.
+  final String listsCheckedOn;
+
   AppSettings copyWith({
     bool? elderMode,
     bool? storeVerdicts,
@@ -40,6 +48,8 @@ class AppSettings {
     String? backendUrl,
     bool? shareAnonymousCounts,
     String? countersBackendUrl,
+    bool? updateListsDaily,
+    String? listsCheckedOn,
   }) {
     return AppSettings(
       elderMode: elderMode ?? this.elderMode,
@@ -48,6 +58,8 @@ class AppSettings {
       backendUrl: backendUrl ?? this.backendUrl,
       shareAnonymousCounts: shareAnonymousCounts ?? this.shareAnonymousCounts,
       countersBackendUrl: countersBackendUrl ?? this.countersBackendUrl,
+      updateListsDaily: updateListsDaily ?? this.updateListsDaily,
+      listsCheckedOn: listsCheckedOn ?? this.listsCheckedOn,
     );
   }
 
@@ -58,6 +70,8 @@ class AppSettings {
     'backendUrl': backendUrl,
     'shareAnonymousCounts': shareAnonymousCounts,
     'countersBackendUrl': countersBackendUrl,
+    'updateListsDaily': updateListsDaily,
+    'listsCheckedOn': listsCheckedOn,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -67,6 +81,8 @@ class AppSettings {
     backendUrl: json['backendUrl'] as String? ?? '',
     shareAnonymousCounts: json['shareAnonymousCounts'] as bool? ?? false,
     countersBackendUrl: json['countersBackendUrl'] as String? ?? '',
+    updateListsDaily: json['updateListsDaily'] as bool? ?? false,
+    listsCheckedOn: json['listsCheckedOn'] as String? ?? '',
   );
 }
 

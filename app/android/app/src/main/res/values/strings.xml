@@ -2,4 +2,13 @@
 <resources>
     <string name="shortcut_before_pay">Before I pay</string>
     <string name="shortcut_already_paid">Already paid</string>
+    <string name="check_selected_text">Check in WireBrake</string>
+    <string name="share_rejected">Select one plain text message up to 20,000 characters, or copy and paste a shorter excerpt.</string>
+    <string name="share_pending">WireBrake is still opening. Review your first message, then share this one again.</string>
+    <string name="picture_rejected">WireBrake could not read any words in that picture. Copy the message and paste it instead.</string>
+    <string name="call_channel">Call warnings</string>
+    <string name="call_title">Be careful with this call</string>
+    <string name="call_reported">People have reported this number. You do not have to answer. Never send money or read out a code.</string>
+    <string name="call_faked">The caller ID may be faked. You do not have to answer. Call back on a number you already know.</string>
+    <string name="call_costly">This number can cost a lot to call. Do not call back unless you know who it is.</string>
 </resources>

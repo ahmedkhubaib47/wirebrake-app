@@ -49,6 +49,12 @@ enum SignalType {
 
   /// A request to send, pay, transfer, or withdraw money.
   moneyRequest,
+
+  /// Easy money: guaranteed returns, trading tips, paid-per-task jobs.
+  investmentLure,
+
+  /// A stranger who starts chatting after a "wrong number".
+  strangerContact,
 }
 
 /// One warning sign found in the analyzed text.
@@ -65,6 +71,7 @@ class SignalHit {
     required this.end,
     required this.weight,
     required this.explanation,
+    this.floor,
   });
 
   final SignalType type;
@@ -85,6 +92,9 @@ class SignalHit {
 
   /// Plain-English explanation of why this cue is a warning sign.
   final String explanation;
+
+  /// Minimum verdict this hit justifies on its own, or null (v3).
+  final RiskLevel? floor;
 
   @override
   String toString() =>

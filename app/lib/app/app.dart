@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/services/share_intake.dart';
+import '../features/checker/verdict_screen.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -24,7 +26,9 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
   void initState() {
     super.initState();
     _router = buildRouter();
-    // Text shared in from another app goes straight to the checker.
+    // Never delays the first screen, and never fails out loud.
+    unawaited(ref.read(safetyPackProvider.notifier).start());
+    // Keep the original task under the incoming review. Never put text in a URL.
     _shareIntake.onSharedText(_openCheckerWith);
     _shareIntake.initialSharedText().then((text) {
       if (text != null && text.trim().isNotEmpty) _openCheckerWith(text);
@@ -32,7 +36,40 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
   }
 
   void _openCheckerWith(String text) {
-    _router.go('/checker?text=${Uri.encodeQueryComponent(text)}');
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = _router.state.extra;
+      if (current is MessageDraft && current.shared) {
+        final context = _router.routerDelegate.navigatorKey.currentContext;
+        if (context != null) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Finish reviewing the open message, then share again.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      _router.push(
+        '/checker',
+        extra: MessageDraft(
+          text: text,
+          shared: true,
+          previous: current is VerdictArgs ? current : null,
+        ),
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    _shareIntake.dispose();
+    _router.dispose();
+    super.dispose();
   }
 
   @override

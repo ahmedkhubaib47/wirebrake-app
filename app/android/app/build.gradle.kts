@@ -74,6 +74,13 @@ android {
     }
 }
 
+dependencies {
+    // On-device QR scanner and text reader, delivered by Google Play
+    // services. Used only in ImageTools.kt.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+}
+
 flutter {
     source = "../.."
 }

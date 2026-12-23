@@ -18,7 +18,9 @@
 ## Permissions (Android v1)
 - Internet (only for the optional cloud check you enable).
 - Notifications (only if you enable alerts/reminders).
-- No SMS, call-log, contacts, microphone, or accessibility permissions.
+- No SMS, call-log, contacts, camera, microphone, or accessibility permissions.
+- 3.0 adds notifications (asked only for call warnings) and the optional
+  caller ID role. Calls are never blocked.
 
 ## If something already happened
 WireBrake includes the Golden Hour recovery plan and links to official help: your bank (number on your card), FTC — reportfraud.ftc.gov, FBI IC3 — ic3.gov, Elder Fraud Hotline — 1-833-372-8311. WireBrake is not affiliated with any bank or government agency and is not financial or legal advice.

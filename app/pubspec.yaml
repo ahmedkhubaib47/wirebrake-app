@@ -1,7 +1,7 @@
 name: wirebrake
 description: "WireBrake - put a brake on the scam before the money moves. On-device scam-message checker for older adults and their families."
 publish_to: 'none'
-version: 1.0.0+10
+version: 3.0.0+12
 
 environment:
   sdk: ^3.10.0
@@ -40,9 +40,14 @@ flutter:
     - assets/
     - assets/fonts/OFL-Lora.txt
     - assets/fonts/OFL-DMSans.txt
-  # Lora Bold + DM Sans are the design fonts (OFL notices in
-  # assets/fonts). The .ttf files are added through the repository
-  # web upload; until they are present the app falls back to the
-  # system sans/serif. To enable, add the two .ttf files under
-  # assets/fonts and restore the fonts: declaration (see
-  # docs/fonts.md).
+  fonts:
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora_700Bold.ttf
+          weight: 700
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans_400Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans_700Bold.ttf
+          weight: 700

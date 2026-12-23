@@ -194,15 +194,14 @@ void main() {
       expect(hit!.weight, greaterThan(0.2));
     });
 
-    test('official domain link is only a weak cue', () {
+    test('official domain link is not a warning sign (v3)', () {
       final result = engine.analyze(
           'You can see your statement at https://www.chase.com/statements '
           'whenever you like.');
       final hit = linkHit(
           'You can see your statement at https://www.chase.com/statements '
           'whenever you like.');
-      expect(hit, isNotNull);
-      expect(hit!.weight, lessThan(0.1));
+      expect(hit, isNull);
       expect(result.level, RiskLevel.low);
     });
 

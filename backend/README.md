@@ -149,9 +149,9 @@ Privacy rules for counters — do not weaken these:
 `/v1/bundle` returns the manifest payload signed with Ed25519
 (PyNaCl) over its canonical JSON (sorted keys, compact separators,
 UTF-8): `{payload, signature_b64, public_key_b64, algorithm:
-"ed25519", key_id}`. The app pins the public key
-(`app/lib/core/services/bundle_config.dart`) and rejects unsigned,
-tampered, or unpinned-key bundles before applying any update; the
+"ed25519", key_id}`. A client must pin the public key and reject
+unsigned, tampered, or unpinned-key bundles. The app stopped using this
+endpoint in 3.0 (see `docs/safety-lists.md`); the
 signed `payload.model.sha256` likewise binds the model weights.
 Full protocol, rotation, and compromise procedure:
 `docs/signed-bundles.md`.

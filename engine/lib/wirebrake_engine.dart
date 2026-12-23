@@ -27,6 +27,20 @@
 /// Pure Dart, no runtime dependencies, no network access.
 library;
 
+export 'src/check.dart' show CheckReason, CheckResult, CheckStatus;
+export 'src/directory.dart' show OfficialOrg, officialOrgs;
+export 'src/link_checker.dart'
+    show LinkChecker, linkPattern, officialOrgForHost, registrableDomain;
+export 'src/number_checker.dart'
+    show
+        NumberChecker,
+        formatUsNumber,
+        normalizeUsNumber,
+        officialOrgForNumber,
+        phonePattern;
+export 'src/platform_checker.dart' show PlatformAnswers, PlatformChecker;
+export 'src/safety_pack.dart' show ReportedPlatform, SafetyPack;
+export 'src/scam_scripts.dart' show looksSpanish, spanishVerdict;
 export 'src/context_policy.dart'
     show ContextAnswers, ContextDecision, PaymentStatus, StoryKind,
         combineLevels, evaluateContext;

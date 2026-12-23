@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../core/services/counters.dart';
+import '../core/services/device_service.dart';
 import '../core/services/engine_service.dart';
 import '../core/services/explain_service.dart';
+import '../core/services/safety_lists.dart';
 import '../core/services/speech_service.dart';
 import '../core/storage/storage.dart';
 
@@ -18,6 +20,56 @@ final vaultProvider = Provider<SecureVault>((ref) => DeviceSecureVault());
 /// The on-device detection engine. Overridden in main() after the ML
 /// weights asset is loaded (or found missing); defaults to rules-only.
 final engineProvider = Provider<ScamEngine>((ref) => ScamEngine());
+
+/// Phone checks and tools (Android only; quiet no-ops elsewhere).
+final deviceServiceProvider = Provider<DeviceService>(
+  (ref) => const DeviceService(),
+);
+
+final safetyListsProvider = Provider<SafetyLists>(
+  (ref) => SafetyLists(device: ref.watch(deviceServiceProvider)),
+);
+
+/// Lists shipped with the app. Overridden in main() once loaded.
+final builtInListsProvider = Provider<SafetyPack>((ref) => SafetyPack.empty);
+
+/// Published complaint lists in use: built in, plus the last verified
+/// download. Overridden with the saved copy at startup.
+final safetyPackProvider = NotifierProvider<SafetyPackNotifier, SafetyPack>(
+  SafetyPackNotifier.new,
+);
+
+class SafetyPackNotifier extends Notifier<SafetyPack> {
+  @override
+  SafetyPack build() => ref.watch(builtInListsProvider);
+
+  /// Loads the saved copy, then updates if the user asked for that and it
+  /// has not been tried today.
+  Future<void> start({DateTime? now}) async {
+    final lists = ref.read(safetyListsProvider);
+    state = await lists.load(ref.read(builtInListsProvider));
+    final settings = ref.read(settingsProvider);
+    final today = (now ?? DateTime.now()).toIso8601String().substring(0, 10);
+    if (!settings.updateListsDaily || settings.listsCheckedOn == today) return;
+    await ref
+        .read(settingsProvider.notifier)
+        .update(settings.copyWith(listsCheckedOn: today));
+    await update();
+  }
+
+  Future<ListsUpdate> update() async {
+    final (outcome, pack) = await ref
+        .read(safetyListsProvider)
+        .update(builtIn: ref.read(builtInListsProvider), current: state);
+    if (pack != null) state = pack;
+    return outcome;
+  }
+
+  Future<void> reset() async {
+    await ref.read(deviceServiceProvider).clearPack();
+    state = ref.read(builtInListsProvider);
+  }
+}
 
 final backendClientProvider = Provider<BackendClient>((ref) => BackendClient());
 
@@ -57,6 +109,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setBackend({bool? enabled, String? url}) =>
       update(state.copyWith(backendEnabled: enabled, backendUrl: url));
+
+  Future<void> setUpdateLists(bool value) =>
+      update(state.copyWith(updateListsDaily: value));
 
   Future<void> setCounters({bool? share, String? url}) => update(
     state.copyWith(shareAnonymousCounts: share, countersBackendUrl: url),

@@ -1,5 +1,9 @@
 # Signed update bundles
 
+> **Historical.** The app stopped including this verifier in 3.0. Updates
+> now use signed safety lists: [safety-lists.md](safety-lists.md). The
+> backend endpoint described here still exists but the app does not call it.
+
 `GET /v1/bundle` returns an Ed25519-signed manifest so the app can tell
 a genuine typology/model update from one served by a compromised or
 spoofed server. The previous hash-only manifest detected corruption,

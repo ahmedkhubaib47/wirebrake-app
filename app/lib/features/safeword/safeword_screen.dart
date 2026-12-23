@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/providers.dart';
+import '../../core/services/device_service.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 
@@ -46,11 +47,21 @@ class _SafeWordScreenState extends ConsumerState<SafeWordScreen> {
   bool _loaded = false;
   bool _revealed = false;
   final GlobalKey _cardKey = GlobalKey();
+  // Read once: ref cannot be used in dispose.
+  late final DeviceService _device = ref.read(deviceServiceProvider);
 
   @override
   void initState() {
     super.initState();
+    // A caller watching a shared screen must not see the safe word.
+    _device.secureScreen(true);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _device.secureScreen(false);
+    super.dispose();
   }
 
   Future<void> _load() async {

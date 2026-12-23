@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Effective date: 2026-12-17** (applies to WireBrake v0.4.1)
+**Draft for WireBrake 3.0.0.** Takes effect when 3.0.0 is released.
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -89,11 +89,26 @@ up WireBrake again, including the safe word.
   shown; it can never change the verdict or supply phone numbers or
   links). The checked text is not sent anywhere for an explanation.
   Read-aloud uses your phone's built-in text-to-speech.
-- **Update bundles.** WireBrake can verify signed typology/model
-  update bundles, but no production signing key is pinned in v0.4,
-  so the app currently rejects every bundle — unsigned, tampered,
-  or signed with an unpinned key — and keeps its built-in model.
-  No personal data is involved in bundle verification.
+- **Online link check.** When the online second opinion is on, a link
+  you check is also sent to that server, without anything after `?` or
+  `#`. If the server's owner set up Google Web Risk, the server passes
+  the link to Google.
+- **Safety lists (off by default).** You can download public complaint
+  lists by hand or once a day. The request goes to GitHub, which sees
+  your internet address as any website does. Nothing about you or what
+  you check is included.
+- **Call warnings (Android, off by default).** If you make WireBrake
+  your caller ID app, Android gives it the number of incoming calls from
+  people not in your contacts. The number is compared with the lists on
+  your phone and then forgotten. It is not stored or sent, and no call is
+  blocked or listened to.
+- **Phone check.** When you open Phone protection, WireBrake looks for a
+  short, fixed list of screen-control apps and for apps with
+  accessibility access. The result is shown and not stored.
+- **Screenshots and QR codes.** Pictures you choose are read on your
+  phone by Google Play services (ML Kit). The picture and its text are
+  not sent to WireBrake or Google. Google states that ML Kit may send it
+  technical data, such as device details and performance measurements.
 
 ## What WireBrake never does
 
@@ -101,25 +116,25 @@ up WireBrake again, including the safe word.
 - No third-party trackers or analytics SDKs. The only usage counting
   is the opt-in anonymous counts above, off by default.
 - No sale or sharing of personal data.
-- No reading of your texts, calls, contacts, photos, or location.
-- No microphone or accessibility access in v0.4.
+- No reading of your texts, call log, contacts, or location. Photos
+  only when you pick or share one.
+- No microphone or accessibility access.
 
 ## Permissions
 
-- **Internet** — the only permission the Android build requests,
-  used only for the optional online second opinion and anonymous
-  counts you enable and configure. With those off (the default),
-  checking, the brake, drills, and recovery work fully offline.
+- **Internet** — used only for the optional features above. With them
+  off (the default), everything else works offline.
+- **Notifications** — asked only when you turn on call warnings.
 
-WireBrake does not request SMS, call-log, contacts, microphone,
-notification, or location permissions in v0.4.
+WireBrake does not request SMS, call-log, contacts, camera, microphone,
+or location permissions.
 
 ## Deleting your data
 
 **Settings → Delete all my data** removes everything WireBrake has
 stored on the device: settings, the safe word, trusted contacts,
 alert history, brake outcomes, practice quiz scores, any case
-timeline messages, and any saved verdicts. Uninstalling the app also
+timeline messages, downloaded safety lists, and any saved verdicts. Uninstalling the app also
 removes its on-device data. There is no WireBrake account and no
 server-side copy of your data to delete; if you used the optional
 online second opinion with a server run by someone else, contact

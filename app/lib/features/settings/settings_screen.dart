@@ -99,6 +99,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (confirmed != true) return;
     await ref.read(localStoreProvider).deleteAll();
     await ref.read(vaultProvider).deleteAll();
+    await ref.read(safetyPackProvider.notifier).reset();
     ref.read(settingsProvider.notifier).reset();
     ref.read(contactsProvider.notifier).reset();
     ref.read(alertsProvider.notifier).reset();
@@ -245,8 +246,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Ask a server for a second opinion'),
                   subtitle: const Text(
-                    'Off by default. When on, the text you check is '
-                    'sent to the server below for a second opinion, '
+                    'Off by default. When on, the text or link you check '
+                    'is sent to the server below for a second opinion, '
                     'shown next to the on-device result. Leave this '
                     'off unless you set up or trust that server.',
                   ),

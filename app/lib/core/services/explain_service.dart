@@ -163,6 +163,13 @@ const templateSentences = <String, String>{
   'moneyRequest':
       'It asks you to send money. That is the moment to stop and check '
       'through someone you already trust.',
+  'investmentLure':
+      'It promises easy money from trading, betting, or simple online '
+      'work. Early profits and small withdrawals are often faked to win '
+      'your trust.',
+  'strangerContact':
+      'A stranger is starting a friendly chat after a wrong number. Many '
+      'investment and romance scams begin this way.',
 };
 
 /// Fixed next steps. Models may only choose IDs from this list; the

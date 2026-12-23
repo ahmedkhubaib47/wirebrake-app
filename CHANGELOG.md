@@ -2,6 +2,50 @@
 
 All notable changes to WireBrake are documented here.
 
+## [3.0.0] — release candidate
+
+Links, phone numbers, and investment platforms now have their own
+checkers. Before this, they went through the message model, which called
+real bank websites scams and passed fake ones.
+
+Added
+- Link check: ownership, lookalikes, hidden destinations, shorteners,
+  risky endings, reported sites. Links are never opened.
+- Phone number check: official listings, FTC complaint counts, faked,
+  premium-rate, and one-ring numbers.
+- Investment and app check, including "pay to withdraw".
+- Message rules for fake trading, betting cash-outs, task jobs, wrong
+  numbers, gold couriers, "safe accounts", locked accounts, recovery fees,
+  and common Spanish scripts, with a short answer in Spanish.
+- Official callback numbers, each read on an official page.
+- Android: call warnings (off by default, never block), a check for
+  screen-control apps, camera QR scanning, reading words in screenshots,
+  and a "hang up first" notice when paying during a call.
+- Signed safety lists with a daily build job. Inactive until the owner
+  adds a key: docs/safety-lists.md.
+- Backend: opt-in `/v1/link` lookup on Google Web Risk.
+
+Changed
+- Clear evidence sets a minimum warning that a low score cannot cancel.
+- Results just under the warning line say "We can't tell".
+- The safe-word screen cannot be captured or screen-shared.
+- README and privacy policy corrected: the source is public.
+
+Removed
+- The unused hand-written Ed25519 verifier in the app.
+
+Not verified: real phones, Play services scanning, and call warnings on a
+live call. The model itself was not retrained.
+
+## [1.1.0] — release candidate
+
+- Redesigned home actions, read-aloud controls and bundled typefaces.
+- Android share and selected-text review with an editable draft, discard and duplicate protection.
+- Compare two payment requests locally and retain earlier concerns during follow-up checks.
+- Ask whether verification used a supplied number or link. Preserve explicit uncertainty.
+- Preview a separate note before choosing a messaging app or a saved contact.
+- Fixed recovery checklist ink rendering, restored the Android wrapper and removed machine-specific files.
+
 ## [1.0.0] — 2026-12-19
 
 Practice expanded (cloned voice, courier, recovery fee, fake

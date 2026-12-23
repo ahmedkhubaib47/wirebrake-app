@@ -1,5 +1,9 @@
+import 'check.dart';
+import 'link_checker.dart';
 import 'models.dart';
 import 'normalize.dart';
+import 'safety_pack.dart';
+import 'scam_scripts.dart';
 
 /// Layer 1: fixed warning-sign detectors.
 ///
@@ -405,7 +409,10 @@ final Map<SignalType, List<_Pattern>> _detectors = {
 /// `evidence == text.substring(start, end)`. The merge de-duplicates
 /// overlapping same-type hits, so a plain keyword found in both copies
 /// is reported once.
-List<SignalHit> detectSignals(String text) {
+List<SignalHit> detectSignals(
+  String text, {
+  SafetyPack pack = SafetyPack.empty,
+}) {
   final normalized = normalizeText(text);
   final copies =
       <({String copy, ({int start, int end}) Function(int, int) mapSpan})>[
@@ -418,6 +425,7 @@ List<SignalHit> detectSignals(String text) {
       for (final pattern in patterns) {
         for (final match in pattern.regex.allMatches(copy)) {
           if (match.end == match.start) continue;
+          if (isOwnPolicy(copy, match.start)) continue;
           final span = mapSpan(match.start, match.end);
           hits.add(
             SignalHit(
@@ -432,17 +440,34 @@ List<SignalHit> detectSignals(String text) {
         }
       }
     });
-    hits.addAll(_detectLinkRisk(copy, text, mapSpan));
+    for (final script in scriptPatterns) {
+      for (final match in script.regex.allMatches(copy)) {
+        if (match.end == match.start) continue;
+        // "We never ask you to buy gift cards" is advice, not a demand.
+        if (isNegated(copy, match.start)) continue;
+        final span = mapSpan(match.start, match.end);
+        hits.add(
+          SignalHit(
+            type: script.type,
+            evidence: text.substring(span.start, span.end),
+            start: span.start,
+            end: span.end,
+            weight: script.weight,
+            explanation: script.explanation,
+            floor: script.floor,
+          ),
+        );
+      }
+    }
   }
-  // Link risk also runs on the original text itself: the leet copy
-  // mangles digits in hosts, and the normalized copy joins spaced
-  // letters, so neither may replace a plain read of the URL as sent.
-  // The normalized/leet runs above add what the original cannot see —
-  // homoglyph and leet lookalike domains (`chаse-verify.com`,
-  // `amaz0n-secure.com`) folding to the brand they imitate.
+  // Links are read from the text as sent, and from the normalized copy
+  // to undo look-alike letters and invisible characters. The leet copy is
+  // not used: it rewrites the digits in an address.
+  final links = LinkChecker(pack: pack);
+  hits.addAll(_detectLinkRisk(
+      text, text, (start, end) => (start: start, end: end), links));
   hits.addAll(
-    _detectLinkRisk(text, text, (start, end) => (start: start, end: end)),
-  );
+      _detectLinkRisk(normalized.text, text, normalized.mapSpan, links));
   return _dedupe(hits);
 }
 
@@ -451,6 +476,9 @@ List<SignalHit> detectSignals(String text) {
 /// legitimately overlap ("pay immediately" is money + urgency).
 List<SignalHit> _dedupe(List<SignalHit> hits) {
   final sorted = [...hits]..sort((a, b) {
+      // A hit that sets a minimum level must survive de-duplication.
+      final byFloor = (b.floor?.index ?? 0).compareTo(a.floor?.index ?? 0);
+      if (byFloor != 0) return byFloor;
       final byWeight = b.weight.compareTo(a.weight);
       if (byWeight != 0) return byWeight;
       return (b.end - b.start).compareTo(a.end - a.start);
@@ -476,127 +504,36 @@ List<SignalHit> _dedupe(List<SignalHit> hits) {
 // Link risk
 // ---------------------------------------------------------------------------
 
-const _shorteners = {
-  'bit.ly',
-  'tinyurl.com',
-  't.co',
-  'rb.gy',
-  'cutt.ly',
-  'is.gd',
-  'ow.ly',
-  'buff.ly',
-  'shorturl.at',
-  'rebrand.ly',
-  'tiny.cc',
-  's.id',
-  'goo.gl',
-  'lnkd.in',
-};
-
-/// Brand token -> official domains. A host containing the brand but not
-/// equal to (or a subdomain of) an official domain is a lookalike.
-const _brandDomains = <String, List<String>>{
-  'paypal': ['paypal.com'],
-  'chase': ['chase.com', 'jpmorganchase.com', 'jpmorgan.com'],
-  'bankofamerica': ['bankofamerica.com'],
-  'wellsfargo': ['wellsfargo.com'],
-  'citibank': ['citibank.com', 'citi.com'],
-  'capitalone': ['capitalone.com'],
-  'amazon': ['amazon.com'],
-  'apple': ['apple.com', 'icloud.com'],
-  'microsoft': ['microsoft.com', 'live.com', 'outlook.com'],
-  'netflix': ['netflix.com'],
-  'irs': ['irs.gov'],
-  'medicare': ['medicare.gov', 'cms.gov'],
-  'socialsecurity': ['ssa.gov'],
-  'usps': ['usps.com'],
-  'fedex': ['fedex.com'],
-  'ups': ['ups.com'],
-  'dhl': ['dhl.com'],
-  'geeksquad': ['geeksquad.com', 'bestbuy.com'],
-  'norton': ['norton.com'],
-  'mcafee': ['mcafee.com'],
-  'ezpass': ['ezpass.com'],
-  'venmo': ['venmo.com'],
-  'zelle': ['zellepay.com'],
-  'cashapp': ['cash.app'],
-};
-
-final RegExp _urlPattern = RegExp(
-  r"""(https?://[^\s<>"')\]]+|www\.[^\s<>"')\]]+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*\.(?:com|net|org|gov|xyz|top|click|buzz|info|online|site|live|support|help|ly|cc|io|co)(?:/[^\s<>"')\]]*)?)""",
-  caseSensitive: false,
-);
-
-final RegExp _ipHost = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
-final RegExp _urgentContext = RegExp(
-  r'\b(click|tap|verify|pay|login|log in|confirm|update|unlock|urgent|immediately|now|today|expires?|suspended|locked)\b',
-  caseSensitive: false,
-);
-
-/// Link-risk analysis over one copy of the text. [copy] is what is
-/// matched (original, normalized, or leet); [original] is what evidence
-/// is quoted from, via [mapSpan].
+/// Link risk over one copy of the text, judged by [LinkChecker]. [copy] is
+/// what is matched; [original] is what evidence is quoted from.
 List<SignalHit> _detectLinkRisk(
   String copy,
   String original,
   ({int start, int end}) Function(int, int) mapSpan,
+  LinkChecker links,
 ) {
   final hits = <SignalHit>[];
-  for (final match in _urlPattern.allMatches(copy)) {
-    var start = match.start;
+  for (final match in linkPattern.allMatches(copy)) {
+    final start = match.start;
     var end = match.end;
-    // Skip the domain part of an email address (name@bank.com is not a
-    // link the sender is asking anyone to click).
-    if (start > 0 && copy[start - 1] == '@') continue;
     // Trim trailing sentence punctuation from the quoted span.
     while (end > start && '.,!?;:'.contains(copy[end - 1])) {
       end--;
     }
     if (end <= start) continue;
-    final url = copy.substring(start, end);
-    final host = _hostOf(url);
-    if (host.isEmpty || !host.contains('.')) continue;
-
-    var weight = 0.04;
-    var why = 'This message contains a link. Links in unexpected '
-        'messages can lead to fake pages; open the official app or '
-        'website yourself instead of tapping.';
-    if (_ipHost.hasMatch(host)) {
-      weight = 0.24;
-      why = 'This link uses a raw IP address instead of a real company '
-          'name. Legitimate banks and agencies do not send links like '
-          'this.';
-    } else if (host.contains('xn--')) {
-      weight = 0.24;
-      why = 'This link uses punycode (xn--), which can disguise a fake '
-          'address to look like a real company. Do not tap it.';
-    } else if (_shorteners.contains(host)) {
-      weight = 0.18;
-      why = 'This is a shortened link, so you cannot see where it really '
-          'goes. Scammers use shorteners to hide fake pages.';
-    } else {
-      final lookalike = _lookalikeBrand(host);
-      if (lookalike != null) {
-        weight = 0.26;
-        why = 'This link mentions "$lookalike" but is not that '
-            'organization\'s real website address. Lookalike addresses '
-            'are used to steal logins and money.';
-      } else if (_hasSuspiciousHostWords(host)) {
-        weight = 0.14;
-        why = 'This link address uses words like "secure", "verify", or '
-            '"login" to look official. Real companies use their own '
-            'plain website address.';
-      }
+    final result = links.check(copy.substring(start, end));
+    if (result.subject.isEmpty || result.status == CheckStatus.official) {
+      continue;
     }
-
-    // Urgent "click to verify/pay" context around the link raises risk.
-    final contextStart = start - 80 < 0 ? 0 : start - 80;
-    final contextEnd = end + 80 > copy.length ? copy.length : end + 80;
-    final context = copy.substring(contextStart, contextEnd);
-    if (_urgentContext.hasMatch(context) && weight >= 0.14) {
-      weight = (weight + 0.06).clamp(0.0, 0.34);
-    }
-
+    final (weight, floor) = switch (result.status) {
+      CheckStatus.reported => (0.40, RiskLevel.danger),
+      // A shortened link is common in honest messages: a sign, not a verdict.
+      CheckStatus.suspicious => result.reasons.length == 1 &&
+              (result.has('shortened') || result.has('risky_ending'))
+          ? (0.20, null)
+          : (0.38, RiskLevel.suspicious),
+      _ => (0.04, null),
+    };
     final span = mapSpan(start, end);
     hits.add(
       SignalHit(
@@ -605,59 +542,14 @@ List<SignalHit> _detectLinkRisk(
         start: span.start,
         end: span.end,
         weight: weight,
-        explanation: why,
+        floor: floor,
+        explanation: result.needsPause
+            ? result.reasons.first.text
+            : 'This message contains a link. Links in unexpected messages '
+                'can lead to fake pages. Open the official app or website '
+                'yourself instead of tapping.',
       ),
     );
   }
   return hits;
-}
-
-String _hostOf(String url) {
-  var rest = url.toLowerCase();
-  rest = rest.replaceFirst(RegExp(r'^https?://'), '');
-  rest = rest.replaceFirst(RegExp(r'^www\.'), '');
-  final cut = rest.indexOf(RegExp(r'[/?#:]'));
-  if (cut >= 0) rest = rest.substring(0, cut);
-  return rest;
-}
-
-/// Returns the impersonated brand if [host] contains a brand token but is
-/// not the brand's official domain (or a subdomain of it).
-String? _lookalikeBrand(String host) {
-  final squashed = host.replaceAll(RegExp(r'[-.]'), '');
-  for (final entry in _brandDomains.entries) {
-    final brand = entry.key;
-    final isOfficial = entry.value.any(
-      (domain) => host == domain || host.endsWith('.$domain'),
-    );
-    if (isOfficial) continue;
-    // Short brands (ups, irs, dhl) need a boundary-ish match to avoid
-    // flagging unrelated words containing those letters.
-    final found = brand.length <= 3
-        ? RegExp('(^|[-.])$brand([-.]|\$)').hasMatch(host) ||
-            host.startsWith('$brand-') ||
-            host.contains('-$brand')
-        : squashed.contains(brand);
-    if (found) return brand;
-  }
-  return null;
-}
-
-bool _hasSuspiciousHostWords(String host) {
-  const words = [
-    'secure',
-    'verify',
-    'verification',
-    'login',
-    'signin',
-    'account-update',
-    'refund',
-    'billing',
-    'support-',
-    '-support',
-    'helpdesk',
-    'unlock',
-    'confirm',
-  ];
-  return words.any(host.contains);
 }

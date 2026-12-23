@@ -1,6 +1,6 @@
 # WireBrake Android build — copy to .github/workflows/ci-android.yml.
 # Public repository: GitHub Actions standard runners are free.
-# Produces installable debug + release APK artifacts (release uses the
+# Produces installable release APK artifact (release uses the
 # debug signing key until a release keystore is configured — fine for
 # testing, not for Play Store submission).
 name: Android Build
@@ -27,6 +27,10 @@ jobs:
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
+          df -h
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
@@ -44,11 +48,10 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
-      - name: Build APKs
+      - name: Build release APK
         working-directory: app
-        run: |
-          flutter build apk --debug
-          flutter build apk --release
+        # Without the variable the app keeps the lists built into it.
+        run: flutter build apk --release --dart-define=WIREBRAKE_LISTS_KEY="${{ vars.WIREBRAKE_LISTS_KEY }}"
       # Play Store bundle, signed with the upload key from repository
       # secrets. Runs only on version tags (v0.4.1, ...) and only when
       # the secrets exist. Secrets: ANDROID_KEYSTORE_BASE64 (base64 of
@@ -64,6 +67,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           COUNTERS_URL: ${{ vars.WIREBRAKE_COUNTERS_URL }}
+          LISTS_KEY: ${{ vars.WIREBRAKE_LISTS_KEY }}
         run: |
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
           cat > android/key.properties <<PROPS
@@ -73,7 +77,8 @@ jobs:
           keyPassword=$KEY_PASSWORD
           PROPS
           flutter build appbundle --release \
-            --dart-define=WIREBRAKE_COUNTERS_URL="$COUNTERS_URL"
+            --dart-define=WIREBRAKE_COUNTERS_URL="$COUNTERS_URL" \
+            --dart-define=WIREBRAKE_LISTS_KEY="$LISTS_KEY"
           rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
       - name: Upload App Bundle (tags only)
         if: startsWith(github.ref, 'refs/tags/v') && env.HAS_KEYSTORE == 'true'
@@ -85,5 +90,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: WireBrake-APKs
-          path: app/build/app/outputs/flutter-apk/*.apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
