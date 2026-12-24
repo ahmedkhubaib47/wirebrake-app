@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Draft for WireBrake 3.1.0.** Takes effect when 3.1.0 is released.
+**Draft for WireBrake 4.0.0.** Takes effect when 4.0.0 is released.
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -92,6 +92,19 @@ up WireBrake again, including the safe word.
   it, and it never includes the message you checked. Alerts
   composed through SMS or the share sheet are sent by your own
   messaging apps and carrier, under their terms.
+- **Live family alerts (off until you link a phone).** An alert goes
+  through the server named in the link code. The server receives two
+  random phone ids, a word from a fixed list (such as "help" or "stop"),
+  a rough amount range, the way of paying, and the time. It never
+  receives names, phone numbers, or messages, and deletes alerts after 7
+  days and unused links after 180. The name and number you type for the
+  other person stay on your phone. If instant alerts are set up, the
+  server also keeps an address from Google Firebase that can wake this
+  app; Google then processes that address and technical details of your
+  device. Alerts are sent only when you tap, unless you turn on "Tell them
+  automatically". Removing a link deletes its alerts and phone ids from the
+  server and keeps only a scrambled marker, for up to 180 days, so the
+  other phone learns that the link ended.
 - **"Explain this to me" and read-aloud.** Explanations are produced
   on your device (fixed plain-words templates, and on supported
   devices an on-device model whose output is validated before it is
@@ -133,7 +146,10 @@ up WireBrake again, including the safe word.
 
 - **Internet** — used only for the optional features above. With them
   off (the default), everything else works offline.
-- **Notifications** — asked only when you turn on call warnings.
+- **Notifications** — asked only when you turn on call warnings or link a
+  family phone.
+- **Network state and start after restart** — used only by family alerts,
+  to check when online and after the phone restarts.
 
 WireBrake does not request SMS, call-log, contacts, camera, microphone,
 or location permissions.
@@ -141,12 +157,13 @@ or location permissions.
 ## Deleting your data
 
 **Settings → Delete all my data** removes everything WireBrake has
-stored on the device: settings, the safe word, trusted contacts,
+stored on the device, and asks the family alert server to delete your
+links: settings, the safe word, trusted contacts,
 your saved bank numbers, money lists, recovery progress,
 alert history, brake outcomes, practice quiz scores, any case
 timeline messages, downloaded safety lists, and any saved verdicts. Uninstalling the app also
 removes its on-device data. There is no WireBrake account and no
-server-side copy of your data to delete; if you used the optional
+other server-side copy of your data to delete; if you used the optional
 online second opinion with a server run by someone else, contact
 that operator about anything you sent them.
 

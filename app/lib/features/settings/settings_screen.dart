@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/services/endpoint.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../family_live/family_store.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -76,7 +77,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Delete all WireBrake data?'),
         content: const Text(
-          'This removes your safe word, trusted contacts, bank numbers, '
+          'This removes your safe word, trusted contacts, linked phones, '
+          'bank numbers, '
           'money lists, saved cases, alert history, and settings from '
           'this phone. '
           'It cannot be undone.',
@@ -98,6 +100,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
+    // First, while the links are still readable.
+    await ref.read(familyLiveProvider.notifier).reset();
     await ref.read(localStoreProvider).deleteAll();
     await ref.read(vaultProvider).deleteAll();
     await ref.read(safetyPackProvider.notifier).reset();

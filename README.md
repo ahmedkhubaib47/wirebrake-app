@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **3.1.0 release candidate · Android first.** 3.0.0 was tried on one phone (Pixel 6a). The 3.1.0 screens have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
+> **4.0.0 release candidate · Android first.** 3.0.0 was tried on one phone (Pixel 6a). The screens added since have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -24,6 +24,7 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 |---|---|
 | Simple home | Pressured now, about to pay, already paid, shared a code, or check a message |
 | Help me now | Three steps on one page. Also a home screen button and a quick settings tile |
+| Family alerts | Two linked phones. One tap asks for help; the answer is STOP or a call. Needs a server: [setup](docs/family-alerts.md) |
 | Ask my family | A text that asks for STOP or a call. You send it from your own texting app |
 | My bank's number | Saved once from the card, then one tap from serious warnings |
 | Money I have sent | Adds up payments to one site or person and flags "pay to withdraw" |
@@ -127,7 +128,7 @@ results/   Evaluation reports with bootstrap confidence intervals
 docs/      Taxonomy, safety design, model/data cards, privacy
 ```
 
-The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; the app requests no SMS, call-log, contacts, camera, or microphone permission. It uses Internet for opt-in features, and notifications only if call warnings are turned on.
+The app uses feature-first clean architecture (checker, conversation, safe word, family, brake, drills, Golden Hour recovery plan, settings) with Riverpod state management, go_router navigation, and Material 3. The safe word lives only in device secure storage. Android share-intent intake lets users send text from Messages or WhatsApp straight into the checker; the app requests no SMS, call-log, contacts, camera, or microphone permission. It uses Internet for opt-in features, and notifications only if call warnings or family alerts are turned on.
 
 ## Getting started
 
@@ -167,7 +168,7 @@ pip install -r requirements.txt
 WIREBRAKE_API_KEYS=choose-a-key uvicorn app.main:app --port 8000
 ```
 
-Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `POST /v1/link` (looks an address up on Google Web Risk; needs your own Google key, which may cost money), `GET /v1/bundle` and `GET /v1/bundle/model` (not used by the app), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored.
+Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `POST /v1/link` (looks an address up on Google Web Risk; needs your own Google key, which may cost money), `GET /v1/bundle` and `GET /v1/bundle/model` (not used by the app), `POST /v1/family/*` (live alerts between two linked phones), `POST/GET /v1/alerts` (older family alert relay — risk level and timestamp only). Message content is never logged or stored.
 
 ## Privacy and safety principles
 
@@ -189,7 +190,7 @@ Run from the repository root:
 
 - Engine: `cd engine && dart test` — 448 tests
 - App: `cd app && flutter analyze --no-fatal-infos && flutter test`
-- Backend: `cd backend && python -m pytest -q` — 71 tests
+- Backend: `cd backend && python -m pytest -q` — 92 tests
 - Safety lists: `python -m pytest -q tools/safety_pack` — 7 tests
 - Android helpers: see `app/android/app/src/test/kotlin`
 

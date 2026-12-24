@@ -30,3 +30,6 @@ data/raw/
 
 # Signing keys
 *.pem
+
+# Local alert databases
+backend/*.db

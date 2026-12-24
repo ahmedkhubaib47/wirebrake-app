@@ -1,7 +1,7 @@
 name: wirebrake
 description: "WireBrake - put a brake on the scam before the money moves. On-device scam-message checker for older adults and their families."
 publish_to: 'none'
-version: 3.1.0+13
+version: 4.0.0+14
 
 environment:
   sdk: ^3.10.0
@@ -26,6 +26,9 @@ dependencies:
   # 3.38.5). Revisit when the Flutter SDK is upgraded.
   pdf: '>=3.11.0 <3.12.0'
   printing: '>=5.13.0 <5.14.0'
+  # Signs family alerts, and draws the QR code that links two phones.
+  crypto: ^3.0.6
+  barcode: ^2.2.9
 
 dev_dependencies:
   flutter_test:

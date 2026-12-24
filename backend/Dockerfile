@@ -17,7 +17,8 @@ COPY backend/app ./app
 # WIREBRAKE_MODEL_PATH line (/v1/bundle/model then returns 404).
 COPY data/model_weights.json ./model_weights.json
 ENV WIREBRAKE_MODEL_PATH=/srv/wirebrake/model_weights.json \
-    WIREBRAKE_DB_PATH=/srv/wirebrake/data/alerts.db
+    WIREBRAKE_DB_PATH=/srv/wirebrake/data/alerts.db \
+    WIREBRAKE_FAMILY_DB_PATH=/srv/wirebrake/data/family.db
 
 RUN useradd --system --no-create-home wirebrake \
     && mkdir -p /srv/wirebrake/data \
@@ -29,4 +30,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
 
 # --no-access-log: client IP addresses must not be logged (counters privacy).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+# PORT is set by hosts such as Cloud Run.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

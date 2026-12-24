@@ -5,9 +5,9 @@ name: Backend CI
 on:
   workflow_dispatch:
   push:
-    paths: ["backend/**", "data/counters_contract.json", ".github/workflows/ci-backend.yml"]
+    paths: ["backend/**", "data/counters_contract.json", "data/family_link_vectors.json", ".github/workflows/ci-backend.yml"]
   pull_request:
-    paths: ["backend/**", "data/counters_contract.json"]
+    paths: ["backend/**", "data/counters_contract.json", "data/family_link_vectors.json"]
 
 permissions:
   contents: read

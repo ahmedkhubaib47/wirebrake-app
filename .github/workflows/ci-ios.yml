@@ -60,7 +60,7 @@ jobs:
 
       - name: Build iOS app (unsigned)
         working-directory: app
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --dart-define=WIREBRAKE_FAMILY_URL="${{ vars.WIREBRAKE_FAMILY_URL }}"
 
       - name: Package unsigned build
         working-directory: app

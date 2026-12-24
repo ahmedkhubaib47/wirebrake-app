@@ -8,6 +8,7 @@ import '../features/checker/verdict_screen.dart';
 import '../features/conversation/conversation_screen.dart';
 import '../features/drills/drills_screen.dart';
 import '../features/family/family_screen.dart';
+import '../features/family_live/family_alerts_screen.dart';
 import '../features/help/ask_family_screen.dart';
 import '../features/help/help_now_screen.dart';
 import '../features/help/my_bank_screen.dart';
@@ -87,6 +88,10 @@ GoRouter buildRouter() {
         builder: (c, s) => AskFamilyScreen(
           args: s.extra as AskFamilyArgs? ?? const AskFamilyArgs(),
         ),
+      ),
+      GoRoute(
+        path: '/family-live',
+        builder: (c, s) => const FamilyAlertsScreen(),
       ),
       GoRoute(path: '/my-bank', builder: (c, s) => const MyBankScreen()),
       GoRoute(path: '/money-out', builder: (c, s) => const MoneyOutScreen()),

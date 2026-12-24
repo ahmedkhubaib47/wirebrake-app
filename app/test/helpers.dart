@@ -61,6 +61,7 @@ Future<MemoryVault> pumpApp(
   double textScale = 1,
   Size viewSize = const Size(1200, 3200),
   bool disableAnimations = false,
+  List<Override> overrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -87,6 +88,7 @@ Future<MemoryVault> pumpApp(
         speechServiceProvider.overrideWithValue(
           const UnavailableSpeechService(),
         ),
+        ...overrides,
       ],
       child: const WireBrakeApp(),
     ),

@@ -45,6 +45,20 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Optional instant family alerts. These four values identify a
+        // Firebase project and are not secrets. Without them the app
+        // checks for alerts every 15 minutes instead. See
+        // docs/family-alerts.md.
+        val firebase = mapOf(
+            "google_app_id" to "WIREBRAKE_FIREBASE_APP_ID",
+            "gcm_defaultSenderId" to "WIREBRAKE_FIREBASE_SENDER_ID",
+            "google_api_key" to "WIREBRAKE_FIREBASE_API_KEY",
+            "project_id" to "WIREBRAKE_FIREBASE_PROJECT_ID",
+        ).mapValues { System.getenv(it.value).orEmpty().trim() }
+        if (firebase.values.all { it.isNotEmpty() }) {
+            firebase.forEach { (name, value) -> resValue("string", name, value) }
+        }
     }
 
     signingConfigs {
@@ -79,6 +93,8 @@ dependencies {
     // services. Used only in ImageTools.kt.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    // Wakes the phone for a family alert. Used only in FamilyPush.kt.
+    implementation("com.google.firebase:firebase-messaging:25.0.2")
 }
 
 flutter {

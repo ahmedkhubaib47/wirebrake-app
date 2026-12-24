@@ -15,6 +15,7 @@ never stores message content.
 | GET | `/v1/bundle/model` | API key | Exported TF-IDF + logistic-regression weights JSON, or 404 if the server has none. |
 | POST | `/v1/alerts` | API key | `{family_code, risk_level, timestamp}` → 201. Only the SHA-256 hash of the family code, the risk level, and the timestamp are stored (SQLite). Any extra field (e.g. message content) is rejected with 422. |
 | GET | `/v1/alerts/{family_code}` | API key | Alerts stored for that family code. |
+| POST | `/v1/family/join`, `send`, `poll`, `forget` | the link's own secret | Live alerts between two linked phones. Fixed words, rough amounts, signed by the phones. See `docs/family-alerts.md`. |
 | POST | `/v1/counters` | none (public) | One opt-in anonymous counter event → 201 `{stored: true}`. Enum/banded fields and a calendar date only; see "Anonymous counters" below. |
 | GET | `/v1/stats/public` | none (public) | Aggregate counter counts by event type, outcome, and friction level. Cells with fewer than 10 events are omitted. |
 
@@ -45,6 +46,17 @@ not be logged (see "Anonymous counters"). The Docker image sets it too.
 Model weights are read from `../data/model_weights.json` by default
 (override with `WIREBRAKE_MODEL_PATH`). Without weights the service runs
 rules-only and `/v1/bundle/model` returns 404.
+
+Family alerts also use:
+
+| Variable | Meaning |
+|---|---|
+| `WIREBRAKE_FAMILY_DB_PATH` | Database file. Put it on a permanent disk. |
+| `WIREBRAKE_FAMILY_CODE_PEPPER` | Long random secret, set once. |
+| `WIREBRAKE_FCM_PROJECT` | Firebase project id. Unset: no instant wake-up. |
+| `WIREBRAKE_FCM_SERVICE_ACCOUNT` | Service account JSON, outside Google Cloud only. |
+
+Run one instance: the database is a file and the rate limits are in memory.
 
 ## Run with Docker
 

@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/services/family_link.dart';
 import '../core/services/share_intake.dart';
 import '../features/checker/verdict_screen.dart';
+import '../features/family_live/family_status.dart';
+import '../features/family_live/family_store.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -29,6 +32,8 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
     _router = buildRouter();
     // Never delays the first screen, and never fails out loud.
     unawaited(ref.read(safetyPackProvider.notifier).start());
+    // Family alerts: nothing happens until a phone is linked.
+    unawaited(ref.read(familyLiveProvider.notifier).start());
     // The home screen button or tile was tapped while the app was open.
     _device.onOpenRoute(_openRoute);
     // Keep the original task under the incoming review. Never put text in a URL.
@@ -41,6 +46,45 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
   void _openRoute(String route) {
     if (!mounted || _router.state.matchedLocation == route) return;
     _router.push(route);
+  }
+
+  /// An alert or answer that arrives while the app is open must be seen,
+  /// whatever screen is showing.
+  void _showNews(FamilyNews news) {
+    final context = _router.routerDelegate.navigatorKey.currentContext;
+    if (context == null) {
+      // The first screen is still being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showNews(news);
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
+    final (link, event) = news;
+    final (title, text) = familyNewsWords(link, event);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: Text(title),
+          content: Text(text),
+          actions: [
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialog);
+                if (FamilyKinds.alerts.contains(event.kind)) {
+                  _openRoute('/family-live');
+                }
+              },
+              child: Text(
+                FamilyKinds.alerts.contains(event.kind) ? 'Open' : 'OK',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _openCheckerWith(String text) {
@@ -84,6 +128,9 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    ref.listen(familyLiveProvider.select((s) => s.news), (_, news) {
+      if (news != null) _showNews(news);
+    });
     return MaterialApp.router(
       title: 'WireBrake',
       debugShowCheckedModeBanner: false,

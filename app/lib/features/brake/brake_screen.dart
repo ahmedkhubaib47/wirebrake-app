@@ -10,8 +10,11 @@ import 'package:wirebrake_engine/wirebrake_engine.dart';
 import '../../app/providers.dart';
 import '../../core/services/brake_policy.dart';
 import '../../core/services/counters.dart';
+import '../../core/services/family_link.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../family_live/family_status.dart';
+import '../family_live/family_store.dart';
 import '../help/ask_family_screen.dart';
 import '../help/my_bank_screen.dart';
 import '../recovery/first_call.dart';
@@ -127,6 +130,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   final List<bool?> _answers = List.filled(brakeQuestions.length, null);
   BrakePolicy _policy = BrakePolicy.defaultPolicy;
   Timer? _timer;
+  Timer? _autoTimer;
   Duration? _remaining;
   bool _timerDone = false;
   String? _outcomeRecorded;
@@ -220,6 +224,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _autoTimer?.cancel();
     _amountController.dispose();
     super.dispose();
   }
@@ -296,6 +301,30 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
     }
   }
 
+  /// At the strongest brake, tells linked family without a tap if the
+  /// user turned that on. Waits a moment so a half-typed amount does not
+  /// set it off.
+  void _watchForAutoAlert(int level) {
+    final family = ref.watch(familyLiveProvider);
+    if (!family.auto || !family.ready || level < 3) {
+      _autoTimer?.cancel();
+      _autoTimer = null;
+      return;
+    }
+    _autoTimer ??= Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
+      unawaited(
+        ref
+            .read(familyLiveProvider.notifier)
+            .autoAlert(
+              FamilyKinds.aboutToPay,
+              amount: _amount > 0 ? _amount : null,
+              rail: _typeChosen ? _type.name : null,
+            ),
+      );
+    });
+  }
+
   void _askFamily() {
     context.push(
       '/ask-family',
@@ -337,6 +366,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
     final textTheme = Theme.of(context).textTheme;
     final decision = _decision;
     final level = _effectiveLevel;
+    _watchForAutoAlert(level);
     final extraction = _result?.extraction;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final contacts = ref.watch(contactsProvider);
@@ -650,6 +680,12 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                   ),
                 ],
               ),
+            ),
+          if (level >= 2)
+            FamilyStatus(
+              kind: FamilyKinds.aboutToPay,
+              amount: _amount > 0 ? _amount : null,
+              rail: _typeChosen ? _type.name : null,
             ),
           if (level >= 2)
             SectionCard(

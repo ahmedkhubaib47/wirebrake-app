@@ -11,8 +11,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../core/services/counters.dart';
+import '../../core/services/family_link.dart';
 import '../../core/widgets/common.dart';
 import '../brake/brake_screen.dart';
+import '../family_live/family_status.dart';
+import '../family_live/family_store.dart';
 import '../help/ask_family_screen.dart';
 import '../help/my_bank_screen.dart';
 import 'first_call.dart';
@@ -256,6 +259,11 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     });
     _startTicker();
     _save();
+    unawaited(
+      ref
+          .read(familyLiveProvider.notifier)
+          .autoAlert(FamilyKinds.paid, rail: _rail?.name),
+    );
     unawaited(
       ref
           .read(counterServiceProvider)
@@ -565,6 +573,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
           if (_started && _rail != null) ...[
             const RecoveryScamBanner(),
             _firstCallCard(_rail!),
+            FamilyStatus(kind: FamilyKinds.paid, rail: _rail!.name),
             SectionCard(
               title: 'Your recovery steps',
               icon: Icons.flag_outlined,

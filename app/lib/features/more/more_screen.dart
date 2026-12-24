@@ -74,6 +74,12 @@ class MoreScreen extends StatelessWidget {
       'People and numbers',
       [
         (
+          Icons.notifications_active_outlined,
+          'Family alerts',
+          'Link two phones. They can answer STOP',
+          '/family-live',
+        ),
+        (
           Icons.account_balance_outlined,
           'My bank\'s number',
           'Save it once, call it from any warning',

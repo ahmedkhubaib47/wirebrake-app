@@ -2,6 +2,28 @@
 
 All notable changes to WireBrake are documented here.
 
+## [4.0.0] — release candidate
+
+Live family alerts. Everything in 3.1.0 is included.
+
+Added
+- Family alerts: link two phones with a code, tell the other phone you need
+  help in one tap, and get STOP or a call back. Works from Help me now, the
+  brake, Ask my family, and the steps after paying.
+- Android checks for alerts while the app is closed. The notification has
+  "Say STOP" and call buttons.
+- Optional: alert without a tap at the strongest warnings. Off by default.
+- Server: `/v1/family/*`, which accepts a fixed list of words and rough
+  amounts, never names or messages. Optional Firebase wake-up.
+- Setup guide: docs/family-alerts.md.
+
+Fixed
+- Links repair themselves if the server loses its data.
+
+Needs the owner: a running server, and Firebase for instant alerts. Without
+Firebase an alert can take 15 minutes or longer while the app is closed.
+Not verified: two real phones, a deployed server, and a real push.
+
 ## [3.1.0] — release candidate
 
 For the minute when someone is being pushed to pay, and the hours after.

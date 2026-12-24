@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/services/family_link.dart';
 import '../../core/services/phone_actions.dart';
 import '../../core/widgets/common.dart';
+import '../family_live/family_status.dart';
+import '../family_live/family_store.dart';
 import 'my_bank_screen.dart';
 
 /// "Help me now": one page for the worst minute. Three steps, large
@@ -28,6 +31,10 @@ class _HelpNowScreenState extends ConsumerState<HelpNowScreen> {
   void initState() {
     super.initState();
     _look();
+    // Only if the user turned automatic alerts on.
+    unawaited(
+      ref.read(familyLiveProvider.notifier).autoAlert(FamilyKinds.help),
+    );
     // Only while this page is open: notices when the call has ended.
     _timer = Timer.periodic(const Duration(seconds: 2), (_) => _look());
   }
@@ -84,6 +91,7 @@ class _HelpNowScreenState extends ConsumerState<HelpNowScreen> {
                 ),
               ),
             ),
+          const FamilyStatus(kind: FamilyKinds.help),
           const _Step(
             number: 1,
             title: 'Hang up, or stop typing',

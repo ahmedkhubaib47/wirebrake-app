@@ -16,6 +16,8 @@ The app is fully functional on-device; this service only provides:
                             hash, risk level, and timestamp. Message
                             content is rejected, not stored.
   - GET  /v1/alerts/{code}  list alerts for a family code
+  - POST /v1/family/*       live alerts between two linked phones; no
+                            names, text, or exact amounts (family.py)
   - POST /v1/counters       opt-in anonymous usage counters: enum/banded
                             fields and a calendar date only. No message
                             text, IP address, user agent, identifier, or
@@ -24,7 +26,8 @@ The app is fully functional on-device; this service only provides:
                             suppression (cells under 10 are omitted).
 
 Auth: X-API-Key header on /v1/* when WIREBRAKE_API_KEYS is set
-(comma-separated), EXCEPT the two counter endpoints above: an API key
+(comma-separated), EXCEPT /v1/family/* (each link has its own secret)
+and the two counter endpoints above: an API key
 embedded in a mobile app is extractable and proves nothing, so counters
 rely on strict schema validation plus rate limiting instead. If
 WIREBRAKE_API_KEYS is unset, authenticated endpoints fail closed with
@@ -78,11 +81,12 @@ from .engine import (
     TfidfLogisticScorer,
     check_text,
 )
+from .family import router as family_router
 
 logger = logging.getLogger("wirebrake.backend")
 # Deliberately no request-body logging anywhere in this service.
 
-API_VERSION = "3.0.0"
+API_VERSION = "4.0.0"
 MAX_TEXT_LEN = 20000
 FAMILY_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{5,63}$")
 
@@ -640,6 +644,9 @@ def list_alerts(family_code: str) -> dict:
             for r in rows
         ]
     }
+
+
+app.include_router(family_router)
 
 
 # ------------------------------------------------------------------ counters

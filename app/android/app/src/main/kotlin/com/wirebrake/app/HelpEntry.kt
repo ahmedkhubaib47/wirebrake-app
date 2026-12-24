@@ -20,7 +20,7 @@ internal object HelpEntry {
     const val HELP = "/help"
 
     /** Screens another part of Android may open. Anything else is ignored. */
-    private val ROUTES = setOf(HELP, "/brake", "/recovery")
+    private val ROUTES = setOf(HELP, "/brake", "/recovery", FamilyWatch.ROUTE)
 
     fun routeFrom(intent: Intent?): String? = try {
         allowed(intent?.getStringExtra("route"))
@@ -30,9 +30,9 @@ internal object HelpEntry {
 
     fun allowed(route: String?): String? = route?.takeIf { it in ROUTES }
 
-    fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
+    fun intent(context: Context, route: String = HELP): Intent = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_VIEW)
-        .putExtra("route", HELP)
+        .putExtra("route", route)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun pending(context: Context): PendingIntent = PendingIntent.getActivity(

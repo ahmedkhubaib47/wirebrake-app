@@ -46,6 +46,11 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
                 "readPictures" -> pickPicture(result, many = true)
                 "offerWidget" -> result.success(HelpEntry.offerWidget(activity))
                 "offerTile" -> result.success(HelpEntry.offerTile(activity))
+                "familyWatch" -> {
+                    val on = familyWatch(call.argument<List<Map<String, String>>>("links") ?: emptyList())
+                    result.success(on)
+                }
+                "familyPush" -> FamilyPush.address(activity) { result.success(it) }
                 "loadPack" -> result.success(SafetyStore.load(activity, bytes(call, "key")))
                 "savePack" -> result.success(
                     SafetyStore.save(
@@ -65,6 +70,25 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
         } catch (e: RuntimeException) {
             result.error("unavailable", e.javaClass.simpleName, null)
         }
+    }
+
+    /** Copies the links for the background check. True if it can notify. */
+    private fun familyWatch(links: List<Map<String, String>>): Boolean {
+        FamilyWatch.setLinks(
+            activity,
+            links.map {
+                FamilyLink(
+                    it["secret"].orEmpty(),
+                    it["server"].orEmpty(),
+                    it["phone"].orEmpty(),
+                    it["name"].orEmpty(),
+                    it["number"].orEmpty(),
+                )
+            },
+        )
+        val able = FamilyWatch.canNotify(activity)
+        if (links.isNotEmpty() && !able) askForNotices()
+        return able
     }
 
     private fun bytes(call: MethodCall, name: String): ByteArray =

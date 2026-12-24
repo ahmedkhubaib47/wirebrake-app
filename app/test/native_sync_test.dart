@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wirebrake/core/services/device_service.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 /// Lists that exist twice (Dart and Android) must stay the same.
@@ -42,6 +43,18 @@ void main() {
     };
     expect(kotlin, isNotEmpty);
     expect(queries, kotlin);
+  });
+
+  test('Android can only open screens the app accepts, and all of them', () {
+    final entry = File('$native/HelpEntry.kt').readAsStringSync();
+    final watch = File('$native/FamilyWatch.kt').readAsStringSync();
+    final block = entry.split('ROUTES = setOf(')[1].split(')')[0];
+    final kotlin = {
+      '/help',
+      RegExp('ROUTE = "([^"]+)"').firstMatch(watch)![1]!,
+      for (final m in RegExp('"([^"]+)"').allMatches(block)) m[1]!,
+    };
+    expect(kotlin, DeviceService.openableRoutes);
   });
 
   test('sensitive permissions are never requested', () {

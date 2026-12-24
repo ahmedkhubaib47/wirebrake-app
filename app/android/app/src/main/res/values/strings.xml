@@ -13,4 +13,22 @@
     <string name="call_costly">This number can cost a lot to call. Do not call back unless you know who it is.</string>
     <string name="help_now">Help me now</string>
     <string name="help_widget_description">Opens WireBrake\'s help steps when someone is pressuring you for money</string>
+    <string name="family_channel">Family alerts</string>
+    <string name="family_help_title">%1$s needs your help now</string>
+    <string name="family_help_text">Someone may be pressuring them for money. Call them on the number you already have.</string>
+    <string name="family_pay_title">%1$s may be about to pay a scammer</string>
+    <string name="family_pay_text">WireBrake showed them its strongest warning. Call them now.</string>
+    <string name="family_paid_title">%1$s may have paid a scammer</string>
+    <string name="family_paid_text">The first hours matter. Call them and help them call their bank.</string>
+    <string name="family_stop_title">%1$s says STOP</string>
+    <string name="family_stop_text">Do not pay. Do not read out a code. Hang up first.</string>
+    <string name="family_calling_title">%1$s is calling you</string>
+    <string name="family_calling_text">Hang up any other call and answer.</string>
+    <string name="family_test_title">Test alert from %1$s</string>
+    <string name="family_test_text">Family alerts work on this phone.</string>
+    <string name="family_say_stop">Say STOP</string>
+    <string name="family_call">Call %1$s</string>
+    <string name="family_stop_sent">STOP was sent</string>
+    <string name="family_stop_failed">STOP could not be sent</string>
+    <string name="family_call_now">Now call them. A call works better than a message.</string>
 </resources>

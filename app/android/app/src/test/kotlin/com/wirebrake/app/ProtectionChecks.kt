@@ -31,6 +31,8 @@ fun main(args: Array<String>) {
     check(HelpEntry.allowed("https://evil.example") == null)
     check(HelpEntry.allowed(null) == null)
 
+    familyChecks()
+
     val pair = KeyPairGenerator.getInstance("EC").run {
         initialize(ECGenParameterSpec("secp256r1"))
         generateKeyPair()
@@ -52,4 +54,22 @@ fun main(args: Array<String>) {
         println("PASS: signed pack from the build tool verifies")
     }
     println("PASS: call warnings and safety-list signature")
+}
+
+/** The values in data/family_link_vectors.json. */
+private fun familyChecks() {
+    val secret = "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA"
+    check(FamilyRules.channel(secret) == "f2de210e0c850540f87541c4e90cf130e51beaa5971df0a4473a91bd5c2ae8b7")
+    val e = FamilyEvent(
+        "0f".repeat(16), "help", "", "500_5000", "gift_card", 1798092000, "11".repeat(16),
+        "45c915e11cf8c008a21ac2e5875c2a74f39695ca1c80ae48d2c655f86e68317f",
+    )
+    check(FamilyRules.genuine(secret, e))
+    check(!FamilyRules.genuine(secret, e.copy(kind = "stop")))
+    check(!FamilyRules.genuine("other", e))
+    check(FamilyRules.fresh(e, 1798092060))
+    check(!FamilyRules.fresh(e, 1798092000 + 25 * 3600))
+    check(FamilyRules.receiptId(e.id, e.phone).length == 32)
+    println("receipt ${FamilyRules.receiptId(e.id, "22".repeat(16))}")
+    println("PASS: family alerts")
 }

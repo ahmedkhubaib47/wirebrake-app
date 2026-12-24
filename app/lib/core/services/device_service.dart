@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'family_link.dart';
+
 /// An app found on this phone, for the screen-control check.
 class DeviceApp {
   const DeviceApp({required this.package, required this.label});
@@ -108,8 +110,33 @@ class DeviceService {
   /// phone cannot.
   Future<bool> offerTile() async => await _ask<bool>('offerTile') ?? false;
 
+  /// Gives Android the links to check while the app is closed. An empty
+  /// list stops the check. True when alerts can be shown; null when this
+  /// phone cannot check in the background.
+  Future<bool?> watchFamily(List<FamilyLink> links) =>
+      _ask<bool>('familyWatch', {
+        'links': [
+          for (final link in links)
+            {
+              'secret': link.secret,
+              'server': link.server,
+              'phone': link.phone,
+              'name': link.name,
+              'number': link.number,
+            },
+        ],
+      });
+
+  /// Where the server can wake this phone. Null without Firebase.
+  Future<String?> familyPushAddress() => _ask<String>('familyPush');
+
   /// Screens Android may ask for while the app is open.
-  static const openableRoutes = {'/help', '/brake', '/recovery'};
+  static const openableRoutes = {
+    '/help',
+    '/brake',
+    '/recovery',
+    '/family-live',
+  };
 
   void onOpenRoute(void Function(String route)? handler) {
     _channel.setMethodCallHandler(

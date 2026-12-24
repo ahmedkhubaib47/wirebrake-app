@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../core/services/family_link.dart';
 import '../../core/services/phone_actions.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../family_live/family_status.dart';
 
 /// What the family text is about. Never holds the scammer's message.
 class AskFamilyArgs {
@@ -126,6 +128,10 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
         cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
         children: [
+          FamilyStatus(
+            kind: widget.args.alreadyPaid ? FamilyKinds.paid : FamilyKinds.help,
+            amount: widget.args.amount,
+          ),
           if (asked != null) _waiting(asked),
           SectionCard(
             title: 'Your message',
