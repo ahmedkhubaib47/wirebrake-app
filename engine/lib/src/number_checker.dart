@@ -191,15 +191,18 @@ class NumberChecker {
     return CheckResult(
       status: CheckStatus.unknown,
       subject: shown,
-      headline: 'No reports found for this number',
+      headline: pack.hasNumbers
+          ? 'No reports found for this number'
+          : 'We know nothing about this number',
       reasons: [
         pack.hasNumbers
             ? const CheckReason('no_reports',
                 'That does not mean it is safe. Scammers change numbers '
                     'every day and can fake any number they like.')
             : const CheckReason('no_list',
-                'The complaint list has not been downloaded yet, so we '
-                    'could only check how the number is built.'),
+                'This app has no list of reported numbers yet, so we could '
+                    'only check how the number is built. That does not '
+                    'mean it is safe.'),
         if (_tollFree.contains(area))
           const CheckReason('toll_free',
               'Anyone can rent a toll-free number. It does not mean a real '

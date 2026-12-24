@@ -13,6 +13,19 @@ import 'verdict_screen.dart';
 
 enum CheckKind { message, link, phone }
 
+/// A tab name that shrinks to fit rather than breaking mid-word.
+class _KindLabel extends StatelessWidget {
+  const _KindLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
+}
+
 /// Paste a message, link, or phone number and check it on the device.
 /// The checked content is not stored.
 class CheckerScreen extends ConsumerStatefulWidget {
@@ -184,22 +197,15 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
 
           const SizedBox(height: 12),
           SegmentedButton<CheckKind>(
+            // Words only: with icons, "Message" broke across two lines.
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(
                 value: CheckKind.message,
-                label: Text('Message'),
-                icon: Icon(Icons.message_outlined),
+                label: _KindLabel('Message'),
               ),
-              ButtonSegment(
-                value: CheckKind.link,
-                label: Text('Link'),
-                icon: Icon(Icons.link),
-              ),
-              ButtonSegment(
-                value: CheckKind.phone,
-                label: Text('Phone'),
-                icon: Icon(Icons.phone_outlined),
-              ),
+              ButtonSegment(value: CheckKind.link, label: _KindLabel('Link')),
+              ButtonSegment(value: CheckKind.phone, label: _KindLabel('Phone')),
             ],
             selected: {_kind},
             onSelectionChanged: (selection) => setState(() {
@@ -256,9 +262,10 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
               ),
               style: textTheme.bodyLarge,
               decoration: const InputDecoration(
-                labelText: 'Amount they are asking for (optional)',
+                labelText: 'Amount (optional)',
                 prefixText: '\$ ',
                 helperText: 'Bigger amounts get a stronger warning.',
+                helperMaxLines: 3,
               ),
             ),
           ],

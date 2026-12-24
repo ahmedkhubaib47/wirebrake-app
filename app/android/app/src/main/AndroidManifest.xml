@@ -71,6 +71,27 @@
                 <action android:name="android.telecom.CallScreeningService"/>
             </intent-filter>
         </service>
+        <!-- "Help me now": a home screen button and a quick settings
+             tile. Both only open a screen in the app. -->
+        <receiver android:name=".HelpWidget" android:exported="false"
+            android:label="@string/help_now">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/help_widget_info"/>
+        </receiver>
+        <service
+            android:name=".HelpTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_help_tile"
+            android:label="@string/help_now"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- Ask Play services to fetch the on-device readers at install. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

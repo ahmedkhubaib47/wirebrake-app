@@ -57,7 +57,7 @@ void main() {
     await pumpApp(t);
     await _checkAs(t, 'Phone', '(404) 555-0123');
     expect(find.text('Not known'), findsOneWidget);
-    expect(find.text('No reports found for this number'), findsOneWidget);
+    expect(find.text('We know nothing about this number'), findsOneWidget);
   });
 
   testWidgets('words in the link box get a plain error', (t) async {

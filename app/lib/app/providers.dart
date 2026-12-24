@@ -142,6 +142,27 @@ class ContactsNotifier extends Notifier<List<TrustedContact>> {
   void reset() => state = [];
 }
 
+final banksProvider = NotifierProvider<BanksNotifier, List<SavedBank>>(
+  BanksNotifier.new,
+);
+
+class BanksNotifier extends Notifier<List<SavedBank>> {
+  @override
+  List<SavedBank> build() => ref.watch(localStoreProvider).loadBanks();
+
+  Future<void> add(SavedBank bank) async {
+    state = [...state, bank];
+    await ref.read(localStoreProvider).saveBanks(state);
+  }
+
+  Future<void> remove(String id) async {
+    state = state.where((b) => b.id != id).toList();
+    await ref.read(localStoreProvider).saveBanks(state);
+  }
+
+  void reset() => state = [];
+}
+
 final alertsProvider = NotifierProvider<AlertsNotifier, List<AlertRecord>>(
   AlertsNotifier.new,
 );

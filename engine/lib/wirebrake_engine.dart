@@ -27,6 +27,8 @@
 /// Pure Dart, no runtime dependencies, no network access.
 library;
 
+export 'src/chat_pattern.dart'
+    show ChatPattern, ChatSign, ChatSignHit, raiseForChat, readChat;
 export 'src/check.dart' show CheckReason, CheckResult, CheckStatus;
 export 'src/directory.dart' show OfficialOrg, officialOrgs;
 export 'src/link_checker.dart'
@@ -38,6 +40,8 @@ export 'src/number_checker.dart'
         normalizeUsNumber,
         officialOrgForNumber,
         phonePattern;
+export 'src/money_track.dart'
+    show MoneyPayment, MoneyTrack, MoneyTrackAdvice, adviseOnMoney;
 export 'src/platform_checker.dart' show PlatformAnswers, PlatformChecker;
 export 'src/safety_pack.dart' show ReportedPlatform, SafetyPack;
 export 'src/scam_scripts.dart' show looksSpanish, spanishVerdict;

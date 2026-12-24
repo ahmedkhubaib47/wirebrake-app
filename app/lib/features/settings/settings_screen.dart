@@ -76,8 +76,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Delete all WireBrake data?'),
         content: const Text(
-          'This removes your safe word, trusted contacts, alert '
-          'history, saved verdicts, and settings from this phone. '
+          'This removes your safe word, trusted contacts, bank numbers, '
+          'money lists, saved cases, alert history, and settings from '
+          'this phone. '
           'It cannot be undone.',
         ),
         actions: [
@@ -103,6 +104,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.read(settingsProvider.notifier).reset();
     ref.read(contactsProvider.notifier).reset();
     ref.read(alertsProvider.notifier).reset();
+    ref.read(banksProvider.notifier).reset();
     ref.read(verdictsProvider.notifier).reset();
     ref.invalidate(safeWordSetProvider);
     if (!mounted) return;

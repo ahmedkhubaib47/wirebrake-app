@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Draft for WireBrake 3.0.0.** Takes effect when 3.0.0 is released.
+**Draft for WireBrake 3.1.0.** Takes effect when 3.1.0 is released.
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -33,6 +33,13 @@ work for you:
 - **Trusted contacts you add** — the name, phone number, and
   relationship you type in, so you can alert them with one tap. These
   are never uploaded, and WireBrake does not read your address book.
+- **Your bank's phone number (only if you save one)** — the bank's name
+  and phone number. Never a card or account number.
+- **Money I have sent (only what you type)** — the site or person's name,
+  the amounts and dates, and your answers. Kept in secure storage.
+  WireBrake cannot see your bank account.
+- **Recovery progress** — how and when you paid and which steps you
+  finished, so you can leave and come back.
 - **Case timeline (only messages you add).** If you add a message
   to a case, that message text and its date are stored only on your
   device (secure storage) so the timeline can be shown. This is the
@@ -79,8 +86,10 @@ up WireBrake again, including the safe word.
   rows after 7 days (keeping daily totals), and publishes only
   aggregate groups of 10 or more events. Turning the toggle off
   stops all count sending; the app works fully without it.
-- **Family alerts.** When you alert a trusted contact, the alert
-  carries a risk level and a timestamp, not message content. Alerts
+- **Family alerts and "Ask my family".** An alert carries a risk level
+  and a timestamp. "Ask my family" writes a text with what you told the
+  brake: the kind of story, the amount, and the way to pay. You can change
+  it, and it never includes the message you checked. Alerts
   composed through SMS or the share sheet are sent by your own
   messaging apps and carrier, under their terms.
 - **"Explain this to me" and read-aloud.** Explanations are produced
@@ -133,6 +142,7 @@ or location permissions.
 
 **Settings → Delete all my data** removes everything WireBrake has
 stored on the device: settings, the safe word, trusted contacts,
+your saved bank numbers, money lists, recovery progress,
 alert history, brake outcomes, practice quiz scores, any case
 timeline messages, downloaded safety lists, and any saved verdicts. Uninstalling the app also
 removes its on-device data. There is no WireBrake account and no

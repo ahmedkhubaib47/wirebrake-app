@@ -85,8 +85,54 @@ class _ProtectionScreenState extends ConsumerState<ProtectionScreen>
           : ListView(
               cacheExtent: 10000,
               padding: const EdgeInsets.all(20),
-              children: [_remoteCard(), _callCard(), _listCard()],
+              children: [_helpCard(), _remoteCard(), _callCard(), _listCard()],
             ),
+    );
+  }
+
+  Future<void> _offer(Future<bool> Function() ask) async {
+    final shown = await ask();
+    if (!mounted || shown) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Your phone cannot add it from here. Hold an empty spot on your '
+          'home screen, choose Widgets, then WireBrake.',
+        ),
+      ),
+    );
+  }
+
+  Widget _helpCard() {
+    final textTheme = Theme.of(context).textTheme;
+    if (Theme.of(context).platform != TargetPlatform.android) {
+      return const SizedBox.shrink();
+    }
+    return SectionCard(
+      title: 'Help button',
+      icon: Icons.touch_app_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Put "Help me now" where you can reach it during a call.',
+            style: textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 12),
+          BigButton(
+            label: 'Add to my home screen',
+            icon: Icons.add_to_home_screen,
+            onPressed: () => _offer(_device.offerWidget),
+          ),
+          const SizedBox(height: 10),
+          BigButton(
+            label: 'Add to quick settings',
+            icon: Icons.tune,
+            filled: false,
+            onPressed: () => _offer(_device.offerTile),
+          ),
+        ],
+      ),
     );
   }
 
@@ -142,6 +188,9 @@ class _ProtectionScreenState extends ConsumerState<ProtectionScreen>
 
   Widget _callCard() {
     final textTheme = Theme.of(context).textTheme;
+    // Never promise a check of reports when there is no list to check.
+    final hasNumbers = ref.watch(safetyPackProvider).hasNumbers;
+    final callKinds = hasNumbers ? 'reported or faked' : 'faked or costly';
     return SectionCard(
       title: 'Call warnings',
       icon: Icons.phone_callback_outlined,
@@ -151,12 +200,13 @@ class _ProtectionScreenState extends ConsumerState<ProtectionScreen>
           Text(switch (_calls) {
             CallWarnings.on =>
               'On. You will see a warning when a number that is not in your '
-                  'contacts has been reported or looks faked. Every call '
+                  'contacts ${hasNumbers ? 'has been reported or ' : ''}'
+                  'looks faked or costly. Every call '
                   'still rings. No warning does not mean a call is safe.',
             CallWarnings.muted =>
               'Almost ready. Allow notifications so the warning can appear.',
             CallWarnings.off =>
-              'See a warning when a reported or faked number calls. '
+              'See a warning when a $callKinds number calls. '
                   'WireBrake never blocks a call, never listens, and does '
                   'not keep a call list. Android will ask you to make '
                   'WireBrake your caller ID and spam app, which replaces '

@@ -12,6 +12,9 @@ import '../../core/services/brake_policy.dart';
 import '../../core/services/counters.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../help/ask_family_screen.dart';
+import '../help/my_bank_screen.dart';
+import '../recovery/first_call.dart';
 
 /// How the money would move. Names mirror the engine's PaymentRail plus
 /// creditCard (manual entry only), and match brake_policy.json weights.
@@ -30,7 +33,7 @@ enum PaymentType {
 
 String paymentLabel(PaymentType type) => switch (type) {
   PaymentType.wire => 'Wire transfer',
-  PaymentType.p2p => 'Payment app (Zelle, Venmo, Cash App)',
+  PaymentType.p2p => 'Zelle, Venmo, Cash App',
   PaymentType.giftCard => 'Gift cards',
   PaymentType.crypto => 'Crypto',
   PaymentType.cryptoAtm => 'Crypto ATM',
@@ -115,7 +118,11 @@ class BrakeScreen extends ConsumerStatefulWidget {
 }
 
 class _BrakeScreenState extends ConsumerState<BrakeScreen> {
+  /// Until the user chooses, the brake assumes a wire: the cautious guess.
+  /// Nothing is shown as selected, so nobody reads it as their answer.
   PaymentType _type = PaymentType.wire;
+  bool _typeChosen = false;
+  String get _railName => (_typeChosen ? _type : PaymentType.other).name;
   final TextEditingController _amountController = TextEditingController();
   final List<bool?> _answers = List.filled(brakeQuestions.length, null);
   BrakePolicy _policy = BrakePolicy.defaultPolicy;
@@ -174,7 +181,10 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
     super.initState();
     final extraction = _result?.extraction;
     final extractedType = paymentTypeForRail(extraction?.rail);
-    if (extractedType != null) _type = extractedType;
+    if (extractedType != null) {
+      _type = extractedType;
+      _typeChosen = true;
+    }
     if (extraction?.amountUsd != null) {
       _amountController.text = extraction!.amountUsd!.toStringAsFixed(0);
     }
@@ -200,7 +210,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
               frictionLevel: _effectiveLevel,
               scamType: _result?.typologies.firstOrNull?.id,
               amountUsd: _amount > 0 ? _amount : null,
-              rail: _type.name,
+              rail: _railName,
               policyVersion: _policy.policyVersion,
             ),
           ),
@@ -243,7 +253,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
             at: DateTime.now(),
             outcome: outcome,
             frictionLevel: _effectiveLevel,
-            rail: _type.name,
+            rail: _railName,
             amountBand: amountBand(_amount > 0 ? _amount : null),
           ),
         );
@@ -257,7 +267,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
               frictionLevel: _effectiveLevel,
               scamType: _result?.typologies.firstOrNull?.id,
               amountUsd: _amount > 0 ? _amount : null,
-              rail: _type.name,
+              rail: _railName,
               outcome: outcome,
               policyVersion: _policy.policyVersion,
             ),
@@ -284,6 +294,28 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
         ),
       );
     }
+  }
+
+  void _askFamily() {
+    context.push(
+      '/ask-family',
+      extra: AskFamilyArgs(
+        story: switch (_story) {
+          StoryKind.familyEmergency => 'a family emergency',
+          StoryKind.bankOrPolice => 'protecting my bank account',
+          StoryKind.government => 'a government bill or fine',
+          StoryKind.investment => 'an investment',
+          StoryKind.romanceOrFriend => 'someone I met online',
+          StoryKind.jobOrBusiness => 'a job or business',
+          StoryKind.prizeOrRefund => 'a prize or refund',
+          StoryKind.techSupport => 'fixing my computer or phone',
+          _ => null,
+        },
+        amount: _amount > 0 ? _amount : null,
+        way: _typeChosen ? paymentWords(_type) : null,
+        level: _result?.level.name,
+      ),
+    );
   }
 
   Future<void> _callElderFraudHotline() async {
@@ -454,13 +486,18 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                     for (final type in PaymentType.values)
                       ChoiceChip(
                         label: Text(paymentLabel(type)),
-                        selected: _type == type,
-                        onSelected: (_) => setState(() => _type = type),
+                        selected: _typeChosen && _type == type,
+                        onSelected: (_) => setState(() {
+                          _type = type;
+                          _typeChosen = true;
+                        }),
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text(paymentWarning(_type), style: textTheme.bodyLarge),
+                if (_typeChosen) ...[
+                  const SizedBox(height: 12),
+                  Text(paymentWarning(_type), style: textTheme.bodyLarge),
+                ],
               ],
             ),
           ),
@@ -476,9 +513,8 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
               decoration: const InputDecoration(
                 labelText: 'Amount in dollars',
                 prefixText: '\$ ',
-                helperText:
-                    'Bigger amounts on hard-to-undo rails get a '
-                    'stronger brake.',
+                helperText: 'Bigger amounts get a stronger brake.',
+                helperMaxLines: 3,
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -508,11 +544,9 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                 Text(
                   _result == null
                       ? 'No message was checked, so WireBrake uses a '
-                            'cautious middle risk. Brake policy '
-                            '${decision.policyVersion}.'
+                            'cautious middle risk.'
                       : 'Based on the checked message, the amount, '
-                            'and how hard this payment is to undo. '
-                            'Brake policy ${decision.policyVersion}.',
+                            'and how hard this payment is to undo.',
                   style: textTheme.bodyMedium,
                 ),
                 if (decision.expectedLoss != null && level >= 1) ...[
@@ -621,7 +655,18 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
             SectionCard(
               title: 'Words you can use',
               icon: Icons.record_voice_over_outlined,
-              child: Text(callbackScript, style: textTheme.bodyLarge),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(callbackScript, style: textTheme.bodyLarge),
+                  const SizedBox(height: 12),
+                  BigButton(
+                    label: 'Ask my family before I pay',
+                    icon: Icons.sms_outlined,
+                    onPressed: _askFamily,
+                  ),
+                ],
+              ),
             ),
           if (level >= 3)
             SectionCard(
@@ -642,15 +687,21 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                         ? 'Set up a trusted contact'
                         : 'Check with ${contacts.first.name}',
                     icon: Icons.people_outline,
-                    onPressed: () => context.push('/family?level=danger'),
+                    onPressed: contacts.isEmpty
+                        ? () => context.push('/family')
+                        : _askFamily,
                   ),
                   const SizedBox(height: 12),
-                  BigButton(
-                    label: 'Call my bank fraud line (number on my card)',
-                    icon: Icons.call_outlined,
-                    filled: false,
-                    onPressed: _callBankFraudLine,
-                  ),
+                  if (ref.watch(banksProvider).isEmpty) ...[
+                    BigButton(
+                      label: 'Call my bank fraud line (number on my card)',
+                      icon: Icons.call_outlined,
+                      filled: false,
+                      onPressed: _callBankFraudLine,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  const CallMyBank(),
                   const SizedBox(height: 12),
                   BigButton(
                     label: 'National Elder Fraud Hotline 1-833-372-8311',

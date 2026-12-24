@@ -1,0 +1,60 @@
+# Builds, checks, signs, and publishes the safety lists each weekday to
+# the `data-pack` branch, which the app downloads as plain files.
+#
+# Does nothing until the secret SAFETY_LISTS_PRIVATE_KEY exists. Setup:
+# docs/safety-lists.md.
+name: Safety lists
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 19 * * 1-5" # after the FTC's usual noon (Eastern) update
+
+permissions:
+  contents: write
+
+concurrency:
+  group: safety-lists
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SAFETY_LISTS_PRIVATE_KEY: ${{ secrets.SAFETY_LISTS_PRIVATE_KEY }}
+    steps:
+      - id: ready
+        run: |
+          if [ -n "$SAFETY_LISTS_PRIVATE_KEY" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No signing key yet; nothing published."
+          fi
+      - if: steps.ready.outputs.yes
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.yes
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build and sign
+        if: steps.ready.outputs.yes
+        env:
+          LISTS_KEY: ${{ vars.WIREBRAKE_LISTS_KEY }}
+        run: |
+          pip install cryptography pytest
+          python -m pytest -q tools/safety_pack
+          if git fetch --depth 1 origin data-pack; then
+            git show FETCH_HEAD:pack.json > previous.json
+          fi
+          python tools/safety_pack/build_pack.py --out dist \
+            --previous previous.json --public-key "$LISTS_KEY"
+      - name: Publish
+        if: steps.ready.outputs.yes
+        run: |
+          cd dist
+          git init -q -b data-pack
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pack.json pack.sig
+          git commit -qm "Safety lists $(date -u +%F)"
+          git push -q --force \
+            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data-pack

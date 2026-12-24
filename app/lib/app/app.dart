@@ -21,6 +21,7 @@ class WireBrakeApp extends ConsumerStatefulWidget {
 class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
   late final GoRouter _router;
   final ShareIntake _shareIntake = ShareIntake();
+  late final _device = ref.read(deviceServiceProvider);
 
   @override
   void initState() {
@@ -28,11 +29,18 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
     _router = buildRouter();
     // Never delays the first screen, and never fails out loud.
     unawaited(ref.read(safetyPackProvider.notifier).start());
+    // The home screen button or tile was tapped while the app was open.
+    _device.onOpenRoute(_openRoute);
     // Keep the original task under the incoming review. Never put text in a URL.
     _shareIntake.onSharedText(_openCheckerWith);
     _shareIntake.initialSharedText().then((text) {
       if (text != null && text.trim().isNotEmpty) _openCheckerWith(text);
     });
+  }
+
+  void _openRoute(String route) {
+    if (!mounted || _router.state.matchedLocation == route) return;
+    _router.push(route);
   }
 
   void _openCheckerWith(String text) {
@@ -68,6 +76,7 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
   @override
   void dispose() {
     _shareIntake.dispose();
+    _device.onOpenRoute(null);
     _router.dispose();
     super.dispose();
   }

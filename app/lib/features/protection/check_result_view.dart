@@ -77,7 +77,11 @@ class CheckResultView extends StatelessWidget {
               if (result.subject.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  defangForDisplay(result.subject),
+                  // The user typed the number, so show it readably. Links
+                  // stay broken up so they cannot be followed.
+                  result.subject.contains(RegExp('[a-z]'))
+                      ? defangForDisplay(result.subject)
+                      : result.subject,
                   textAlign: TextAlign.center,
                   style: textTheme.bodyLarge,
                 ),

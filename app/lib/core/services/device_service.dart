@@ -96,6 +96,37 @@ class DeviceService {
   /// available. Empty: no words found.
   Future<String?> readPicture() => _ask<String>('readPicture');
 
+  /// Words from several pictures, in the order chosen. Same results as
+  /// [readPicture].
+  Future<String?> readPictures() => _ask<String>('readPictures');
+
+  /// Offers the "Help me now" button for the phone's home screen. False
+  /// when this phone cannot.
+  Future<bool> offerWidget() async => await _ask<bool>('offerWidget') ?? false;
+
+  /// Offers the "Help me now" tile for quick settings. False when this
+  /// phone cannot.
+  Future<bool> offerTile() async => await _ask<bool>('offerTile') ?? false;
+
+  /// Screens Android may ask for while the app is open.
+  static const openableRoutes = {'/help', '/brake', '/recovery'};
+
+  void onOpenRoute(void Function(String route)? handler) {
+    _channel.setMethodCallHandler(
+      handler == null
+          ? null
+          : (call) async {
+              final route = call.arguments;
+              if (call.method == 'openRoute' &&
+                  route is String &&
+                  openableRoutes.contains(route)) {
+                handler(route);
+              }
+              return null;
+            },
+    );
+  }
+
   /// The last saved safety lists, only if the signature still verifies.
   Future<String?> loadPack(Uint8List key) =>
       _ask<String>('loadPack', {'key': key});

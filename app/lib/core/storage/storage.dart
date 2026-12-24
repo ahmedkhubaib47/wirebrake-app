@@ -116,6 +116,26 @@ class TrustedContact {
   );
 }
 
+/// The bank's own phone number, typed by the user from their card. Only a
+/// name and a public phone number: never a card or account number.
+class SavedBank {
+  const SavedBank({required this.id, required this.name, required this.phone});
+
+  final String id;
+  final String name;
+
+  /// Ten digits.
+  final String phone;
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'phone': phone};
+
+  factory SavedBank.fromJson(Map<String, dynamic> json) => SavedBank(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    phone: json['phone'] as String,
+  );
+}
+
 /// Record that an alert was composed for a contact. Contains no message
 /// content, only the risk level and time.
 class AlertRecord {
@@ -217,6 +237,8 @@ class LocalStore {
   static const _alertsKey = 'alerts';
   static const _verdictsKey = 'verdicts';
   static const _brakeOutcomesKey = 'brake_outcomes';
+  static const _banksKey = 'banks';
+  static const _recoveryKey = 'recovery_progress';
 
   AppSettings loadSettings() {
     final raw = _prefs.getString(_settingsKey);
@@ -238,6 +260,33 @@ class LocalStore {
     _contactsKey,
     jsonEncode(contacts.map((c) => c.toJson()).toList()),
   );
+
+  List<SavedBank> loadBanks() =>
+      _loadList(_banksKey, (json) => SavedBank.fromJson(json));
+
+  Future<void> saveBanks(List<SavedBank> banks) => _prefs.setString(
+    _banksKey,
+    jsonEncode(banks.map((b) => b.toJson()).toList()),
+  );
+
+  /// Where the user was in the recovery steps: how and when they paid,
+  /// and which steps are done. No names or amounts.
+  Map<String, dynamic>? loadRecovery() {
+    try {
+      final raw = _prefs.getString(_recoveryKey);
+      return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveRecovery(Map<String, dynamic>? progress) async {
+    if (progress == null) {
+      await _prefs.remove(_recoveryKey);
+    } else {
+      await _prefs.setString(_recoveryKey, jsonEncode(progress));
+    }
+  }
 
   List<AlertRecord> loadAlerts() =>
       _loadList(_alertsKey, (json) => AlertRecord.fromJson(json));

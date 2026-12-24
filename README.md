@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **3.0.0 release candidate · Android first.** Not yet tested on real phones. What is new: [changelog](CHANGELOG.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
+> **3.1.0 release candidate · Android first.** 3.0.0 was tried on one phone (Pixel 6a). The 3.1.0 screens have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -22,7 +22,13 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 
 | Feature | What it does |
 |---|---|
-| Three-door home | One calm home screen with three clear doors: check a message, start the brake before sending money, or get help if something already happened |
+| Simple home | Pressured now, about to pay, already paid, shared a code, or check a message |
+| Help me now | Three steps on one page. Also a home screen button and a quick settings tile |
+| Ask my family | A text that asks for STOP or a call. You send it from your own texting app |
+| My bank's number | Saved once from the card, then one tap from serious warnings |
+| Money I have sent | Adds up payments to one site or person and flags "pay to withdraw" |
+| Whole-chat check | Several screenshots or pasted text, checked for a slow pattern from stranger to money |
+| Private help card | A card to show at a bank or store, with a second page of private questions for staff |
 | Message, link, and number checker | Paste or share text, a link, or a number; the verdict quotes the exact red-flag words as evidence, defanged for display so a scammer's link or number is never tappable inside the warning |
 | Link check | Who owns the address, lookalikes of 40+ companies and agencies, hidden destinations, shorteners, reported sites. Never opens the link |
 | Phone number check | Official listings, FTC complaint counts, faked and costly numbers. "No reports" is never shown as safe |
@@ -40,7 +46,7 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | Case timeline | Add messages from one unfolding conversation; stages are named (first contact → payment request → secrecy), with a marker where risk turned red; stored only on the device, one-tap delete |
 | Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted; calibration 0.4.0); when the score is in the middle and no warning sign was found, the app says "We can't tell" instead of guessing (the v0.4 map leaves that band nearly empty on evaluation corpora — recorded, not hidden) |
 | Explain this to me | Plain-words explanation of every verdict from quoted evidence, with read-aloud; generated text can never change the verdict or supply phone numbers/links |
-| Golden Hour recovery plan | Concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
+| Golden Hour recovery plan | Who to call first and what to say, then concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
 
 ## How detection works
@@ -161,7 +167,7 @@ pip install -r requirements.txt
 WIREBRAKE_API_KEYS=choose-a-key uvicorn app.main:app --port 8000
 ```
 
-Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `POST /v1/link` (looks an address up on Google Web Risk; needs your own Google key, which may cost money), `GET /v1/bundle` and `GET /v1/bundle/model` (not used by the 3.0 app), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored.
+Endpoints: `GET /health`, `POST /v1/check` (taxonomy-constrained second opinion with quoted evidence), `POST /v1/link` (looks an address up on Google Web Risk; needs your own Google key, which may cost money), `GET /v1/bundle` and `GET /v1/bundle/model` (not used by the app), `POST/GET /v1/alerts` (family alert relay — risk level and timestamp only). Message content is never logged or stored.
 
 ## Privacy and safety principles
 

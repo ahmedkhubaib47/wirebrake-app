@@ -4,99 +4,149 @@ import '../../core/widgets/accessible.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
+
+  static const _groups = <(String, List<(IconData, String, String?, String)>)>[
+    (
+      'Check something',
+      [
+        (
+          Icons.forum_outlined,
+          'Check a whole conversation',
+          'Look for a slow pattern across a chat',
+          '/conversation',
+        ),
+        (
+          Icons.trending_up,
+          'Check an investment or app',
+          'Trading, crypto, betting, online jobs',
+          '/platform',
+        ),
+        (
+          Icons.compare_arrows,
+          'Compare payment requests',
+          'Did the bank details change?',
+          '/compare',
+        ),
+        (
+          Icons.qr_code_scanner,
+          'Check a QR code',
+          'Preview safely, never opens',
+          '/qr',
+        ),
+      ],
+    ),
+    (
+      'Before you pay',
+      [
+        (
+          Icons.pan_tool_outlined,
+          'Help me now',
+          'Three steps when someone is pushing you',
+          '/help',
+        ),
+        (
+          Icons.savings_outlined,
+          'Money I have sent',
+          'Add up payments to one site or person',
+          '/money-out',
+        ),
+        (
+          Icons.badge_outlined,
+          'Show the private help card',
+          'Hand it to a bank teller or store clerk',
+          '/teller',
+        ),
+        (
+          Icons.phone_in_talk_outlined,
+          'Someone just called me',
+          null,
+          '/call-aftercare',
+        ),
+        (
+          Icons.rule_outlined,
+          'My payment rules',
+          'Rules you choose, in plain words',
+          '/payment-rules',
+        ),
+      ],
+    ),
+    (
+      'People and numbers',
+      [
+        (
+          Icons.account_balance_outlined,
+          'My bank\'s number',
+          'Save it once, call it from any warning',
+          '/my-bank',
+        ),
+        (
+          Icons.phone_forwarded_outlined,
+          'Official numbers',
+          'Banks, Medicare, Social Security',
+          '/official',
+        ),
+        (Icons.people_outline, 'People I trust', 'Trusted contacts', '/family'),
+        (
+          Icons.sms_outlined,
+          'Ask my family',
+          'Text one person before you pay',
+          '/ask-family',
+        ),
+        (
+          Icons.visibility_outlined,
+          'Ask for a second look',
+          'Preview a message to someone you trust',
+          '/second-look',
+        ),
+        (Icons.key_outlined, 'Family safe word', null, '/safeword'),
+      ],
+    ),
+    (
+      'This phone',
+      [
+        (
+          Icons.security_outlined,
+          'Phone protection',
+          'Call warnings and the help button',
+          '/protection',
+        ),
+        (
+          Icons.folder_outlined,
+          'Saved cases',
+          'Case timeline on this phone',
+          '/case',
+        ),
+        (Icons.school_outlined, 'Practice', 'Practice drills', '/drills'),
+        (Icons.settings_outlined, 'Settings', null, '/settings'),
+      ],
+    ),
+  ];
+
   @override
-  Widget build(BuildContext c) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('More')),
     body: ListView(
       cacheExtent: 10000,
       padding: const EdgeInsets.all(20),
       children: [
-        ChoiceRow(
-          icon: Icons.trending_up,
-          label: 'Check an investment or app',
-          subtitle: 'Trading, crypto, betting, online jobs',
-          onTap: () => c.push('/platform'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.phone_forwarded_outlined,
-          label: 'Official numbers',
-          subtitle: 'Banks, Medicare, Social Security',
-          onTap: () => c.push('/official'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.security_outlined,
-          label: 'Phone protection',
-          subtitle: 'Call warnings and screen-control apps',
-          onTap: () => c.push('/protection'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.people_outline,
-          label: 'People I trust',
-          subtitle: 'Trusted contacts and family safe word',
-          onTap: () => c.push('/family'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.people_outline,
-          label: 'Ask for a second look',
-          subtitle: 'Preview a message to someone you trust',
-          onTap: () => c.push('/second-look'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.rule_outlined,
-          label: 'My payment rules',
-          subtitle: 'Rules you choose, in plain words',
-          onTap: () => c.push('/payment-rules'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.key_outlined,
-          label: 'Family safe word',
-          onTap: () => c.push('/safeword'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.folder_outlined,
-          label: 'Saved cases',
-          subtitle: 'Case timeline on this phone',
-          onTap: () => c.push('/case'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.school_outlined,
-          label: 'Practice',
-          subtitle: 'Practice drills',
-          onTap: () => c.push('/drills'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.forum_outlined,
-          label: 'Check a whole conversation',
-          onTap: () => c.push('/conversation'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.phone_in_talk_outlined,
-          label: 'Someone just called me',
-          onTap: () => c.push('/call-aftercare'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.qr_code_scanner,
-          label: 'Check a QR code',
-          subtitle: 'Preview safely, never opens',
-          onTap: () => c.push('/qr'),
-        ),
-        const SizedBox(height: 12),
-        ChoiceRow(
-          icon: Icons.settings_outlined,
-          label: 'Settings',
-          onTap: () => c.push('/settings'),
-        ),
+        for (final (heading, rows) in _groups) ...[
+          Semantics(
+            header: true,
+            child: Text(heading, style: Theme.of(context).textTheme.titleLarge),
+          ),
+          const SizedBox(height: 10),
+          for (final (icon, label, subtitle, route) in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: ChoiceRow(
+                icon: icon,
+                label: label,
+                subtitle: subtitle,
+                onTap: () => context.push(route),
+              ),
+            ),
+          const SizedBox(height: 12),
+        ],
       ],
     ),
   );

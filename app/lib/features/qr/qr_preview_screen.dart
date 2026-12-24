@@ -34,9 +34,9 @@ class _State extends ConsumerState<QrPreviewScreen> {
     final text = await ref.read(deviceServiceProvider).scanQr();
     if (!mounted) return;
     if (text == null || text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No code was scanned.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No code was scanned.')));
       return;
     }
     _controller.text = text;
@@ -58,8 +58,8 @@ class _State extends ConsumerState<QrPreviewScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           const Text(
-            'Paste what the code contains. A code that scans is not '
-            'proof it is genuine. WireBrake will not open links, '
+            'Scan the code, or paste what it contains. A code that scans is '
+            'not proof it is genuine. WireBrake will not open links, '
             'join networks, call numbers, or start payments.',
             style: TextStyle(fontSize: 21, height: 1.4),
           ),

@@ -8,10 +8,15 @@ import '../features/checker/verdict_screen.dart';
 import '../features/conversation/conversation_screen.dart';
 import '../features/drills/drills_screen.dart';
 import '../features/family/family_screen.dart';
+import '../features/help/ask_family_screen.dart';
+import '../features/help/help_now_screen.dart';
+import '../features/help/my_bank_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/money/money_out_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/exposure/exposure_screen.dart';
 import '../features/trusted/call_aftercare_screen.dart';
+import '../features/teller/bank_staff_screen.dart';
 import '../features/teller/teller_card_screen.dart';
 import '../features/trusted/second_look_screen.dart';
 import '../features/trusted/payment_rules_screen.dart';
@@ -76,6 +81,16 @@ GoRouter buildRouter() {
         path: '/recovery',
         builder: (context, state) => const RecoveryScreen(),
       ),
+      GoRoute(path: '/help', builder: (c, s) => const HelpNowScreen()),
+      GoRoute(
+        path: '/ask-family',
+        builder: (c, s) => AskFamilyScreen(
+          args: s.extra as AskFamilyArgs? ?? const AskFamilyArgs(),
+        ),
+      ),
+      GoRoute(path: '/my-bank', builder: (c, s) => const MyBankScreen()),
+      GoRoute(path: '/money-out', builder: (c, s) => const MoneyOutScreen()),
+      GoRoute(path: '/bank-staff', builder: (c, s) => const BankStaffScreen()),
       GoRoute(path: '/teller', builder: (c, s) => const TellerCardScreen()),
       GoRoute(
         path: '/second-look',
@@ -88,8 +103,7 @@ GoRouter buildRouter() {
       GoRoute(path: '/qr', builder: (c, s) => const QrPreviewScreen()),
       GoRoute(
         path: '/check-result',
-        builder: (c, s) =>
-            CheckResultScreen(args: s.extra! as CheckResultArgs),
+        builder: (c, s) => CheckResultScreen(args: s.extra! as CheckResultArgs),
       ),
       GoRoute(path: '/platform', builder: (c, s) => const PlatformScreen()),
       GoRoute(path: '/official', builder: (c, s) => const OfficialScreen()),

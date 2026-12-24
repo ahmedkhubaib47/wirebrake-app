@@ -13,6 +13,8 @@ import '../../core/services/speech_service.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 import '../brake/brake_screen.dart';
+import '../help/ask_family_screen.dart';
+import '../help/my_bank_screen.dart';
 
 /// Verdict presentation: word + icon + color, never color alone.
 ///
@@ -53,8 +55,11 @@ class VerdictArgs {
     required this.sourceLabel,
     this.perMessageNotes = const [],
     this.earlierConcern = false,
+    this.chatSigns = const [],
   });
 
+  /// Signs across a whole chat, in order (conversation check only).
+  final List<ChatSignHit> chatSigns;
   final AnalysisResult result;
   final String checkedText;
   final String sourceLabel;
@@ -191,8 +196,39 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
         SectionCard(
           title: 'What to do next',
           icon: Icons.flag_outlined,
-          child: Text(result.nextStep, style: textTheme.bodyLarge),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StepList(result.nextStep),
+              if (result.level == RiskLevel.danger) ...[
+                const SizedBox(height: 12),
+                const CallMyBank(),
+              ],
+            ],
+          ),
         ),
+        if (args.chatSigns.isNotEmpty)
+          SectionCard(
+            title: 'How this chat went',
+            icon: Icons.timeline_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, sign) in args.chatSigns.indexed) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  Text(sign.sign.label, style: textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  EvidenceQuote(text: sign.quote),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  'Each of these can be innocent. Several together are how '
+                  'slow scams work.',
+                  style: textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
         if (looksSpanish(args.checkedText))
           SectionCard(
             title: 'En español',
@@ -310,7 +346,13 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
         BigButton(
           label: 'Alert a trusted contact',
           icon: Icons.people_outline,
-          onPressed: () => context.push('/family?level=${result.level.name}'),
+          onPressed: () => context.push(
+            '/ask-family',
+            extra: AskFamilyArgs(
+              amount: result.extraction?.amountUsd,
+              level: result.level.name,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         BigButton(

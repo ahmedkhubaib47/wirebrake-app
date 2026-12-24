@@ -360,25 +360,25 @@ class ScamEngine {
             'real payment can wait a day, and a mistaken one may not '
             'come back.'
         : (amountUsd != null && amountUsd >= 1000)
-            ? ' Because of the amount involved, double-check the '
-                'recipient details before sending.'
+            ? ' Check who is really getting the money before you send '
+                'it.'
             : '';
     switch (level) {
       case RiskLevel.danger:
-        return 'Put a brake on this: pause, do not send money, do not '
-            'click links, and do not read out any codes. Hang up or stop '
-            'replying, then verify through a channel you already trust — '
-            'call the person or bank on a number you know, or ask for '
-            'your family safe word. Alert a trusted contact and tell '
-            'them what happened before doing anything else. If money '
-            'has already moved, call your bank right away.$amountNote';
+        // Short sentences: the app shows each one as a numbered step.
+        // No amount note here. "Double-check the recipient" is advice
+        // for a real payment, never for a scam.
+        return 'Hang up or stop replying, and pause: do not send money, '
+            'open links, or read out codes. '
+            'Call the person or company on a number you already had, or '
+            'ask for your family safe word. '
+            'Tell a trusted contact before you do anything else. '
+            'If you already paid, call your bank now.';
       case RiskLevel.suspicious:
-        return 'Pause before you act. Check who is really asking: call '
-            'the person, bank, or company on a number you already have '
-            '(not one from this message), or use your family safe word. '
-            'Do not use links, numbers, or payment details from the '
-            'message itself, and consider asking a trusted contact to '
-            'look at it with you.$amountNote';
+        return 'Pause before you act. '
+            'Call the person, bank, or company on a number you already '
+            'have, not one from this message. '
+            'Ask a trusted contact to look at it with you.$amountNote';
       case RiskLevel.low:
         final moneyNote = hits.any(
           (h) =>

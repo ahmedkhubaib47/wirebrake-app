@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
@@ -11,6 +13,9 @@ import '../../app/providers.dart';
 import '../../core/services/counters.dart';
 import '../../core/widgets/common.dart';
 import '../brake/brake_screen.dart';
+import '../help/ask_family_screen.dart';
+import '../help/my_bank_screen.dart';
+import 'first_call.dart';
 import 'incident_report.dart';
 import 'recovery_steps.dart';
 
@@ -164,6 +169,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
   @override
   void initState() {
     super.initState();
+    _restore();
     loadRecoverySteps()
         .then((data) {
           if (mounted) setState(() => _stepsData = data);
@@ -192,15 +198,64 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     }
   }
 
+  /// Calls to banks take hours. Coming back should not mean starting over.
+  void _restore() {
+    final saved = ref.read(localStoreProvider).loadRecovery();
+    if (saved == null) return;
+    final rail = PaymentType.values
+        .where((t) => t.name == saved['rail'])
+        .firstOrNull;
+    if (rail == null) return;
+    _rail = rail;
+    _paidAt = DateTime.tryParse(saved['paidAt']?.toString() ?? '');
+    final done = saved['done'];
+    if (done is List) _doneStepIds.addAll(done.whereType<String>());
+    _started = true;
+    _startTicker();
+  }
+
+  void _save() {
+    if (!_started) return;
+    unawaited(
+      ref.read(localStoreProvider).saveRecovery({
+        'rail': _rail?.name,
+        'paidAt': _paidAt?.toIso8601String(),
+        'done': _doneStepIds.toList(),
+      }),
+    );
+  }
+
+  void _startOver() {
+    _ticker?.cancel();
+    unawaited(ref.read(localStoreProvider).saveRecovery(null));
+    setState(() {
+      _started = false;
+      _rail = null;
+      _paidAt = null;
+      _doneStepIds.clear();
+    });
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  Future<void> _copy(String text, String said) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said)));
+  }
+
   void _startRecovery() {
     setState(() {
       _started = true;
       _now = DateTime.now();
     });
-    _ticker?.cancel();
-    _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
-    });
+    _startTicker();
+    _save();
     unawaited(
       ref
           .read(counterServiceProvider)
@@ -212,6 +267,11 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
             ),
           ),
     );
+  }
+
+  void _setPaidAt(DateTime at) {
+    setState(() => _paidAt = at);
+    _save();
   }
 
   Future<void> _pickWhen() async {
@@ -228,15 +288,15 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
       initialTime: TimeOfDay.fromDateTime(_paidAt ?? now),
     );
     if (!mounted) return;
-    setState(() {
-      _paidAt = DateTime(
+    _setPaidAt(
+      DateTime(
         date.year,
         date.month,
         date.day,
         time?.hour ?? 12,
         time?.minute ?? 0,
-      );
-    });
+      ),
+    );
   }
 
   String _sincePaymentLabel() {
@@ -321,6 +381,54 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
     }
   }
 
+  Widget _firstCallCard(PaymentType rail) {
+    final textTheme = Theme.of(context).textTheme;
+    final first = firstCall(rail);
+    final script = callScript(
+      type: rail,
+      paidAt: _paidAt,
+      amount: _amountController.text,
+    );
+    return SectionCard(
+      title: first.who,
+      icon: Icons.phone_in_talk_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(first.where, style: textTheme.bodyLarge),
+          if (first.bank) ...[
+            const SizedBox(height: 12),
+            const CallMyBank(filled: true),
+          ],
+          const SizedBox(height: 16),
+          Text('Read this out', style: textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text('"$script"', style: textTheme.bodyLarge),
+          TextButton.icon(
+            onPressed: () => _copy(script, 'Copied.'),
+            icon: const Icon(Icons.copy_outlined),
+            label: const Text('Copy these words'),
+          ),
+          const SizedBox(height: 8),
+          BigButton(
+            label: 'Tell someone I trust',
+            icon: Icons.sms_outlined,
+            filled: false,
+            onPressed: () => context.push(
+              '/ask-family',
+              extra: const AskFamilyArgs(alreadyPaid: true),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: _startOver,
+            icon: const Icon(Icons.restart_alt),
+            label: const Text('Start over'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -380,7 +488,10 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                       ChoiceChip(
                         label: Text(paymentLabel(type)),
                         selected: _rail == type,
-                        onSelected: (_) => setState(() => _rail = type),
+                        onSelected: (_) {
+                          setState(() => _rail = type);
+                          _save();
+                        },
                       ),
                   ],
                 ),
@@ -396,34 +507,27 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                       selected:
                           _paidAt != null &&
                           DateTime.now().difference(_paidAt!).inMinutes < 15,
-                      onSelected: (_) =>
-                          setState(() => _paidAt = DateTime.now()),
+                      onSelected: (_) => _setPaidAt(DateTime.now()),
                     ),
                     ChoiceChip(
                       label: const Text('About an hour ago'),
                       selected: false,
-                      onSelected: (_) => setState(
-                        () => _paidAt = DateTime.now().subtract(
-                          const Duration(hours: 1),
-                        ),
+                      onSelected: (_) => _setPaidAt(
+                        DateTime.now().subtract(const Duration(hours: 1)),
                       ),
                     ),
                     ChoiceChip(
                       label: const Text('Earlier today'),
                       selected: false,
-                      onSelected: (_) => setState(
-                        () => _paidAt = DateTime.now().subtract(
-                          const Duration(hours: 6),
-                        ),
+                      onSelected: (_) => _setPaidAt(
+                        DateTime.now().subtract(const Duration(hours: 6)),
                       ),
                     ),
                     ChoiceChip(
                       label: const Text('Yesterday or earlier'),
                       selected: false,
-                      onSelected: (_) => setState(
-                        () => _paidAt = DateTime.now().subtract(
-                          const Duration(days: 1),
-                        ),
+                      onSelected: (_) => _setPaidAt(
+                        DateTime.now().subtract(const Duration(days: 1)),
                       ),
                     ),
                     ActionChip(
@@ -458,8 +562,9 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
               ],
             ),
           ),
-          if (_started) ...[
+          if (_started && _rail != null) ...[
             const RecoveryScamBanner(),
+            _firstCallCard(_rail!),
             SectionCard(
               title: 'Your recovery steps',
               icon: Icons.flag_outlined,
@@ -495,6 +600,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                               _doneStepIds.remove(steps[i].id);
                             }
                           });
+                          _save();
                           if (done) {
                             unawaited(
                               ref
@@ -542,6 +648,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                   _ReportField(
                     controller: _amountController,
                     label: 'Amount paid',
+                    onChanged: (_) => setState(() {}),
                   ),
                   _ReportField(
                     controller: _payeeController,
@@ -561,6 +668,16 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                     minLines: 3,
                     maxLines: 8,
                   ),
+                  BigButton(
+                    label: 'Copy as text',
+                    icon: Icons.copy_outlined,
+                    filled: false,
+                    onPressed: () => _copy(
+                      incidentReportText(_reportData),
+                      'Copied. Paste it into a report form or email.',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   BigButton(
                     label: 'Share incident report PDF',
                     icon: Icons.share_outlined,
@@ -675,7 +792,10 @@ class _ReportField extends StatelessWidget {
     required this.label,
     this.minLines = 1,
     this.maxLines = 3,
+    this.onChanged,
   });
+
+  final ValueChanged<String>? onChanged;
 
   final TextEditingController controller;
   final String label;
@@ -688,6 +808,7 @@ class _ReportField extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
         controller: controller,
+        onChanged: onChanged,
         minLines: minLines,
         maxLines: maxLines,
         style: Theme.of(context).textTheme.bodyLarge,

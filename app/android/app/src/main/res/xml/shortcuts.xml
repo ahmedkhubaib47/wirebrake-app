@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="help_now" android:enabled="true" android:shortcutShortLabel="@string/help_now" android:shortcutLongLabel="@string/help_now">
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="com.wirebrake.app" android:targetClass="com.wirebrake.app.MainActivity"><extra android:name="route" android:value="/help"/></intent>
+    <categories android:name="android.shortcut.conversation"/>
+  </shortcut>
   <shortcut android:shortcutId="before_pay" android:enabled="true" android:shortcutShortLabel="@string/shortcut_before_pay" android:shortcutLongLabel="@string/shortcut_before_pay">
     <intent android:action="android.intent.action.VIEW" android:targetPackage="com.wirebrake.app" android:targetClass="com.wirebrake.app.MainActivity"><extra android:name="route" android:value="/brake"/></intent>
     <categories android:name="android.shortcut.conversation"/>

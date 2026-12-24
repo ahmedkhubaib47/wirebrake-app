@@ -73,19 +73,21 @@ abstract final class WbRadius {
 }
 
 Color riskColor(RiskLevel level) => switch (level) {
-  RiskLevel.low => WireBrakeColors.safe,
+  // Slate, not green. A green tick reads as "safe", which WireBrake
+  // never knows.
+  RiskLevel.low => WireBrakeColors.textSecondary,
   RiskLevel.suspicious => WireBrakeColors.amber,
   RiskLevel.danger => WireBrakeColors.danger,
 };
 
 Color riskBackground(RiskLevel level) => switch (level) {
-  RiskLevel.low => WireBrakeColors.safeLight,
+  RiskLevel.low => WireBrakeColors.surfaceHigh,
   RiskLevel.suspicious => WireBrakeColors.amberLight,
   RiskLevel.danger => WireBrakeColors.dangerLight,
 };
 
 IconData riskIcon(RiskLevel level) => switch (level) {
-  RiskLevel.low => Icons.check_circle,
+  RiskLevel.low => Icons.info_outline,
   RiskLevel.suspicious => Icons.warning_amber_rounded,
   RiskLevel.danger => Icons.dangerous,
 };
@@ -202,6 +204,61 @@ class BigButton extends StatelessWidget {
               )
             : OutlinedButton(onPressed: onPressed, child: child),
       ),
+    );
+  }
+}
+
+/// A numbered circle, for steps to follow in order.
+class StepNumber extends StatelessWidget {
+  const StepNumber(this.number, {super.key});
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: 17,
+    backgroundColor: WireBrakeColors.navyHeader,
+    child: Text(
+      '$number',
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+      ),
+      textScaler: TextScaler.noScaling,
+    ),
+  );
+}
+
+/// Advice as short numbered steps, one sentence each. One long paragraph
+/// is hard to follow under stress.
+class StepList extends StatelessWidget {
+  const StepList(this.text, {super.key});
+
+  final String text;
+
+  static final _sentence = RegExp(r'(?<=[.!?])\s+');
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    final steps = text.trim().split(_sentence);
+    if (steps.length == 1) return Text(text, style: style);
+    return Column(
+      children: [
+        for (final (i, step) in steps.indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StepNumber(i + 1),
+                const SizedBox(width: 12),
+                Expanded(child: Text(step, style: style)),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

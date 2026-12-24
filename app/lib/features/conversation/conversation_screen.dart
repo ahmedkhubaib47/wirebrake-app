@@ -20,6 +20,29 @@ class ConversationScreen extends ConsumerStatefulWidget {
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final TextEditingController _controller = TextEditingController();
   String? _error;
+  bool _fromPictures = false;
+  bool _reading = false;
+
+  /// Adds the words from several screenshots, in the order chosen.
+  Future<void> _addPictures() async {
+    setState(() => _reading = true);
+    final text = await ref.read(deviceServiceProvider).readPictures();
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      if (text == null) return;
+      if (text.trim().isEmpty) {
+        _error = 'No words found in those pictures.';
+        return;
+      }
+      final before = _controller.text.trim();
+      _controller.text = ScamEngine.clampInput(
+        before.isEmpty ? text : '$before\n$text',
+      );
+      _fromPictures = true;
+      _error = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -34,7 +57,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       return;
     }
     final engine = ref.read(engineProvider);
-    final result = engine.analyze(text);
+    // The slow pattern across the chat can raise the result, never lower it.
+    final pattern = readChat(text);
+    final result = raiseForChat(engine.analyze(text), pattern);
 
     final lines = text
         .split('\n')
@@ -46,14 +71,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     for (var i = 0; i < lines.length; i++) {
       final lineResult = engine.analyze(lines[i]);
       if (lineResult.level == RiskLevel.low) {
-        notes.add('Message ${i + 1}: no warning signs found.');
+        // Words read from pictures are broken lines, not messages.
+        if (!_fromPictures) {
+          notes.add('Message ${i + 1}: no warning signs found.');
+        }
       } else {
         final signs = lineResult.hits
             .map((hit) => signalLabel(hit.type).toLowerCase())
             .toSet()
             .join(', ');
         notes.add(
-          'Message ${i + 1}: ${riskLabel(lineResult.level).toLowerCase()}'
+          '${_fromPictures ? 'Line' : 'Message'} ${i + 1}: ${riskLabel(lineResult.level).toLowerCase()}'
           '${signs.isEmpty ? '' : ' - $signs'}.',
         );
       }
@@ -70,6 +98,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         checkedText: text,
         sourceLabel: 'Conversation check',
         perMessageNotes: notes,
+        chatSigns: pattern.signs.length >= 2 ? pattern.signs : const [],
       ),
     );
   }
@@ -84,11 +113,25 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'Paste the whole conversation, one message per line. '
-            'WireBrake checks the full conversation and each message.',
+            'Add the whole chat, oldest first. WireBrake looks for the slow '
+            'pattern: a friendly stranger, a new app, then money.',
             style: textTheme.bodyLarge,
           ),
           const SizedBox(height: 16),
+          if (Theme.of(context).platform == TargetPlatform.android) ...[
+            BigButton(
+              label: _reading ? 'Reading...' : 'Add screenshots',
+              icon: Icons.add_photo_alternate_outlined,
+              filled: false,
+              onPressed: _reading ? null : _addPictures,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Up to 10 at a time. Hold one picture to choose several.',
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _controller,
             minLines: 8,

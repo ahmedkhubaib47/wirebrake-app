@@ -2,6 +2,45 @@
 
 All notable changes to WireBrake are documented here.
 
+## [3.1.0] — release candidate
+
+For the minute when someone is being pushed to pay, and the hours after.
+
+Added
+- "Help me now": three steps on one page (hang up, do not pay, call someone
+  you know). Opens from home, a home screen button, a quick settings tile,
+  a long press on the app icon, or a call warning. Notices when a call has
+  ended.
+- Ask my family: a short text that asks for STOP or a phone call, then tells
+  you to wait for the answer. You press send in your own texting app.
+- My bank's number: saved once from the card, then one tap from every
+  serious warning. Costly, foreign, and impossible numbers are refused.
+- First-hour help: who to call first for each way of paying, words to read
+  out, and the report as plain text. Your place is kept if you leave.
+- Money I have sent: adds up payments to one site or person and asks
+  whether any money ever came back.
+- Whole-chat check: several screenshots at once, and a view of how the chat
+  moved from stranger to money. It can raise a warning, never lower one.
+- A page for bank and store staff behind the private help card.
+
+Changed
+- Home starts with "Help me now". Less-used tools are under
+  More, in four groups.
+- Next steps are short numbered lines instead of one paragraph.
+- A low result is grey with an information mark, not a green tick.
+- The brake shows nothing as already chosen.
+
+Fixed (found on a Pixel 6a)
+- A clear scam no longer adds "double-check the recipient".
+- An unknown number says "We know nothing about this number" when no list is
+  installed, and call warnings no longer promise a check of reports.
+- "Message" no longer breaks across two lines, and numbers you type are
+  shown normally.
+
+Not included: live alerts between phones, which need a server.
+Not verified: the new screens on a real phone, and call warnings on a live
+call.
+
 ## [3.0.0] — release candidate
 
 Links, phone numbers, and investment platforms now have their own

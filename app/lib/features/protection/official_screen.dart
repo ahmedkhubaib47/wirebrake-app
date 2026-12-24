@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../core/widgets/common.dart';
+import '../help/my_bank_screen.dart';
 
 /// Real callback numbers. Only numbers read on an official page are
 /// listed; everything else points to the user's own card or statement.
@@ -40,6 +41,8 @@ class OfficialScreen extends StatelessWidget {
             'called you, that proves nothing: caller ID can be faked.',
             style: textTheme.bodyLarge,
           ),
+          const SizedBox(height: 14),
+          const CallMyBank(),
           for (final group in groups)
             SectionCard(
               title: group,
@@ -72,7 +75,9 @@ class OfficialScreen extends StatelessWidget {
             ),
           ),
           Text(
-            'Numbers checked on official pages on December 22, 2026.',
+            'Numbers checked on official pages on December 22, 2026. '
+            'WireBrake is not a government app and is not affiliated with '
+            'any agency or bank listed here.',
             style: textTheme.bodyMedium,
           ),
         ],

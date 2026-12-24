@@ -61,6 +61,9 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         if (SharedText.extraFor(intent.action) == null) {
             super.onNewIntent(intent)
+            // The app is already open: move it to the asked-for screen. A
+            // cold start reads the same extra as Flutter's first route.
+            HelpEntry.routeFrom(intent)?.let { deviceChannel?.invokeMethod("openRoute", it) }
             return
         }
         super.onNewIntent(Intent())

@@ -32,10 +32,10 @@ class _HomeState extends ConsumerState<HomeScreen> {
     }
     setState(() => _reading = true);
     final started = await _speech.speak(
-      'How can we help? Choose I am about to pay, I already paid, '
+      'How can we help? Choose Help me now, I am about to pay, I already paid, '
       'I shared a code or personal details, or Check a message. '
       'To check a WhatsApp or text message, select it, choose Share and then WireBrake, or copy and paste it. '
-      'If you feel pressured, use the private help card.',
+      'If someone is pressuring you right now, choose Help me now.',
     );
     if (!mounted || !_reading) return;
     if (!started) {
@@ -58,6 +58,10 @@ class _HomeState extends ConsumerState<HomeScreen> {
     if (_reading) unawaited(_speech.stop());
     super.dispose();
   }
+
+  /// White on the dark "Help me now" row, dark on the pale ones.
+  Color _ink(String route) =>
+      route == '/help' ? Colors.white : WireBrakeColors.textPrimary;
 
   void _open(String route) {
     _stop();
@@ -143,6 +147,12 @@ class _HomeState extends ConsumerState<HomeScreen> {
                       const SizedBox(height: 14),
                       for (final item in const [
                         (
+                          Icons.pan_tool_outlined,
+                          'Help me now',
+                          '/help',
+                          WireBrakeColors.navyHeader,
+                        ),
+                        (
                           Icons.account_balance_wallet_outlined,
                           "I'm about to pay",
                           '/brake',
@@ -182,7 +192,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
                               onTap: () => _open(item.$3),
                               child: Container(
                                 constraints: const BoxConstraints(
-                                  minHeight: 90,
+                                  minHeight: 76,
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -193,7 +203,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
                                     if (!compact) ...[
                                       Icon(
                                         item.$1,
-                                        color: WireBrakeColors.navyHeader,
+                                        color: _ink(item.$3),
                                         size: 34,
                                       ),
                                       const SizedBox(width: 14),
@@ -205,14 +215,21 @@ class _HomeState extends ConsumerState<HomeScreen> {
                                         children: [
                                           Text(
                                             item.$2,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 22,
                                               height: 1.17,
                                               fontWeight: FontWeight.bold,
-                                              color:
-                                                  WireBrakeColors.textPrimary,
+                                              color: _ink(item.$3),
                                             ),
                                           ),
+                                          if (item.$3 == '/help')
+                                            const Text(
+                                              'Someone is pressuring me',
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                color: Colors.white,
+                                              ),
+                                            ),
                                           if (item.$3 == '/checker')
                                             const Text(
                                               'WhatsApp, texts or email',
@@ -225,9 +242,9 @@ class _HomeState extends ConsumerState<HomeScreen> {
                                         ],
                                       ),
                                     ),
-                                    const Icon(
+                                    Icon(
                                       Icons.chevron_right,
-                                      color: WireBrakeColors.textPrimary,
+                                      color: _ink(item.$3),
                                     ),
                                   ],
                                 ),
@@ -235,21 +252,6 @@ class _HomeState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ),
-                      const SizedBox(height: 8),
-                      BigButton(
-                        label: 'Compare payment requests',
-                        icon: Icons.compare_arrows,
-                        filled: false,
-                        onPressed: () => _open('/compare'),
-                      ),
-                      const SizedBox(height: 10),
-                      BigButton(
-                        label: 'Show the private help card',
-                        icon: Icons.badge_outlined,
-                        filled: false,
-                        onPressed: () => _open('/teller'),
-                      ),
-                      const SizedBox(height: 10),
                       Wrap(
                         alignment: WrapAlignment.spaceEvenly,
                         spacing: 6,
@@ -266,6 +268,10 @@ class _HomeState extends ConsumerState<HomeScreen> {
                           TextButton(
                             onPressed: () => _open('/family'),
                             child: const Text('People I trust'),
+                          ),
+                          TextButton(
+                            onPressed: () => _open('/money-out'),
+                            child: const Text('Money I have sent'),
                           ),
                           TextButton(
                             onPressed: () => _open('/drills'),

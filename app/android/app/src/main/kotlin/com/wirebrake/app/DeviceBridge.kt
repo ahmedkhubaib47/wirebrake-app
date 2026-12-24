@@ -42,7 +42,10 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
                     result.success(null)
                 }
                 "scanQr" -> ImageTools.scanQr(activity) { result.success(it) }
-                "readPicture" -> pickPicture(result)
+                "readPicture" -> pickPicture(result, many = false)
+                "readPictures" -> pickPicture(result, many = true)
+                "offerWidget" -> result.success(HelpEntry.offerWidget(activity))
+                "offerTile" -> result.success(HelpEntry.offerTile(activity))
                 "loadPack" -> result.success(SafetyStore.load(activity, bytes(call, "key")))
                 "savePack" -> result.success(
                     SafetyStore.save(
@@ -157,7 +160,7 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
         if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
     }
 
-    private fun pickPicture(result: MethodChannel.Result) {
+    private fun pickPicture(result: MethodChannel.Result, many: Boolean) {
         if (pendingPicture != null) {
             result.success(null)
             return
@@ -167,6 +170,7 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
         val pick = Intent(Intent.ACTION_GET_CONTENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("image/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many)
         try {
             activity.startActivityForResult(pick, REQUEST_PICTURE)
         } catch (_: ActivityNotFoundException) {
@@ -188,12 +192,12 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
             REQUEST_PICTURE -> {
                 val waiting = pendingPicture ?: return true
                 pendingPicture = null
-                val picture = data?.data
-                if (resultCode != Activity.RESULT_OK || picture == null) {
+                val pictures = picturesFrom(data)
+                if (resultCode != Activity.RESULT_OK || pictures.isEmpty()) {
                     waiting.success(null)
                 } else {
                     // An empty string means "opened, but no words found".
-                    ImageTools.readText(activity, picture) { waiting.success(it ?: "") }
+                    readInOrder(pictures, "") { waiting.success(it) }
                 }
             }
             else -> return false
@@ -201,7 +205,30 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
         return true
     }
 
+    private fun picturesFrom(data: Intent?): List<Uri> {
+        val clip = data?.clipData
+        val many = if (clip == null) {
+            emptyList()
+        } else {
+            (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+        }
+        return many.ifEmpty { listOfNotNull(data?.data) }.take(MAX_PICTURES)
+    }
+
+    /** One picture at a time, so a long chat cannot exhaust memory. */
+    private fun readInOrder(left: List<Uri>, soFar: String, done: (String) -> Unit) {
+        val next = left.firstOrNull()
+        if (next == null || soFar.length >= SharedText.MAX_CHARS) {
+            done(soFar.take(SharedText.MAX_CHARS))
+            return
+        }
+        ImageTools.readText(activity, next) { words ->
+            readInOrder(left.drop(1), listOf(soFar, words.orEmpty()).filter { it.isNotEmpty() }.joinToString("\n"), done)
+        }
+    }
+
     companion object {
+        private const val MAX_PICTURES = 10
         const val CHANNEL_NAME = "com.wirebrake.app/device"
         private const val REQUEST_ROLE = 7101
         private const val REQUEST_PICTURE = 7102

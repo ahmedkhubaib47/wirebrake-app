@@ -11,4 +11,6 @@
     <string name="call_reported">People have reported this number. You do not have to answer. Never send money or read out a code.</string>
     <string name="call_faked">The caller ID may be faked. You do not have to answer. Call back on a number you already know.</string>
     <string name="call_costly">This number can cost a lot to call. Do not call back unless you know who it is.</string>
+    <string name="help_now">Help me now</string>
+    <string name="help_widget_description">Opens WireBrake\'s help steps when someone is pressuring you for money</string>
 </resources>

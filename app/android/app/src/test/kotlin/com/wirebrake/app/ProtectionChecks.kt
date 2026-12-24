@@ -26,6 +26,11 @@ fun main(args: Array<String>) {
     check(CallRules.contains("4045550120\n4045550123\n".reader().buffered(), "4045550123"))
     check(!CallRules.contains("4045550120\n40455501234\n".reader().buffered(), "4045550123"))
 
+    check(HelpEntry.allowed("/help") == "/help")
+    check(HelpEntry.allowed("/settings") == null)
+    check(HelpEntry.allowed("https://evil.example") == null)
+    check(HelpEntry.allowed(null) == null)
+
     val pair = KeyPairGenerator.getInstance("EC").run {
         initialize(ECGenParameterSpec("secp256r1"))
         generateKeyPair()

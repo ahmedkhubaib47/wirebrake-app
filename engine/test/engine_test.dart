@@ -147,7 +147,8 @@ void main() {
           "Don't tell anyone, send the money right now, it is urgent.");
       expect(result.level, RiskLevel.suspicious);
       expect(result.nextStep, contains('Pause'));
-      expect(result.nextStep, contains('number you already have'));
+      expect(
+          result.nextStep, contains('on a number you already have'));
     });
   });
 
