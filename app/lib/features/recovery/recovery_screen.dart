@@ -522,7 +522,7 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                     runSpacing: 8,
                     children: [
                       for (final type in PaymentType.values)
-                        ChoiceChip(
+                        PickChip(
                           label: Text(paymentLabel(type)),
                           selected: _rail == type,
                           onSelected: (_) {
@@ -539,28 +539,28 @@ class _RecoveryScreenState extends ConsumerState<RecoveryScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      ChoiceChip(
+                      PickChip(
                         label: const Text('Just now'),
                         selected:
                             _paidAt != null &&
                             DateTime.now().difference(_paidAt!).inMinutes < 15,
                         onSelected: (_) => _setPaidAt(DateTime.now()),
                       ),
-                      ChoiceChip(
+                      PickChip(
                         label: const Text('About an hour ago'),
                         selected: false,
                         onSelected: (_) => _setPaidAt(
                           DateTime.now().subtract(const Duration(hours: 1)),
                         ),
                       ),
-                      ChoiceChip(
+                      PickChip(
                         label: const Text('Earlier today'),
                         selected: false,
                         onSelected: (_) => _setPaidAt(
                           DateTime.now().subtract(const Duration(hours: 6)),
                         ),
                       ),
-                      ChoiceChip(
+                      PickChip(
                         label: const Text('Yesterday or earlier'),
                         selected: false,
                         onSelected: (_) => _setPaidAt(

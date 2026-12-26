@@ -477,7 +477,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                   (StoryKind.techSupport, 'Fix my computer or phone'),
                   (StoryKind.unsure, 'I am not sure'),
                 ])
-                  ChoiceChip(
+                  PickChip(
                     label: Text(label),
                     selected: _story == kind,
                     onSelected: (_) => setState(() => _story = kind),
@@ -501,7 +501,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                         (false, 'No'),
                         (null, 'Unsure'),
                       ])
-                        ChoiceChip(
+                        PickChip(
                           label: Text(label),
                           selected:
                               _context.containsKey(key) && _context[key] == v,
@@ -557,7 +557,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                   runSpacing: 8,
                   children: [
                     for (final type in PaymentType.values)
-                      ChoiceChip(
+                      PickChip(
                         label: Text(paymentLabel(type)),
                         selected: _typeChosen && _type == type,
                         onSelected: (_) => setState(() {
@@ -599,6 +599,9 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(switch (level) {
+                  0 when _calm =>
+                    'You can finish your review. If anything feels off, check '
+                        'another way first.',
                   0 =>
                     'A note: this payment looks lower-risk, but a '
                         'low score never proves safety. If anything '
@@ -801,6 +804,8 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
           BigButton(
             label: "I won't pay",
             icon: Icons.pan_tool_outlined,
+            // With nothing reported, no answer is pushed over the others.
+            filled: level > 0,
             onPressed: () => _recordOutcome('stopped'),
           ),
           const SizedBox(height: 12),

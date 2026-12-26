@@ -161,10 +161,10 @@ class _ProtectionScreenState extends ConsumerState<ProtectionScreen>
                 : report.isEmpty
                 ? 'We did not find any of the common ones. We look for well '
                       'known apps only, so there could be others.'
-                : 'These can let another person see or use your phone. If '
-                      'someone asked you to install one, hang up, turn off '
-                      'Wi-Fi and mobile data, and remove it. Then call your '
-                      'bank.',
+                : 'These are installed. That doesn’t mean someone is using '
+                      'one now. If a caller asked you to install it, hang '
+                      'up, turn off Wi-Fi and mobile data, and use another '
+                      'phone to call your bank.',
             style: textTheme.bodyLarge,
           ),
           if (report != null) ...[

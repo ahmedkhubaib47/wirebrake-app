@@ -235,8 +235,8 @@ void main() {
   testWidgets('nothing is chosen for you on the brake', (t) async {
     await pumpApp(t);
     await openBrake(t);
-    final wire = t.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, 'Wire transfer'),
+    final wire = t.widget<PickChip>(
+      find.widgetWithText(PickChip, 'Wire transfer'),
     );
     expect(wire.selected, isFalse);
     expect(find.textContaining('policy'), findsNothing);

@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **4.0.0 release candidate · Android first.** 3.0.0 was tried on one phone (Pixel 6a). The screens added since have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
+> **5.0.0 release candidate · Android first.** 3.0.0 was tried on one phone (Pixel 6a). The screens added since have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md) and [5.0 report](docs/v5-report.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -22,12 +22,16 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 
 | Feature | What it does |
 |---|---|
-| Simple home | Pressured now, about to pay, already paid, shared a code, or check a message |
-| Help me now | Three steps on one page. Also a home screen button and a quick settings tile |
+| Simple home | Help me now, Before I pay, I already paid or shared something, Check a message, link or call |
+| Help me now | What to do first, then the choices. Also a home screen button and a quick settings tile |
+| They want more money | One tap on the reason gives the first step. Optional amounts show what paying again would add up to |
+| One case | Requests, payments, returns, disputes, contacts, and the next step in one place. Stored only if saved |
+| Contact my bank | How to find a number you already had, words to say, and what to do if nobody answers |
+| I'll wait | A private reminder at a time you pick. Waiting is never treated as approval |
+| Practice | Ten made-up stories on the real screens. Nothing real is called, sent, or saved |
 | Family alerts | Two linked phones. One tap asks for help; the answer is STOP or a call. Needs a server: [setup](docs/family-alerts.md) |
-| Ask my family | A text that asks for STOP or a call. You send it from your own texting app |
+| Ask someone I trust | A short text asking for a call, with no details unless you add them. You send it from your own texting app |
 | My bank's number | Saved once from the card, then one tap from serious warnings |
-| Money I have sent | Adds up payments to one site or person and flags "pay to withdraw" |
 | Whole-chat check | Several screenshots or pasted text, checked for a slow pattern from stranger to money |
 | Private help card | A card to show at a bank or store, with a second page of private questions for staff |
 | Message, link, and number checker | Paste or share text, a link, or a number; the verdict quotes the exact red-flag words as evidence, defanged for display so a scammer's link or number is never tappable inside the warning |
@@ -43,11 +47,11 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
 | Money-movement brake | Loss-weighted friction (policy 0.3.0, thresholds unchanged in v0.4): expected loss from the calibrated scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks. In simulation, legitimate-payment friction ≥L2 fell 0.473 (v0.2) → 0.310 (v0.3) → 0.154 (v0.4) at an equal prevented share (~0.79, under labeled effectiveness assumptions) |
-| Practice drills | Rehearse scam scenarios before a real attack, clearly labeled as practice, with a short before-and-after quiz (scores stay on the device) |
-| Case timeline | Add messages from one unfolding conversation; stages are named (first contact → payment request → secrecy), with a marker where risk turned red; stored only on the device, one-tap delete |
+| Scam quiz | Short scam scenarios with a before-and-after quiz (scores stay on the device) |
+| Messages in a case | Add messages from one conversation; stages are named (first contact → payment request → secrecy), with a marker where risk turned red |
 | Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted; calibration 0.4.0); when the score is in the middle and no warning sign was found, the app says "We can't tell" instead of guessing (the v0.4 map leaves that band nearly empty on evaluation corpora — recorded, not hidden) |
 | Explain this to me | Plain-words explanation of every verdict from quoted evidence, with read-aloud; generated text can never change the verdict or supply phone numbers/links |
-| Golden Hour recovery plan | Who to call first and what to say, then concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, ordered for the first hour |
+| Golden Hour recovery plan | Who to call first and what to say, then concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, in order |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
 
 ## How detection works
@@ -188,8 +192,8 @@ Design detail: [docs/safety-design.md](docs/safety-design.md) · [docs/privacy-p
 
 Run from the repository root:
 
-- Engine: `cd engine && dart test` — 448 tests
-- App: `cd app && flutter analyze --no-fatal-infos && flutter test`
+- Engine: `cd engine && dart test` — 494 tests
+- App: `cd app && flutter analyze --no-fatal-infos && flutter test` — 244 tests
 - Backend: `cd backend && python -m pytest -q` — 92 tests
 - Safety lists: `python -m pytest -q tools/safety_pack` — 7 tests
 - Android helpers: see `app/android/app/src/test/kotlin`

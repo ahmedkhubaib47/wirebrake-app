@@ -21,8 +21,7 @@ import 'family_store.dart';
     ),
     FamilyKinds.paid => (
       '$name may have paid a scammer',
-      'The first hours matter.${_details(event)} Call them and help them '
-          'call their bank.',
+      'Call them now and help them contact their bank.${_details(event)}',
     ),
     FamilyKinds.stop => (
       '$name says STOP',

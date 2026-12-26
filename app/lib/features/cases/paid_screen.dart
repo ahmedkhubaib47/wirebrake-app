@@ -57,7 +57,7 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
               runSpacing: 8,
               children: [
                 for (final m in RecoveryMethod.values)
-                  FilterChip(
+                  PickChip(
                     label: Text(m.label),
                     selected: methods.contains(m),
                     onSelected: (on) => _book.change(
@@ -78,7 +78,7 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
               runSpacing: 8,
               children: [
                 for (final s in SharedThing.values)
-                  FilterChip(
+                  PickChip(
                     label: Text(s.label),
                     selected: c.shared.contains(s),
                     onSelected: (on) => _book.change(
@@ -100,7 +100,7 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
                 runSpacing: 8,
                 children: [
                   for (final w in WhoPaid.values)
-                    ChoiceChip(
+                    PickChip(
                       label: Text(w.label),
                       selected: _who == w,
                       onSelected: (_) => setState(() => _who = w),
@@ -212,7 +212,7 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
                 (ContactOutcome.reached, 'I reached them'),
                 (ContactOutcome.noAnswer, 'I couldn’t get through'),
               ])
-                ChoiceChip(
+                PickChip(
                   label: Text(label),
                   selected: _told(route.method)?.outcome == outcome,
                   onSelected: (_) => _book.change(

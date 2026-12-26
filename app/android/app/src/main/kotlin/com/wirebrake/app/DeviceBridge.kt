@@ -62,6 +62,11 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
                     Reminders.cancelAll(activity)
                     result.success(null)
                 }
+                // PDFs and pictures made for sharing. Android keeps them in the cache.
+                "clearShared" -> {
+                    activity.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                    result.success(null)
+                }
                 "familyWatch" -> {
                     val on = familyWatch(call.argument<List<Map<String, String>>>("links") ?: emptyList())
                     result.success(on)

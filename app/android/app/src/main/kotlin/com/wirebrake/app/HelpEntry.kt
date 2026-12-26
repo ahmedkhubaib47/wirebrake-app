@@ -20,7 +20,7 @@ internal object HelpEntry {
     const val HELP = "/help"
 
     /** Screens another part of Android may open. Anything else is ignored. */
-    private val ROUTES = setOf(HELP, "/brake", "/recovery", FamilyWatch.ROUTE, Reminders.ROUTE)
+    private val ROUTES = setOf(HELP, "/brake", "/before", "/recovery", "/paid", FamilyWatch.ROUTE, Reminders.ROUTE)
 
     fun routeFrom(intent: Intent?): String? = try {
         allowed(intent?.getStringExtra("route"))

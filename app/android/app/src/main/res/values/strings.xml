@@ -19,7 +19,7 @@
     <string name="family_pay_title">%1$s may be about to pay a scammer</string>
     <string name="family_pay_text">WireBrake showed them its strongest warning. Call them now.</string>
     <string name="family_paid_title">%1$s may have paid a scammer</string>
-    <string name="family_paid_text">The first hours matter. Call them and help them call their bank.</string>
+    <string name="family_paid_text">Call them now and help them contact their bank.</string>
     <string name="family_stop_title">%1$s says STOP</string>
     <string name="family_stop_text">Do not pay. Do not read out a code. Hang up first.</string>
     <string name="family_calling_title">%1$s is calling you</string>

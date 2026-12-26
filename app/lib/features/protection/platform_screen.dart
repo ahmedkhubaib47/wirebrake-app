@@ -109,7 +109,7 @@ class _PlatformScreenState extends ConsumerState<PlatformScreen> {
                         ('Yes', true),
                         ('No', false),
                       ])
-                        ChoiceChip(
+                        PickChip(
                           label: Text(label),
                           selected: _answers[i] == value,
                           onSelected: (on) => setState(() {

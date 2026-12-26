@@ -2,6 +2,53 @@
 
 All notable changes to WireBrake are documented here.
 
+## [5.0.0] — release candidate
+
+Help with a payment decision while it is happening, and with money already
+sent. None of it needs a checker, an account, or the internet.
+
+Added
+- "They want more money": one tap on the reason gives the first step. Adding
+  amounts is optional and shows what paying again would bring the total to.
+- One case holds the requests, payments, money that came back, disputes,
+  people, contacts, notes, and next step. A request never counts as paid.
+  Nothing is stored unless the user saves the case.
+- Contact my bank: how to find a number, words to say, and "What happened?"
+  after the dialer opens. Opening the dialer is not recorded as a call.
+- I'll wait: a reminder at a time the user picks, with neutral words. When it
+  ends the app asks what they learned. It never treats waiting as approval.
+- I already paid or shared something: choose every way the money went, and
+  what was shared. The first contact shows at once. Words to say match who
+  made the payment.
+- Private card: new wording, a Hide button, and a second page for bank staff.
+- Practice: ten made-up stories on the real screens, kept apart from real
+  data, and a small comparison of two warning styles for testers.
+- A summary to share, shown in full first. Names, notes and messages are left
+  out unless turned on.
+
+Changed
+- Home has four actions. A saved case shows only that it exists.
+- Ask someone I trust sends a short text with no details unless they are
+  turned on. An answer from family is not treated as permission.
+- Compare shows the old and new details side by side, masked.
+- An expected payment with no reported pressure no longer gets a strong
+  warning for its size alone.
+- A failed or unclear check says "I can't confirm who sent this" and how to
+  check another way.
+- Recovery wording follows the current FTC pages. Claims about "the first
+  hour" and about freezes, which had no source, are gone.
+- Choices with long words wrap instead of being cut off.
+
+Moved
+- "Money I have sent", the message timeline, and recovery progress become
+  cases on first start. Old copies are removed only after that is written.
+
+Fixed
+- Rows far down the More page were hard to reach with very large text.
+
+Not verified: a real phone, TalkBack, real reminders, and a real dialer.
+See docs/qa-checklist-v5.md.
+
 ## [4.0.0] — release candidate
 
 Live family alerts. Everything in 3.1.0 is included.

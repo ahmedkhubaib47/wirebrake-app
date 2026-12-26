@@ -36,7 +36,7 @@ class CasesScreen extends ConsumerWidget {
                   color: WireBrakeColors.danger,
                 ),
               ),
-            if (book.saved.isEmpty)
+            if (book.loaded && book.saved.isEmpty)
               Text(
                 'Nothing is saved. Cases stay on this phone, and only if you '
                 'choose to save them.',

@@ -87,6 +87,7 @@ class _WaitScreenState extends ConsumerState<WaitScreen> {
                   child: BigButton(
                     label: label,
                     icon: Icons.schedule_outlined,
+                    filled: at == tomorrow,
                     onPressed: () => _plan(at),
                   ),
                 ),
@@ -145,10 +146,14 @@ class _WaitScreenState extends ConsumerState<WaitScreen> {
               ),
               const SizedBox(height: 10),
               Text(switch (_willRemind) {
+                true when !book.isSaved =>
+                  'Your phone will remind you around then. Save this case, or '
+                      'the reminder will have nothing to open.',
                 true => 'Your phone will remind you around then.',
                 false =>
-                  'Notifications are off, so your phone won’t remind you. '
-                      'This plan stays in your case if you save it.',
+                  'Notifications are off. Allow them and your phone will '
+                      'remind you. The plan also stays in your case if you '
+                      'save it.',
                 null => 'Save this case to find the plan again.',
               }, style: textTheme.bodyLarge),
               const SizedBox(height: 14),

@@ -176,14 +176,26 @@ class KeepCaseCard extends ConsumerWidget {
 
 /// "What happened?" for a call or message that was opened. Shown wherever
 /// the user lands afterwards.
-class WhatHappenedCard extends ConsumerWidget {
+class WhatHappenedCard extends ConsumerStatefulWidget {
   const WhatHappenedCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final attempt = ref.watch(
-      caseBookProvider.select((b) => b.current?.awaitingAnswer),
-    );
+  ConsumerState<WhatHappenedCard> createState() => _WhatHappenedCardState();
+}
+
+class _WhatHappenedCardState extends ConsumerState<WhatHappenedCard> {
+  @override
+  Widget build(BuildContext context) {
+    final waiting = caseBookProvider.select((b) => b.current?.awaitingAnswer);
+    final attempt = ref.watch(waiting);
+    // The button that opened the dialer may be far down the page. The
+    // question must be on screen when the user comes back.
+    ref.listen(waiting, (before, after) {
+      if (before != null || after == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Scrollable.ensureVisible(this.context);
+      });
+    });
     if (attempt == null) return const SizedBox.shrink();
     final book = ref.read(caseBookProvider.notifier);
     return SectionCard(

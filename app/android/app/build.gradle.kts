@@ -45,6 +45,9 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // A test copy next to an installed app, with its own data. For a
+        // phone where the update is refused because the signing key differs.
+        if (System.getenv("WIREBRAKE_TEST_COPY") == "1") applicationIdSuffix = ".test"
 
         // Optional instant family alerts. These four values identify a
         // Firebase project and are not secrets. Without them the app

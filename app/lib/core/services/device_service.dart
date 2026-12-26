@@ -119,6 +119,9 @@ class DeviceService {
   Future<void> cancelReminder(String id) =>
       _ask<void>('cancelReminder', {'id': id});
 
+  /// Deletes copies made for sharing or printing.
+  Future<void> clearShared() => _ask<void>('clearShared');
+
   Future<void> cancelReminders() => _ask<void>('cancelReminders');
 
   /// Gives Android the links to check while the app is closed. An empty
@@ -145,7 +148,9 @@ class DeviceService {
   static const openableRoutes = {
     '/help',
     '/brake',
+    '/before',
     '/recovery',
+    '/paid',
     '/family-live',
     '/cases',
   };

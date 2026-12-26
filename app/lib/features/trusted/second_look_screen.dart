@@ -203,7 +203,7 @@ class _State extends ConsumerState<SecondLookScreen> {
                 spacing: 8,
                 children: [
                   for (final label in ['Yes', 'No', 'Skip'])
-                    ChoiceChip(
+                    PickChip(
                       label: Text(label),
                       selected: false,
                       onSelected: (_) =>

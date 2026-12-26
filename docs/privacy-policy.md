@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Draft for WireBrake 4.0.0.** Takes effect when 4.0.0 is released.
+**Draft for WireBrake 5.0.0.** Takes effect when 5.0.0 is released.
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -35,16 +35,17 @@ work for you:
   are never uploaded, and WireBrake does not read your address book.
 - **Your bank's phone number (only if you save one)** — the bank's name
   and phone number. Never a card or account number.
-- **Money I have sent (only what you type)** — the site or person's name,
-  the amounts and dates, and your answers. Kept in secure storage.
-  WireBrake cannot see your bank account.
-- **Recovery progress** — how and when you paid and which steps you
-  finished, so you can leave and come back.
-- **Case timeline (only messages you add).** If you add a message
-  to a case, that message text and its date are stored only on your
-  device (secure storage) so the timeline can be shown. This is the
-  one place checked text is kept, only when you choose "Add to case
-  timeline", and one tap deletes the whole case.
+- **Cases (only if you save one).** A case can hold the amounts, dates,
+  names, ways of paying, contacts you tried, notes, and messages you
+  typed or added, and which steps you finished. Until you save it, it is
+  only in memory and is lost when the app closes. Saved cases are kept in
+  secure storage. WireBrake cannot see your bank account. Deleting a case
+  also deletes its messages and its reminder.
+- **Reminders** — the time and a random case number. The notice says only
+  "You set a reminder in WireBrake".
+- **Practice** — made-up stories run apart from your data and are not
+  saved. If you use the warning comparison for testers, its choices and
+  times are kept on the phone with no name, and you can delete them.
 - **Practice quiz scores** — stored only on your device.
 - **Alert history** — a local record that an alert was composed: the
   time, the risk level, and the contact's name. No message content.
@@ -61,6 +62,12 @@ work for you:
 device-to-device transfer, so none of the data above is copied to
 Google Drive or to a new phone. Setting up a new phone means setting
 up WireBrake again, including the safe word.
+
+**Private screens.** Screens that show a case, the private card, and
+summaries are kept out of screenshots and the recent-apps picture on
+Android. This cannot stop someone looking at the phone, taking a photo,
+or every kind of screen sharing. A summary you share, copy, or print is
+outside WireBrake, which cannot delete it.
 
 ## Optional features you control (all off by default)
 
@@ -87,9 +94,10 @@ up WireBrake again, including the safe word.
   aggregate groups of 10 or more events. Turning the toggle off
   stops all count sending; the app works fully without it.
 - **Family alerts and "Ask my family".** An alert carries a risk level
-  and a timestamp. "Ask my family" writes a text with what you told the
-  brake: the kind of story, the amount, and the way to pay. You can change
-  it, and it never includes the message you checked. Alerts
+  and a timestamp. "Ask someone I trust" writes a short text that asks for
+  a call. Only if you turn on "Add details" does it include the kind of
+  story, the amount, and the way to pay. You can change it, and it never
+  includes the message you checked. Alerts
   composed through SMS or the share sheet are sent by your own
   messaging apps and carrier, under their terms.
 - **Live family alerts (off until you link a phone).** An alert goes

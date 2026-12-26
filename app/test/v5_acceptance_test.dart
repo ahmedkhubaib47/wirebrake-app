@@ -453,6 +453,8 @@ void main() {
       expect(w.phone.asked('cancelReminder').single, {
         'id': 'practice-withdrawal_fee',
       });
+      // PDFs made for sharing go too.
+      expect(w.phone.asked('clearShared'), isNotEmpty);
       expect(find.text('Continue a saved case'), findsNothing);
     });
 
@@ -605,6 +607,40 @@ void main() {
       // Starting again forgets it.
       await tap(t, find.byTooltip('Start this story again'));
       expect(find.text('What happened?'), findsNothing);
+    });
+
+    testWidgets('the phone’s back button moves inside the story first', (
+      t,
+    ) async {
+      await pumpOffline(t);
+      await tapText(t, 'Practice');
+      await tapText(t, 'At the teller window');
+      await tapText(t, 'Contact my bank');
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('Show bank staff'), findsOneWidget);
+      expect(find.text('PRACTICE'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('PRACTICE'), findsNothing);
+      expect(find.text('At the teller window'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('How can we help?'), findsOneWidget);
+    });
+
+    testWidgets('turning the phone keeps what was typed', (t) async {
+      await pumpOffline(t, size: const Size(412, 915));
+      await tapText(t, 'Help me now');
+      await tapText(t, 'They want more money');
+      await tapText(t, 'To get my money out');
+      await tapText(t, 'Add amounts (optional)');
+      await type(t, 'They want now', '150');
+      t.view.physicalSize = const Size(915, 412);
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text('150'));
+      expect(find.text('150'), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('screens that could reach a server are closed', (t) async {

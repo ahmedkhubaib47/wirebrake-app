@@ -206,7 +206,7 @@ class _FamilyAlertsScreenState extends ConsumerState<FamilyAlertsScreen> {
                 (false, 'Make a code'),
                 (true, 'I have a code'),
               ])
-                ChoiceChip(
+                PickChip(
                   label: Text(label),
                   selected: _haveCode == value,
                   onSelected: (_) => setState(() {

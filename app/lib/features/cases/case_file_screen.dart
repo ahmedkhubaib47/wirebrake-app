@@ -202,8 +202,11 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             const WhatHappenedCard(),
+            // Not when the advice below already starts with the same step.
             if (next.action != OpenStep.none &&
-                next.action != OpenStep.sayWhatHappened)
+                next.action != OpenStep.sayWhatHappened &&
+                !(next.action == OpenStep.contactProvider &&
+                    adviseOnCase(c).first.action == NextAction.helpWithEarlier))
               SectionCard(
                 title: 'Next step',
                 icon: Icons.flag_outlined,

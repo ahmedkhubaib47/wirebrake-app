@@ -188,9 +188,9 @@ class _BankNumbers extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const StepList(
-                'Turn over your bank card. The number is on the back. No '
-                'card? Look at the top of a paper statement. Or open the '
-                'bank app you normally use and look for Help.',
+                'Turn over your bank card. The number is on the back. '
+                'Without a card, look at the top of a paper statement. Or '
+                'open the bank app you normally use and look for Help.',
               ),
               const SizedBox(height: 12),
               const _TypedNumber(kind: ContactKind.bank),

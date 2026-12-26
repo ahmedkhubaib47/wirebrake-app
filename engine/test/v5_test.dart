@@ -294,6 +294,8 @@ void main() {
       expect(next(reached.copyWith(followUp: 'Call back Monday')),
           OpenStep.followUp);
       expect(next(_new()), OpenStep.none);
+      // Ordinary instalments are not something to recover.
+      expect(next(_seed('tuition')), OpenStep.none);
     });
 
     test('time passing never means the payment is fine', () {

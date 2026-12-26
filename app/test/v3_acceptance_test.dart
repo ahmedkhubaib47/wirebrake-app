@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wirebrake/core/widgets/common.dart';
 
 import 'helpers.dart';
 
@@ -70,7 +71,7 @@ void main() {
     await pumpApp(t);
     await _open(t, 'Check an investment or app');
     await t.enterText(find.byType(TextField).first, 'Golden Trade');
-    await t.tap(find.widgetWithText(ChoiceChip, 'Yes').first);
+    await t.tap(find.widgetWithText(PickChip, 'Yes').first);
     await t.pumpAndSettle();
     await scrollTo(t, find.text('Check this platform'));
     await t.tap(find.text('Check this platform'));

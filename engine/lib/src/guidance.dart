@@ -242,7 +242,16 @@ OpenAction nextOpenAction(CaseFile c, DateTime now) {
     return const OpenAction(
         'Try another way to reach them', OpenStep.tryAnotherRoute);
   }
-  if (c.paid && !reached(ContactKind.bank) && !reached(ContactKind.provider)) {
+  // Only listing payments, as for tuition or rent, is not a problem to fix.
+  final trouble = c.reason != null ||
+      c.pressures.isNotEmpty ||
+      c.shared.isNotEmpty ||
+      c.methods.isNotEmpty ||
+      c.payments.any((p) => p.disputed);
+  if (c.paid &&
+      trouble &&
+      !reached(ContactKind.bank) &&
+      !reached(ContactKind.provider)) {
     return const OpenAction(
         'Ask for help with money already sent', OpenStep.contactProvider);
   }

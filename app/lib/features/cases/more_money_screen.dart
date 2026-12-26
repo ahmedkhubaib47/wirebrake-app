@@ -146,7 +146,7 @@ class _MoreMoneyScreenState extends ConsumerState<MoreMoneyScreen> {
                   icon: c.reason == reason
                       ? Icons.radio_button_checked
                       : Icons.radio_button_unchecked,
-                  filled: c.reason == reason,
+                  filled: false,
                   onPressed: () => _choose(reason),
                 ),
               ),
@@ -161,7 +161,7 @@ class _MoreMoneyScreenState extends ConsumerState<MoreMoneyScreen> {
               runSpacing: 8,
               children: [
                 for (final p in Pressure.values)
-                  FilterChip(
+                  PickChip(
                     label: Text(p.label),
                     selected: c.pressures.contains(p),
                     onSelected: (on) => _book.change(

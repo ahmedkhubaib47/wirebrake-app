@@ -297,10 +297,11 @@ class CaseBook extends Notifier<CaseBookState> {
     }
   }
 
-  /// Deletes a case, its messages, and its reminder.
+  /// Deletes a case, its messages, its reminder, and files made from it.
   Future<void> delete(String id) async {
     await _load;
     unawaited(ref.read(deviceServiceProvider).cancelReminder(id));
+    unawaited(ref.read(deviceServiceProvider).clearShared());
     final saved = [
       for (final c in state.saved)
         if (c.id != id) c,
@@ -313,6 +314,7 @@ class CaseBook extends Notifier<CaseBookState> {
   void reset() {
     _blank = null;
     unawaited(ref.read(deviceServiceProvider).cancelReminders());
+    unawaited(ref.read(deviceServiceProvider).clearShared());
     state = const CaseBookState(loaded: true);
   }
 

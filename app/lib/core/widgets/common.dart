@@ -510,3 +510,66 @@ class EvidenceQuote extends StatelessWidget {
     );
   }
 }
+
+/// A choice the user can turn on and off. Unlike the built-in chips, long
+/// words wrap instead of being cut off, at any text size.
+class PickChip extends StatelessWidget {
+  const PickChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Text label;
+  final bool selected;
+  final ValueChanged<bool>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = selected ? Colors.white : WireBrakeColors.textPrimary;
+    final onSelected = this.onSelected;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? WireBrakeColors.steel : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: WireBrakeColors.steel),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onSelected == null ? null : () => onSelected(!selected),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    ExcludeSemantics(
+                      child: Icon(Icons.check, size: 22, color: ink),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                      child: label,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -267,7 +267,7 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
                 (_Answer.called, 'We talked'),
                 (_Answer.waiting, 'No answer yet'),
               ])
-                ChoiceChip(
+                PickChip(
                   label: Text(label),
                   selected: _answer == value,
                   onSelected: (_) => _answered(value),

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wirebrake/features/checker/checker_screen.dart';
+import 'package:wirebrake/core/widgets/common.dart';
+
 import 'helpers.dart';
 
 void main() {
@@ -12,11 +14,11 @@ void main() {
     await pumpApp(tester);
     await openBrake(tester);
     await scrollTo(tester, find.text('A few quick questions'));
-    final unsure = find.widgetWithText(ChoiceChip, 'Unsure').first;
+    final unsure = find.widgetWithText(PickChip, 'Unsure').first;
     await tester.tap(unsure);
     await tester.pumpAndSettle();
-    expect(tester.widget<ChoiceChip>(unsure).selected, isTrue);
-    final yes = find.widgetWithText(ChoiceChip, 'Yes').at(4);
+    expect(tester.widget<PickChip>(unsure).selected, isTrue);
+    final yes = find.widgetWithText(PickChip, 'Yes').at(4);
     await tester.ensureVisible(yes);
     await tester.tap(yes);
     await tester.pumpAndSettle();
