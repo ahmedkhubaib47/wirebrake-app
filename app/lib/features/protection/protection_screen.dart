@@ -85,7 +85,13 @@ class _ProtectionScreenState extends ConsumerState<ProtectionScreen>
           : ListView(
               cacheExtent: 10000,
               padding: const EdgeInsets.all(20),
-              children: [_helpCard(), _remoteCard(), _callCard(), _listCard()],
+              children: [
+                _helpCard(),
+                _builtInCard(),
+                _remoteCard(),
+                _callCard(),
+                _listCard(),
+              ],
             ),
     );
   }
@@ -130,6 +136,56 @@ class _ProtectionScreenState extends ConsumerState<ProtectionScreen>
             icon: Icons.tune,
             filled: false,
             onPressed: () => _offer(_device.offerTile),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Google's own warnings. WireBrake points to them instead of copying
+  /// them. Steps read on Google's help pages on December 26, 2026.
+  Widget _builtInCard() {
+    final textTheme = Theme.of(context).textTheme;
+    if (Theme.of(context).platform != TargetPlatform.android) {
+      return const SizedBox.shrink();
+    }
+    return SectionCard(
+      title: 'Your phone’s own scam warnings',
+      icon: Icons.verified_user_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Google’s apps can warn you too. Some of it is off until you '
+            'turn it on.',
+            style: textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 14),
+          Text('For text messages', style: textTheme.titleMedium),
+          const StepList(
+            'Open Google Messages and tap your picture. Tap Messages '
+            'settings, then Protection & Safety. Tap Spam and scam '
+            'protection, and choose Enhanced protection.',
+          ),
+          Text(
+            'Enhanced protection can also check messages in Google’s cloud, '
+            'not only on your phone. Google says it can’t read them there.',
+            style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'For calls, on a Pixel 6 or newer',
+            style: textTheme.titleMedium,
+          ),
+          const StepList(
+            'Open the Phone app and tap More, then Settings. Tap Scam '
+            'Detection. Turn it on.',
+          ),
+          Text(
+            'The other person hears a beep when it’s on. If you don’t see '
+            'one of these settings, your phone doesn’t have it yet. No '
+            'warning doesn’t mean a call or text is safe.',
+            style: textTheme.bodyMedium,
           ),
         ],
       ),

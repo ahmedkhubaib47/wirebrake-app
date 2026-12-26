@@ -21,7 +21,7 @@ class PaidScreen extends ConsumerStatefulWidget {
 }
 
 class _PaidScreenState extends ConsumerState<PaidScreen> {
-  WhoPaid _who = WhoPaid.me;
+  final _whoToContact = GlobalKey();
 
   CaseBook get _book => ref.read(caseBookProvider.notifier);
 
@@ -32,22 +32,37 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
     // Methods already on listed payments count too.
     final methods = {...c.methods, for (final p in c.payments) ?p.method};
     final steps = protectSteps(c.shared);
+    final who = c.whoPaid ?? WhoPaid.me;
     return PrivateView(
       child: Scaffold(
         appBar: AppBar(title: const Text('Get help now')),
+        // Answers appear below the choices, never above them, so nothing
+        // moves under the finger. This button is the way down to them.
+        bottomNavigationBar: methods.isEmpty
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+                  child: BigButton(
+                    label: 'See who to contact',
+                    icon: Icons.arrow_downward,
+                    onPressed: () {
+                      final target = _whoToContact.currentContext;
+                      if (target != null) Scrollable.ensureVisible(target);
+                    },
+                  ),
+                ),
+              ),
         body: ListView(
           cacheExtent: 10000,
           padding: const EdgeInsets.all(20),
           children: [
             const WhatHappenedCard(),
-            if (steps.isNotEmpty) _protect(steps, c, textTheme),
-            for (final m in methods) _route(recoveryRoute(m), textTheme),
-            if (methods.isEmpty && steps.isEmpty)
-              Text(
-                'This happens to careful people. Pick what fits, and you’ll '
-                'see who to contact.',
-                style: textTheme.bodyLarge,
-              ),
+            Text(
+              'This happens to careful people. Pick what fits, and you’ll '
+              'see who to contact.',
+              style: textTheme.bodyLarge,
+            ),
             const SizedBox(height: 12),
             Text('How did the money go?', style: textTheme.titleLarge),
             Text('Choose more than one if needed.', style: textTheme.bodyLarge),
@@ -70,6 +85,25 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
                   ),
               ],
             ),
+            if (methods.isNotEmpty) ...[
+              SizedBox(key: _whoToContact, height: 18),
+              Text('Who made the payment?', style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final w in WhoPaid.values)
+                    PickChip(
+                      label: Text(w.label),
+                      selected: who == w,
+                      onSelected: (_) =>
+                          _book.change((c) => c.copyWith(whoPaid: w)),
+                    ),
+                ],
+              ),
+              for (final m in methods) _route(recoveryRoute(m), who, textTheme),
+            ],
             const SizedBox(height: 18),
             Text('Did you share anything?', style: textTheme.titleLarge),
             const SizedBox(height: 8),
@@ -91,23 +125,7 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
                   ),
               ],
             ),
-            if (methods.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Text('Who made the payment?', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final w in WhoPaid.values)
-                    PickChip(
-                      label: Text(w.label),
-                      selected: _who == w,
-                      onSelected: (_) => setState(() => _who = w),
-                    ),
-                ],
-              ),
-            ],
+            if (steps.isNotEmpty) _protect(steps, c, textTheme),
             SectionCard(
               title: 'Don’t pay to get money back',
               icon: Icons.warning_amber_outlined,
@@ -119,6 +137,13 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
             ),
             const FamilyStatus(kind: FamilyKinds.paid),
             const ActionButton(NextAction.askSomeone, filled: false),
+            const SizedBox(height: 10),
+            BigButton(
+              label: 'After the report',
+              icon: Icons.fact_check_outlined,
+              filled: false,
+              onPressed: () => context.push('/after-report'),
+            ),
             const SizedBox(height: 10),
             BigButton(
               label: 'Write down what happened',
@@ -171,80 +196,82 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
       .where((a) => a.id == 'provider-${method.name}')
       .firstOrNull;
 
-  Widget _route(RecoveryRoute route, TextTheme textTheme) => SectionCard(
-    title: route.who,
-    icon: Icons.phone_in_talk_outlined,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(route.method.label, style: textTheme.titleMedium),
-        const SizedBox(height: 6),
-        Text(route.find, style: textTheme.bodyLarge),
-        if (route.keep case final keep?) Text(keep, style: textTheme.bodyLarge),
-        const SizedBox(height: 12),
-        Text('Say this', style: textTheme.titleMedium),
-        Text('“${recoveryScript(route, _who)}”', style: textTheme.bodyLarge),
-        const SizedBox(height: 12),
-        if (route.bank)
-          BigButton(
-            label: NextAction.contactBank.label,
-            icon: Icons.account_balance_outlined,
-            onPressed: () => context.push(
-              '/contact',
-              extra: ContactArgs(method: route.method, who: _who),
-            ),
-          )
-        else ...[
-          if (route.phone case final phone?) ...[
-            BigButton(
-              label: 'Open the dialer: $phone',
-              icon: Icons.call_outlined,
-              onPressed: () =>
-                  dialForCase(context, ref, ContactKind.provider, phone),
-            ),
-            const SizedBox(height: 10),
-          ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (outcome, label) in const [
-                (ContactOutcome.reached, 'I reached them'),
-                (ContactOutcome.noAnswer, 'I couldn’t get through'),
-              ])
-                PickChip(
-                  label: Text(label),
-                  selected: _told(route.method)?.outcome == outcome,
-                  onSelected: (_) => _book.change(
-                    (c) => c.putContact(
-                      ContactAttempt(
-                        id: 'provider-${route.method.name}',
-                        kind: ContactKind.provider,
-                        at: DateTime.now(),
-                        outcome: outcome,
+  Widget _route(RecoveryRoute route, WhoPaid who, TextTheme textTheme) =>
+      SectionCard(
+        title: route.who,
+        icon: Icons.phone_in_talk_outlined,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(route.method.label, style: textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(route.find, style: textTheme.bodyLarge),
+            if (route.keep case final keep?)
+              Text(keep, style: textTheme.bodyLarge),
+            const SizedBox(height: 12),
+            Text('Say this', style: textTheme.titleMedium),
+            Text('“${recoveryScript(route, who)}”', style: textTheme.bodyLarge),
+            const SizedBox(height: 12),
+            if (route.bank)
+              BigButton(
+                label: NextAction.contactBank.label,
+                icon: Icons.account_balance_outlined,
+                onPressed: () => context.push(
+                  '/contact',
+                  extra: ContactArgs(method: route.method, who: who),
+                ),
+              )
+            else ...[
+              if (route.phone case final phone?) ...[
+                BigButton(
+                  label: 'Open the dialer: $phone',
+                  icon: Icons.call_outlined,
+                  onPressed: () =>
+                      dialForCase(context, ref, ContactKind.provider, phone),
+                ),
+                const SizedBox(height: 10),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (outcome, label) in const [
+                    (ContactOutcome.reached, 'I reached them'),
+                    (ContactOutcome.noAnswer, 'I couldn’t get through'),
+                  ])
+                    PickChip(
+                      label: Text(label),
+                      selected: _told(route.method)?.outcome == outcome,
+                      onSelected: (_) => _book.change(
+                        (c) => c.putContact(
+                          ContactAttempt(
+                            id: 'provider-${route.method.name}',
+                            kind: ContactKind.provider,
+                            at: DateTime.now(),
+                            outcome: outcome,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                ],
+              ),
+              if (_told(route.method)?.outcome == ContactOutcome.noAnswer) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Try again later, or tell your bank as well.',
+                  style: textTheme.bodyLarge,
                 ),
+                const ActionButton(NextAction.contactBank, filled: false),
+              ],
             ],
-          ),
-          if (_told(route.method)?.outcome == ContactOutcome.noAnswer) ...[
             const SizedBox(height: 10),
             Text(
-              'Try again later, or tell your bank as well.',
-              style: textTheme.bodyLarge,
+              route.checked
+                  ? 'Source: ${route.source.name}, read ${route.source.read}'
+                  : 'The FTC guide has no separate step for this one.',
+              style: textTheme.bodyMedium,
             ),
-            const ActionButton(NextAction.contactBank, filled: false),
           ],
-        ],
-        const SizedBox(height: 10),
-        Text(
-          route.checked
-              ? 'Source: ${route.source.name}, read ${route.source.read}'
-              : 'The FTC guide has no separate step for this one.',
-          style: textTheme.bodyMedium,
         ),
-      ],
-    ),
-  );
+      );
 }

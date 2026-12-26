@@ -3,6 +3,7 @@ import 'link_checker.dart';
 import 'models.dart';
 import 'normalize.dart';
 import 'safety_pack.dart';
+import 'scam_moves.dart';
 import 'scam_scripts.dart';
 
 /// Layer 1: fixed warning-sign detectors.
@@ -398,6 +399,8 @@ final Map<SignalType, List<_Pattern>> _detectors = {
   ],
 };
 
+final List<ScriptPattern> _scripts = [...scriptPatterns, ...scamMoves];
+
 /// Runs all Layer 1 detectors over [text] and returns deduplicated hits
 /// ordered by position. Link-risk URL analysis is merged in.
 ///
@@ -440,7 +443,7 @@ List<SignalHit> detectSignals(
         }
       }
     });
-    for (final script in scriptPatterns) {
+    for (final script in _scripts) {
       for (final match in script.regex.allMatches(copy)) {
         if (match.end == match.start) continue;
         // "We never ask you to buy gift cards" is advice, not a demand.

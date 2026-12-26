@@ -27,11 +27,15 @@
 /// Pure Dart, no runtime dependencies, no network access.
 library;
 
+export 'src/after_report.dart';
 export 'src/case_file.dart';
 export 'src/case_summary.dart';
+export 'src/doubt.dart';
 export 'src/evaluation.dart';
 export 'src/guidance.dart';
+export 'src/helper_guide.dart';
 export 'src/recovery_routes.dart';
+export 'src/report_page.dart';
 export 'src/chat_pattern.dart'
     show ChatPattern, ChatSign, ChatSignHit, raiseForChat, readChat;
 export 'src/check.dart' show CheckReason, CheckResult, CheckStatus;
@@ -51,10 +55,14 @@ export 'src/platform_checker.dart' show PlatformAnswers, PlatformChecker;
 export 'src/safety_pack.dart' show ReportedPlatform, SafetyPack;
 export 'src/scam_scripts.dart' show looksSpanish, spanishVerdict;
 export 'src/context_policy.dart'
-    show ContextAnswers, ContextDecision, PaymentStatus, StoryKind,
-        combineLevels, evaluateContext;
-export 'src/repeat_demand.dart'
-    show NewDemand, SavedFacts, compareRepeatDemand;
+    show
+        ContextAnswers,
+        ContextDecision,
+        PaymentStatus,
+        StoryKind,
+        combineLevels,
+        evaluateContext;
+export 'src/repeat_demand.dart' show NewDemand, SavedFacts, compareRepeatDemand;
 export 'src/qr_preview.dart' show QrPreview, previewQrContent;
 export 'src/brake.dart' show BrakeDecision, BrakePolicy, BrakeRail;
 export 'src/calibration.dart' show CalibrationMap;

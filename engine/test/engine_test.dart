@@ -33,7 +33,7 @@ void main() {
               'pick you up at noon. Love, Sarah');
       expect(result.level, RiskLevel.low);
       expect(result.score, lessThan(ScamEngine.suspiciousThreshold));
-      expect(result.headline, 'No strong warning signs found');
+      expect(result.headline, 'I can’t tell if this is safe');
     });
 
     test('level always agrees with score thresholds (no amount)', () {
@@ -147,8 +147,7 @@ void main() {
           "Don't tell anyone, send the money right now, it is urgent.");
       expect(result.level, RiskLevel.suspicious);
       expect(result.nextStep, contains('Pause'));
-      expect(
-          result.nextStep, contains('on a number you already have'));
+      expect(result.nextStep, contains('on a number you already have'));
     });
   });
 
@@ -206,9 +205,22 @@ void main() {
       'sublinear_tf': true,
     });
 
+    test('a few words are too little for the model (v6)', () {
+      final loud = MlScorer.fromJson({
+        'vocab': {'call': 0},
+        'idf': [1.0],
+        'coef': [0.0],
+        'intercept': 4.0,
+        'sublinear_tf': true,
+      });
+      for (final m in ['Call me now', 'Call when free', 'you free now?']) {
+        expect(ScamEngine(mlScorer: loud).analyze(m).level, RiskLevel.low);
+      }
+    });
+
     test('ML can raise a score', () {
       final withMl = ScamEngine(mlScorer: fixture);
-      const text = 'send money send';
+      const text = 'please send money today friend send';
       expect(
           withMl.analyze(text).score, greaterThan(engine.analyze(text).score));
     });
@@ -234,11 +246,12 @@ void main() {
         'intercept': 2.0,
         'sublinear_tf': true,
       });
-      final result =
-          ScamEngine(mlScorer: loudScorer).analyze('hello there friend');
+      final result = ScamEngine(mlScorer: loudScorer)
+          .analyze('hello there friend, see you on Sunday');
       expect(result.hits, isEmpty);
-      expect(result.score, closeTo(0.8808, 1e-3));
-      expect(result.level, RiskLevel.danger);
+      expect(result.rawScore, closeTo(0.8808, 1e-3));
+      // v6: it warns, but "danger" needs a sign that can be shown.
+      expect(result.level, RiskLevel.suspicious);
     });
 
     test('ML cannot veto fixed rules', () {

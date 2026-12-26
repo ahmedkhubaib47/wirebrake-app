@@ -6,10 +6,11 @@
 /// matters, one main action, and another way if the first is not possible.
 library;
 
+import 'after_report.dart';
 import 'case_file.dart';
 import 'recovery_routes.dart';
 
-const guidanceVersion = '5.0.0';
+const guidanceVersion = '6.0.0';
 
 enum NextAction {
   helpWithEarlier('Get help with money already sent'),
@@ -224,6 +225,7 @@ enum OpenStep {
   sayWhatYouLearned,
   checkRequest,
   followUp,
+  followReport,
   none,
 }
 
@@ -242,6 +244,9 @@ OpenAction nextOpenAction(CaseFile c, DateTime now) {
     return const OpenAction(
         'Try another way to reach them', OpenStep.tryAnotherRoute);
   }
+  if (dueReport(c.reports, now) case final due?) {
+    return OpenAction('Follow up today: ${due.whoText}', OpenStep.followReport);
+  }
   // Only listing payments, as for tuition or rent, is not a problem to fix.
   final trouble = c.reason != null ||
       c.pressures.isNotEmpty ||
@@ -250,6 +255,7 @@ OpenAction nextOpenAction(CaseFile c, DateTime now) {
       c.payments.any((p) => p.disputed);
   if (c.paid &&
       trouble &&
+      c.reports.isEmpty &&
       !reached(ContactKind.bank) &&
       !reached(ContactKind.provider)) {
     return const OpenAction(

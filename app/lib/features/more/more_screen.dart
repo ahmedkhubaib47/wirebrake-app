@@ -71,8 +71,31 @@ class MoreScreen extends StatelessWidget {
       ],
     ),
     (
+      'After you paid',
+      [
+        (
+          Icons.fact_check_outlined,
+          'After the report',
+          'What they said, and what to ask next',
+          '/after-report',
+        ),
+        (
+          Icons.assignment_outlined,
+          'Facts for a report form',
+          'One page for your bank, the FTC or the FBI',
+          '/report-page',
+        ),
+      ],
+    ),
+    (
       'People and numbers',
       [
+        (
+          Icons.volunteer_activism_outlined,
+          'I’m worried about someone',
+          'What to say when they don’t believe you',
+          '/worried',
+        ),
         (
           Icons.notifications_active_outlined,
           'Family alerts',
@@ -113,7 +136,7 @@ class MoreScreen extends StatelessWidget {
         (
           Icons.security_outlined,
           'Phone protection',
-          'Call warnings and the help button',
+          'Scam warnings and the help button',
           '/protection',
         ),
         (

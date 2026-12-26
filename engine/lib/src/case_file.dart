@@ -1,4 +1,4 @@
-/// One record for one situation (v5.0).
+/// One record for one situation (v5.0, reports added in v6.0).
 ///
 /// Requests, payments, returns, and disputes are separate facts that the
 /// user enters. Nothing here is guessed: an unknown amount stays unknown,
@@ -6,6 +6,7 @@
 /// that came back. Amounts are whole minor units (cents) with a currency.
 library;
 
+import 'after_report.dart';
 import 'recovery_routes.dart';
 
 /// Why they say more money is needed.
@@ -133,6 +134,7 @@ class CaseEntry {
     this.previousTotal = false,
     this.inPreviousTotal = false,
     this.returns = const [],
+    this.reference = '',
   });
 
   final String id;
@@ -163,6 +165,9 @@ class CaseEntry {
   final bool inPreviousTotal;
   final List<MoneyReturn> returns;
 
+  /// A receipt, transfer, or transaction number, as the user typed it.
+  final String reference;
+
   int get returnedMinor => returns.fold(0, (sum, r) => sum + r.minor);
 
   CaseEntry copyWith({
@@ -180,6 +185,7 @@ class CaseEntry {
     bool? disputed,
     bool? inPreviousTotal,
     List<MoneyReturn>? returns,
+    String? reference,
   }) =>
       CaseEntry(
         id: id,
@@ -197,6 +203,7 @@ class CaseEntry {
         previousTotal: previousTotal,
         inPreviousTotal: inPreviousTotal ?? this.inPreviousTotal,
         returns: returns ?? this.returns,
+        reference: reference ?? this.reference,
       );
 
   Map<String, Object?> toJson() => {
@@ -215,6 +222,7 @@ class CaseEntry {
         'previousTotal': previousTotal,
         'inPreviousTotal': inPreviousTotal,
         'returns': [for (final r in returns) r.toJson()],
+        if (reference.isNotEmpty) 'reference': reference,
       };
 
   static CaseEntry? fromJson(Object? json) {
@@ -242,23 +250,38 @@ class CaseEntry {
           for (final r in json['returns'] as List)
             if (MoneyReturn.fromJson(r) case final MoneyReturn ok) ok,
       ],
+      reference: _text(json['reference']) ?? '',
     );
   }
 }
 
 class CaseRecipient {
-  const CaseRecipient({required this.id, required this.name});
+  const CaseRecipient({
+    required this.id,
+    required this.name,
+    this.details = '',
+  });
 
   final String id;
   final String name;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name};
+  /// The phone, email, website, or account they gave, as the user typed it.
+  final String details;
 
-  static CaseRecipient? fromJson(Object? json) => json is Map &&
-          json['id'] is String &&
-          json['name'] is String
-      ? CaseRecipient(id: json['id'] as String, name: json['name'] as String)
-      : null;
+  CaseRecipient withDetails(String value) =>
+      CaseRecipient(id: id, name: name, details: value);
+
+  Map<String, Object?> toJson() =>
+      {'id': id, 'name': name, if (details.isNotEmpty) 'details': details};
+
+  static CaseRecipient? fromJson(Object? json) =>
+      json is Map && json['id'] is String && json['name'] is String
+          ? CaseRecipient(
+              id: json['id'] as String,
+              name: json['name'] as String,
+              details: _text(json['details']) ?? '',
+            )
+          : null;
 }
 
 // ---------------------------------------------------------------- contacts
@@ -401,9 +424,11 @@ class CaseFile {
     this.followUpDone = false,
     this.notes = '',
     this.messages = const [],
+    this.reports = const [],
+    this.whoPaid,
   });
 
-  static const schema = 5;
+  static const schema = 6;
 
   final String id;
   final DateTime createdAt;
@@ -432,6 +457,12 @@ class CaseFile {
   /// Saved messages, as [CaseMessage] JSON (see case.dart).
   final List<Map<String, Object?>> messages;
 
+  /// Who was told, and what they answered (v6).
+  final List<CaseReport> reports;
+
+  /// Whether the user made the payment. Null when not asked yet.
+  final WhoPaid? whoPaid;
+
   Iterable<CaseEntry> get payments =>
       entries.where((e) => e.kind == EntryKind.payment);
 
@@ -450,7 +481,8 @@ class CaseFile {
       wait == null &&
       followUp.isEmpty &&
       notes.isEmpty &&
-      messages.isEmpty;
+      messages.isEmpty &&
+      reports.isEmpty;
 
   CaseEntry? entry(String id) => _find(entries, (e) => e.id == id);
 
@@ -472,6 +504,8 @@ class CaseFile {
     bool? followUpDone,
     String? notes,
     List<Map<String, Object?>>? messages,
+    List<CaseReport>? reports,
+    WhoPaid? whoPaid,
   }) =>
       CaseFile(
         id: id,
@@ -492,6 +526,8 @@ class CaseFile {
         followUpDone: followUpDone ?? this.followUpDone,
         notes: notes ?? this.notes,
         messages: messages ?? this.messages,
+        reports: reports ?? this.reports,
+        whoPaid: whoPaid ?? this.whoPaid,
       );
 
   // ---- entries. Every change is by id, so doing it twice changes nothing.
@@ -583,6 +619,27 @@ class CaseFile {
         ],
       );
 
+  /// Adds [r], or replaces the recipient with the same id.
+  CaseFile putRecipient(CaseRecipient r) => copyWith(recipients: [
+        for (final old in recipients) old.id == r.id ? r : old,
+        if (!recipients.any((old) => old.id == r.id)) r,
+      ]);
+
+  // ---- reports
+
+  CaseReport? report(String id) => _find(reports, (r) => r.id == id);
+
+  /// Adds [r], or replaces the report with the same id.
+  CaseFile putReport(CaseReport r) => copyWith(reports: [
+        for (final old in reports) old.id == r.id ? r : old,
+        if (!reports.any((old) => old.id == r.id)) r,
+      ]);
+
+  CaseFile removeReport(String id) => copyWith(reports: [
+        for (final r in reports)
+          if (r.id != id) r,
+      ]);
+
   // ---- contacts
 
   CaseFile putContact(ContactAttempt c) {
@@ -658,6 +715,8 @@ class CaseFile {
         'followUpDone': followUpDone,
         'notes': notes,
         'messages': messages,
+        'reports': [for (final r in reports) r.toJson()],
+        'whoPaid': whoPaid?.name,
       };
 
   static CaseFile? fromJson(Object? json) {
@@ -689,6 +748,8 @@ class CaseFile {
       notes: _text(json['notes']) ?? '',
       messages: list(
           'messages', (m) => m is Map ? Map<String, Object?>.from(m) : null),
+      reports: list('reports', CaseReport.fromJson),
+      whoPaid: _byName(WhoPaid.values, json['whoPaid']),
     );
   }
 

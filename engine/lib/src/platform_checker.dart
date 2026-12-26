@@ -18,6 +18,7 @@ class PlatformAnswers {
     this.guaranteed,
     this.installedFromLink,
     this.paysInCrypto,
+    this.shownPapers,
   });
 
   /// Asked for a tax, fee, or deposit before money can come out.
@@ -27,6 +28,9 @@ class PlatformAnswers {
   /// Heard about it from someone met online, or a chat group.
   final bool? metOnline;
   final bool? guaranteed;
+
+  /// Shown a registration, license, or certificate as proof (v6).
+  final bool? shownPapers;
 
   /// The app came from a link or file, not the official store.
   final bool? installedFromLink;
@@ -85,38 +89,53 @@ class PlatformChecker {
       raise(CheckStatus.suspicious);
       reasons.insert(
           0,
-          const CheckReason('pay_to_withdraw',
+          const CheckReason(
+              'pay_to_withdraw',
               'They want money before you can take your money out. Real '
                   'brokers and betting sites take fees from your balance. '
                   'This is how fake platforms get one last payment.'));
     }
     if (answers.cannotWithdraw == true) {
       raise(CheckStatus.suspicious);
-      reasons.add(const CheckReason('cannot_withdraw',
+      reasons.add(const CheckReason(
+          'cannot_withdraw',
           'You could not take your money out. The balance on the screen may '
               'not be real.'));
     }
     if (answers.guaranteed == true) {
       raise(CheckStatus.suspicious);
-      reasons.add(const CheckReason('guaranteed',
+      reasons.add(const CheckReason(
+          'guaranteed',
           'Nobody can promise profits. A promise like that is a warning '
               'sign on its own.'));
     }
     if (answers.installedFromLink == true) {
       raise(CheckStatus.suspicious);
-      reasons.add(const CheckReason('sideloaded',
+      reasons.add(const CheckReason(
+          'sideloaded',
           'The app came from a link, not the official store. Nobody checked '
               'it.'));
     }
     if (answers.metOnline == true) {
-      reasons.add(const CheckReason('met_online',
+      reasons.add(const CheckReason(
+          'met_online',
           'You heard about it from someone you met online or in a chat '
               'group. That is how most fake trading platforms find people.'));
       if (answers.paysInCrypto == true) raise(CheckStatus.suspicious);
     }
     if (answers.paysInCrypto == true) {
-      reasons.add(const CheckReason('crypto',
-          'Crypto payments usually cannot be reversed.'));
+      reasons.add(const CheckReason(
+          'crypto', 'Crypto payments usually cannot be reversed.'));
+    }
+
+    if (answers.shownPapers == true) {
+      reasons.add(const CheckReason(
+          'registered_not_allowed',
+          'Being registered is not the same as being allowed to take your '
+              'money. Papers can be real, borrowed or made up. Ask the '
+              'regulator, not the company: is this company allowed to take '
+              'deposits or investments?'));
+      if (answers.metOnline == true) raise(CheckStatus.suspicious);
     }
 
     if (link?.status == CheckStatus.official && status == CheckStatus.unknown) {
@@ -143,14 +162,16 @@ class PlatformChecker {
             },
       reasons: [
         ...reasons,
-        if (status == CheckStatus.unknown)
-          const CheckReason('look_up',
+        if (status == CheckStatus.unknown || answers.shownPapers == true)
+          const CheckReason(
+              'look_up',
               'Look the company up before you put money in: brokers at '
                   'brokercheck.finra.org, advisers at investor.gov, and '
                   'crypto or currency traders at nfa.futures.org. Not being '
                   'listed there is a warning sign.'),
         if (status == CheckStatus.unknown)
-          const CheckReason('test_withdrawal',
+          const CheckReason(
+              'test_withdrawal',
               'Being allowed to take out a small amount early proves '
                   'nothing. Fake platforms allow it to win your trust.'),
       ],

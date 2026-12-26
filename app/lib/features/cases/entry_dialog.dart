@@ -33,6 +33,9 @@ class _EntryDialogState extends State<EntryDialog> {
             widget.entry!.currency,
           ).replaceAll(RegExp(r'[^0-9.,]'), ''),
   );
+  late final _reference = TextEditingController(
+    text: widget.entry?.reference ?? '',
+  );
   late String _currency = widget.entry?.currency ?? 'USD';
   late DateTime? _at = widget.entry?.at;
   late RecoveryMethod? _method = widget.entry?.method;
@@ -50,6 +53,7 @@ class _EntryDialogState extends State<EntryDialog> {
   @override
   void dispose() {
     _amount.dispose();
+    _reference.dispose();
     super.dispose();
   }
 
@@ -83,6 +87,7 @@ class _EntryDialogState extends State<EntryDialog> {
         previousTotal: old?.previousTotal ?? false,
         inPreviousTotal: _hasTotal && _inTotal,
         returns: old?.returns ?? const [],
+        reference: _payment ? _reference.text.trim() : '',
       ),
     );
   }
@@ -195,6 +200,20 @@ class _EntryDialogState extends State<EntryDialog> {
                   ),
               ],
               onChanged: (v) => _to = v,
+            ),
+          ],
+          if (_payment) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _reference,
+              maxLength: 80,
+              style: textTheme.bodyLarge,
+              decoration: const InputDecoration(
+                labelText: 'Transaction number',
+                helperText: 'Optional. It’s on the receipt.',
+                helperMaxLines: 3,
+                counterText: '',
+              ),
             ),
           ],
           TextButton.icon(

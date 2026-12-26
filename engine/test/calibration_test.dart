@@ -142,9 +142,9 @@ void main() {
       // No amount in this variant: an extracted large amount would
       // floor the level at suspicious by design, masking the test.
       final result = ScamEngine(calibration: map)
-          .analyze('Hi Grandma, it is me, I lost my phone. I am in jail and '
-              'need money by wire transfer for bail right now. '
-              'Please do not tell Mom.');
+          .analyze('This is Microsoft support. There was suspicious activity, '
+              'so act now and stay on this call while we connect to your '
+              'computer. Pay immediately by money order.');
       expect(result.rawScore, greaterThan(ScamEngine.dangerThreshold));
       expect(result.score, lessThan(ScamEngine.suspiciousThreshold));
       expect(result.level, RiskLevel.low);
@@ -161,7 +161,7 @@ void main() {
       expect(result.score, 0.5);
       expect(result.cantTell, isTrue);
       expect(result.level, RiskLevel.suspicious);
-      expect(result.headline, "We can't tell");
+      expect(result.headline, 'I can’t tell if this is safe');
       expect(
           result.nextStep, contains('Check using a number you already trust'));
     });
@@ -189,7 +189,8 @@ void main() {
       final highResult =
           ScamEngine(calibration: high).analyze('Lunch at one, love Sarah');
       expect(highResult.cantTell, isFalse);
-      expect(highResult.level, RiskLevel.danger);
+      // v6: a high score with no sign to show is a warning, not "danger".
+      expect(highResult.level, RiskLevel.suspicious);
     });
 
     test('custom middle band is honored', () {

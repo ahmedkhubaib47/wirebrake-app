@@ -7,6 +7,7 @@
 /// any test is run. See docs/evaluation-protocol.md.
 library;
 
+import 'after_report.dart';
 import 'case_file.dart';
 import 'recovery_routes.dart';
 
@@ -184,6 +185,33 @@ final practiceScenarios = <PracticeScenario>[
     start: '/paid',
     seed: () => _case('paid_and_code',
         shared: {SharedThing.code}, methods: {RecoveryMethod.zelle}),
+  ),
+  PracticeScenario(
+    id: 'bank_said_no',
+    title: 'The bank said no',
+    story: 'Mei was tricked into reading out a code. Someone then sent \$900 '
+        'from her account. The bank turned down her claim.',
+    tryThis: 'Find what to ask the bank, and who else to tell.',
+    expect: 'You can ask them to look again.',
+    start: '/after-report',
+    seed: () => _case('bank_said_no', shared: {
+      SharedThing.code
+    }, entries: [
+      _paid('a', 900, 0, method: RecoveryMethod.zelle),
+    ]).copyWith(whoPaid: WhoPaid.notMe).putReport(CaseReport(
+          id: 'r',
+          to: ReportTo.bank,
+          name: 'First Example Bank',
+          reference: 'EX-104',
+          at: _day.add(const Duration(days: 1)),
+          updates: [
+            ReportUpdate(
+              id: 'u',
+              at: _day.add(const Duration(days: 8)),
+              answer: ReportAnswer.saidNo,
+            ),
+          ],
+        )),
   ),
   const PracticeScenario(
     id: 'nothing_set_up',

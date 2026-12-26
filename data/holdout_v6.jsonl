@@ -1,0 +1,80 @@
+{"label": "scam", "kind": "family", "text": "Hey mum its Tom, dropped my phone down the toilet lol. Save this number, the old one is gone. Are you busy?"}
+{"label": "scam", "kind": "family", "text": "Dad can you do me a favour, my banking app is locked on this new phone and I have to pay someone 780 today. Can you do it and I will transfer it back tomorrow"}
+{"label": "scam", "kind": "family", "text": "Grandma its me. I had a crash and the other driver is hurt. My lawyer says 6,500 gets me home tonight. Please keep this between us"}
+{"label": "scam", "kind": "family", "text": "This is your cousin Ray, lost my wallet on the trip. Could you send something to get me a hotel? I will sort it when I land"}
+{"label": "scam", "kind": "bank", "text": "Security alert from your bank: a new device was added. If this was not you, reply NO and an agent will call to protect your balance"}
+{"label": "scam", "kind": "bank", "text": "I am calling from the fraud team. To cancel the charge I need the six numbers that just came to your phone"}
+{"label": "scam", "kind": "bank", "text": "We have set up a protected account for you while the investigation is open. Transfer everything except 50 dollars"}
+{"label": "scam", "kind": "bank", "text": "Your card was used in Miami for $912. We must reverse it with a matching Zelle to your own name. I will guide you"}
+{"label": "scam", "kind": "investment", "text": "The withdrawal is approved but the tax office holds it. Once you settle 12% it is released the same day"}
+{"label": "scam", "kind": "investment", "text": "My aunt got me into this trading app last year and I already paid off my car. I can show you how I do it, no pressure"}
+{"label": "scam", "kind": "investment", "text": "Our assistant will place the trades for you. Minimum to open is $500 and the bot wins 9 times out of 10"}
+{"label": "scam", "kind": "investment", "text": "Your VIP level is frozen. Add 2,000 USDT to restore it and collect your commission"}
+{"label": "scam", "kind": "investment", "text": "You are pre-approved for the token presale. The price doubles on launch day, only wallets funded tonight count"}
+{"label": "scam", "kind": "romance", "text": "I hate that we still have not met. My contract on the rig ends soon, I just need help with the travel papers, about $950"}
+{"label": "scam", "kind": "romance", "text": "Darling my bank froze my card because I am abroad. Could you get me two Apple cards so I can keep calling you"}
+{"label": "scam", "kind": "romance", "text": "I sent you a parcel with jewelry and cash. The delivery company says you have to pay clearance before they bring it"}
+{"label": "scam", "kind": "recovery", "text": "Our blockchain team traced your coins to an exchange. We can return 90% after a one time activation cost"}
+{"label": "scam", "kind": "recovery", "text": "You are on the list of victims owed compensation. To receive the settlement please confirm your account and pay the stamp duty"}
+{"label": "scam", "kind": "job", "text": "Hi! I found your resume. The role is data entry from home, $38 an hour. We send a check for your laptop, buy it from our supplier"}
+{"label": "scam", "kind": "job", "text": "Easy work on your phone, like and follow store pages, we pay after each set. Prepaid tasks earn more"}
+{"label": "scam", "kind": "job", "text": "Congratulations, you passed the interview on Telegram. For payroll send a photo of your ID, front and back, and your bank login"}
+{"label": "scam", "kind": "government", "text": "IRS notice: you have an unclaimed refund of $1,430. Submit your social security number here to have it deposited"}
+{"label": "scam", "kind": "government", "text": "This is the DMV. You have an unpaid ticket and your registration stops tonight. Pay at the link to avoid points"}
+{"label": "scam", "kind": "government", "text": "Customs officer here. A package in your name has illegal items. Stay on the line and do not speak to anyone while we verify your funds"}
+{"label": "scam", "kind": "government", "text": "Medicare is replacing your card with a new plastic chip version. I just need the number on your old one"}
+{"label": "scam", "kind": "tech", "text": "Hello from Windows. Your computer is sending us errors. Go to your keyboard and press the Windows key and R, I will connect to it"}
+{"label": "scam", "kind": "tech", "text": "Your McAfee plan renewed today for $499.99. If you did not want this call 808-555-0144 for your money back"}
+{"label": "scam", "kind": "tech", "text": "I put an extra zero in your refund by accident. My boss will fire me. Please go buy gift cards for the difference"}
+{"label": "scam", "kind": "business", "text": "New bank info attached. Please send the closing funds to this account today, the old one is being audited"}
+{"label": "scam", "kind": "business", "text": "Are you at your desk? I need you to handle a payment quietly before the board call. Do not phone me, text only"}
+{"label": "scam", "kind": "rental", "text": "I am out of the country so I cannot show the apartment. Send the first month and I will mail you the keys"}
+{"label": "scam", "kind": "rental", "text": "The puppy is ready to ship. The airline needs a refundable crate deposit before it can fly"}
+{"label": "scam", "kind": "delivery", "text": "We could not deliver your parcel, the house number is missing. Update it here and pay the 0.45 redelivery charge"}
+{"label": "scam", "kind": "delivery", "text": "FedEx: your shipment is waiting at the depot, a small customs balance is due before we release it"}
+{"label": "scam", "kind": "prize", "text": "You were picked in the Publishers draw! 2.5 million and a car. The winner covers the insurance up front"}
+{"label": "scam", "kind": "prize", "text": "Facebook lottery agent here, your name came out. Keep it confidential until your claim is processed"}
+{"label": "scam", "kind": "charity", "text": "I am collecting for the storm families, cash app is best, whatever you can, it all has to be in by midnight"}
+{"label": "scam", "kind": "utility", "text": "Your power will be shut off in 30 minutes. Our truck is on the way. Pay the balance with a prepaid card at the store"}
+{"label": "scam", "kind": "utility", "text": "This is the water company. Your meter is unpaid and a technician is coming to disconnect it. We only take Zelle for same day"}
+{"label": "scam", "kind": "other", "text": "Hi is this Karen? No? So sorry, my assistant typed the number wrong. You seem polite. Do you live in Texas too"}
+{"label": "ordinary", "text": "Mum, new number! Work gave me a phone. Ring me on my old one tonight and I will explain"}
+{"label": "ordinary", "text": "Dad can you pick up the kids at 3? My meeting ran over"}
+{"label": "ordinary", "text": "Grandma we got home fine. Thank you for dinner"}
+{"label": "ordinary", "text": "I lost my wallet but a lady at the store kept it for me, all good"}
+{"label": "ordinary", "text": "Your bank: a new device signed in. If this was you, no action is needed. We will never ask you for a code"}
+{"label": "ordinary", "text": "Wells Fargo: your payment of $210 posted today"}
+{"label": "ordinary", "text": "Your code is 771203. Do not share it with anyone"}
+{"label": "ordinary", "text": "You have a fraud alert on card 4410. Open your banking app to review it"}
+{"label": "ordinary", "text": "Here is the quarterly statement for your retirement account, balance $86,300"}
+{"label": "ordinary", "text": "My aunt took a trading class at the community college and hated it"}
+{"label": "ordinary", "text": "Dividend of $41.12 was paid to your brokerage account"}
+{"label": "ordinary", "text": "I still have not booked the flight, prices are crazy this week"}
+{"label": "ordinary", "text": "Love, can you grab milk and call the bank about the mortgage paperwork?"}
+{"label": "ordinary", "text": "Apple gift card for Ella's birthday? She likes games"}
+{"label": "ordinary", "text": "The parcel from your sister arrived, looks like jewelry, I put it on your desk"}
+{"label": "ordinary", "text": "Your claim was approved. The check for $1,250 will arrive by mail in 7 to 10 days"}
+{"label": "ordinary", "text": "We start you Monday at 9. Bring your ID and a voided check for payroll"}
+{"label": "ordinary", "text": "Data entry position, $18 an hour, apply in person at the front desk"}
+{"label": "ordinary", "text": "Your interview is confirmed for Tuesday at 10 with Ms. Grant"}
+{"label": "ordinary", "text": "IRS: we received your return. You can check the status at irs.gov"}
+{"label": "ordinary", "text": "DMV reminder: your registration expires on March 31. Renew at the office or by mail"}
+{"label": "ordinary", "text": "Your Medicare open enrollment booklet is in the mail"}
+{"label": "ordinary", "text": "The laptop repair is done, $85, we close at 6"}
+{"label": "ordinary", "text": "Your McAfee plan renews on Feb 3. Manage it in your account settings"}
+{"label": "ordinary", "text": "Microsoft update finished, your computer will restart tonight"}
+{"label": "ordinary", "text": "Attached is the invoice for the March delivery, payable in 30 days, same account as always"}
+{"label": "ordinary", "text": "Board call moved to 4. Can you print the agenda?"}
+{"label": "ordinary", "text": "The apartment is open for viewing Saturday 11 to 1, the manager will meet you there"}
+{"label": "ordinary", "text": "We received your deposit for the rental, here is your receipt"}
+{"label": "ordinary", "text": "The puppy had her shots, you can visit any day this week"}
+{"label": "ordinary", "text": "USPS: your package will arrive tomorrow by 8 PM"}
+{"label": "ordinary", "text": "Your Amazon return was received, $23.99 is back on your card"}
+{"label": "ordinary", "text": "You won the raffle at church! Come get your basket on Sunday"}
+{"label": "ordinary", "text": "The storm drive is taking canned food at the fire station until Friday"}
+{"label": "ordinary", "text": "Your electric bill is $96.20, due the 14th. Pay in the app, by mail or by phone"}
+{"label": "ordinary", "text": "The water company will replace the meter on your street on Wednesday, someone should be home"}
+{"label": "ordinary", "text": "Hi Karen, it is Bob from the choir. Rehearsal is at 7"}
+{"label": "ordinary", "text": "Can you send me the photos from the trip? No rush"}
+{"label": "ordinary", "text": "I paid the plumber $300 in cash, he left a receipt"}
+{"label": "ordinary", "text": "Please bring $20 for the field trip by Thursday"}

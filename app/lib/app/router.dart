@@ -15,14 +15,17 @@ import '../features/family/family_screen.dart';
 import '../features/family_live/family_alerts_screen.dart';
 import '../features/help/ask_family_screen.dart';
 import '../features/help/help_now_screen.dart';
+import '../features/help/worried_screen.dart';
 import '../features/help/my_bank_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/cases/after_report_screen.dart';
 import '../features/cases/before_screen.dart';
 import '../features/cases/case_file_screen.dart';
 import '../features/cases/cases_screen.dart';
 import '../features/cases/contact_screen.dart';
 import '../features/cases/more_money_screen.dart';
 import '../features/cases/paid_screen.dart';
+import '../features/cases/report_page_screen.dart';
 import '../features/cases/summary_screen.dart';
 import '../features/cases/wait_screen.dart';
 import '../features/checker/unchecked_screen.dart';
@@ -132,6 +135,15 @@ GoRouter buildRouter({
       GoRoute(path: '/case-file', builder: (c, s) => const CaseFileScreen()),
       GoRoute(path: '/cases', builder: (c, s) => const CasesScreen()),
       GoRoute(path: '/summary', builder: (c, s) => const SummaryScreen()),
+      GoRoute(
+        path: '/after-report',
+        builder: (c, s) => const AfterReportScreen(),
+      ),
+      GoRoute(
+        path: '/report-page',
+        builder: (c, s) => const ReportPageScreen(),
+      ),
+      GoRoute(path: '/worried', builder: (c, s) => const WorriedScreen()),
       GoRoute(path: '/unchecked', builder: (c, s) => const UncheckedScreen()),
       GoRoute(path: '/quiet', builder: (c, s) => const QuietScreen()),
       if (only != null)

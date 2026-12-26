@@ -1,7 +1,7 @@
 # Recovery guidance sources
 
 Every external fact shown in recovery/exposure flows, with primary
-source and verification date. Content version: 2026-12-25.1.
+source and verification date. Content version: 2026-12-25.1, with the 6.0 additions at the end.
 Review status: the pages below marked 2026-12-25 were read again for 5.0.
 Re-verify before each public release. If a fact cannot be verified
 from a primary source, it is omitted, not guessed.
@@ -47,3 +47,21 @@ Open points:
   person, or "I'm not sure". The app says so on those cards.
 - "The first hour", "every minute counts", and claims about freezes were
   removed from the app because no source supported them.
+
+## Added for 6.0 (2026-12-26)
+
+Each page was read through a tool that gives a summary, so check the wording
+on the page itself before release.
+
+| Shown in the app | Page |
+|---|---|
+| A payment someone else makes, using information the person was tricked into sharing, counts as unauthorized | CFPB, Electronic Fund Transfers FAQs, last updated January 15, 2025 |
+| The CFPB sends a complaint to the company and asks it to respond; usually one complaint per problem | consumerfinance.gov/complaint |
+| The FBI (IC3) form is for a computer; payments and contact details matter most, a long story does not | U.S. Department of Justice, National Elder Fraud Hotline guide, March 2026 |
+| How to open the conversation, what to avoid, replies | Scamwatch (Australia), How to talk to a loved one; AARP, When a loved one refuses to see it. The app's words are its own |
+| Enhanced protection in Google Messages; Scam Detection in Phone by Google | support.google.com/messages/answer/9327903; support.google.com/phoneapp/answer/15654065 |
+
+**Needs a lawyer before release:** the CFPB lines, and the questions for a
+bank that said no. The FAQ does not directly cover a payment the person was
+talked into making themselves, so the app does not say it does. The app gives
+no legal deadline on purpose.

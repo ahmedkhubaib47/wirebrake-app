@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
@@ -32,6 +33,10 @@ const practiceRoutes = {
   '/verdict',
   '/unchecked',
   '/my-bank',
+  '/official',
+  '/after-report',
+  '/report-page',
+  '/worried',
   '/not-in-practice',
 };
 
@@ -210,66 +215,84 @@ class _PracticeSessionState extends State<PracticeSession> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Material(
-      color: WireBrakeColors.navyHeader,
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'PRACTICE',
-                      style: textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // White clock and battery on the dark practice bar.
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Material(
+        color: WireBrakeColors.navyHeader,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'PRACTICE',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'About this story',
-                    onPressed: () => _show(
-                      widget.story.title,
-                      '${widget.story.story}\n\nTry this: '
-                      '${widget.story.tryThis}',
+                    IconButton(
+                      tooltip: 'Start this story again',
+                      onPressed: _restart,
+                      icon: const Icon(Icons.restart_alt, color: Colors.white),
                     ),
-                    icon: const Icon(Icons.info_outline, color: Colors.white),
-                  ),
-                  IconButton(
-                    tooltip: 'Start this story again',
-                    onPressed: _restart,
-                    icon: const Icon(Icons.restart_alt, color: Colors.white),
-                  ),
-                  IconButton(
-                    tooltip: 'Leave practice',
-                    onPressed: widget.onLeave,
-                    icon: const Icon(Icons.close, color: Colors.white),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Leave practice',
+                      onPressed: widget.onLeave,
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: UncontrolledProviderScope(
-                  key: ObjectKey(_world),
-                  container: _world,
-                  child: ScaffoldMessenger(
-                    child: Router<Object>(
-                      routerDelegate: _router.routerDelegate,
-                      routeInformationParser: _router.routeInformationParser,
-                      routeInformationProvider:
-                          _router.routeInformationProvider,
-                      backButtonDispatcher: _back,
+              // The story stays one tap away, by name.
+              InkWell(
+                onTap: () => _show(
+                  widget.story.title,
+                  '${widget.story.story}\n\nTry this: '
+                  '${widget.story.tryThis}',
+                ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Read the story: ${widget.story.title}',
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: Colors.white,
+                      decoration: TextDecoration.underline,
+                      decorationColor: Colors.white,
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: UncontrolledProviderScope(
+                    key: ObjectKey(_world),
+                    container: _world,
+                    child: ScaffoldMessenger(
+                      child: Router<Object>(
+                        routerDelegate: _router.routerDelegate,
+                        routeInformationParser: _router.routeInformationParser,
+                        routeInformationProvider:
+                            _router.routeInformationProvider,
+                        backButtonDispatcher: _back,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -281,14 +281,17 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Risk score $percent out of 100, from '
-            '${analysis.messages.length} '
-            '${analysis.messages.length == 1 ? 'message' : 'messages'}. '
-            'A low score does not prove a conversation is safe.',
+            level == RiskLevel.low
+                ? 'No known warning signs. That doesn’t make it safe.'
+                : 'Risk score $percent out of 100, from '
+                      '${analysis.messages.length} '
+                      '${analysis.messages.length == 1 ? 'message' : 'messages'}.',
             style: textTheme.bodyLarge,
           ),
-          const SizedBox(height: 14),
-          RiskMeter(level: level),
+          if (level != RiskLevel.low) ...[
+            const SizedBox(height: 14),
+            RiskMeter(level: level),
+          ],
           if (analysis.stageSequence.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text('How it unfolded:', style: textTheme.titleMedium),

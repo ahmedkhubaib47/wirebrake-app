@@ -143,6 +143,43 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
     );
   }
 
+  /// What forms ask about the other side: how they reached the user.
+  Future<void> _details(CaseRecipient r) async {
+    final text = TextEditingController(text: r.details);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(r.name),
+        content: TextField(
+          controller: text,
+          maxLength: 300,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            labelText: 'How they reached you',
+            helperText: 'Their phone, email, website or account. Not yours.',
+            helperMaxLines: 3,
+            counterText: '',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, text.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => text.dispose());
+    if (value == null || !mounted) return;
+    await _book.change((c) => c.putRecipient(r.withDetails(value)));
+  }
+
   Future<void> _deleteCase() async {
     final saved = ref.read(caseBookProvider).isSaved;
     final sure = await showDialog<bool>(
@@ -184,6 +221,7 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
     OpenStep.tryAnotherRoute => context.push('/contact'),
     OpenStep.sayWhatYouLearned => context.push('/wait'),
     OpenStep.checkRequest => context.push('/more-money'),
+    OpenStep.followReport => context.push('/after-report'),
     _ => null,
   };
 
@@ -267,13 +305,18 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (i, r) in c.recipients.indexed)
-                    Row(
+                  for (final (i, r) in c.recipients.indexed) ...[
+                    Text('${i + 1}. ${r.name}', style: textTheme.titleMedium),
+                    if (r.details.isNotEmpty)
+                      Text(r.details, style: textTheme.bodyLarge),
+                    Wrap(
                       children: [
-                        Expanded(
+                        TextButton(
+                          onPressed: () => _details(r),
                           child: Text(
-                            '${i + 1}. ${r.name}',
-                            style: textTheme.bodyLarge,
+                            r.details.isEmpty
+                                ? 'Add how they reached you'
+                                : 'Change details',
                           ),
                         ),
                         TextButton(
@@ -287,6 +330,7 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
                         ),
                       ],
                     ),
+                  ],
                   TextButton.icon(
                     onPressed: _addPerson,
                     icon: const Icon(Icons.person_add_outlined),
@@ -336,6 +380,22 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
               ),
             ),
             if (c.contacts.isNotEmpty) _contacts(c, textTheme),
+            const SizedBox(height: 10),
+            BigButton(
+              label: c.reports.isEmpty
+                  ? 'After the report'
+                  : 'After the report (${c.reports.length})',
+              icon: Icons.fact_check_outlined,
+              filled: false,
+              onPressed: () => context.push('/after-report'),
+            ),
+            const SizedBox(height: 10),
+            BigButton(
+              label: 'Facts for a report form',
+              icon: Icons.assignment_outlined,
+              filled: false,
+              onPressed: () => context.push('/report-page'),
+            ),
             const SizedBox(height: 10),
             BigButton(
               label: c.messages.isEmpty
@@ -511,6 +571,7 @@ class _EntryRow extends StatelessWidget {
       if (e.inPreviousTotal) 'Part of the earlier total',
       if (e.at case final at?) DateFormat('MMM d, y').format(at),
       ?e.method?.label,
+      if (e.reference.isNotEmpty) 'number ${e.reference}',
       if (index >= 0) 'to ${index + 1}. ${caseFile.recipients[index].name}',
       if (e.returnedMinor > 0)
         '${formatMoney(e.returnedMinor, e.currency)} came back',

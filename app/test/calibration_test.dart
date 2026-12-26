@@ -93,17 +93,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Distinct word + icon as the verdict headline. (The risk meter
-    // below still labels its three segments, including "Suspicious":
-    // the level underneath stays suspicious by design.)
-    expect(find.text("We can't tell"), findsOneWidget);
+    // Distinct word + icon as the verdict headline, with no meter.
+    expect(find.text('I can’t tell'), findsOneWidget);
     expect(find.byIcon(Icons.help_outline), findsOneWidget);
     expect(find.textContaining('I can’t confirm who sent this.'), findsOne);
     // Honest next step, and the brake is still offered.
-    expect(
-      find.textContaining('Check using a number you already trust'),
-      findsOneWidget,
-    );
+    expect(find.text('Is any of this true?'), findsOneWidget);
+    expect(find.text('Call a number I already had'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Before I pay'),
       200,

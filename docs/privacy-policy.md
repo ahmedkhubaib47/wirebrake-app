@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Draft for WireBrake 5.0.0.** Takes effect when 5.0.0 is released.
+**Draft for WireBrake 6.0.0.** Takes effect when 6.0.0 is released.
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -40,7 +40,11 @@ work for you:
   typed or added, and which steps you finished. Until you save it, it is
   only in memory and is lost when the app closes. Saved cases are kept in
   secure storage. WireBrake cannot see your bank account. Deleting a case
-  also deletes its messages and its reminder.
+  also deletes its messages and its reminders. From 6.0 a case can also
+  hold who you told, their reference numbers and answers, transaction
+  numbers, and the contact details the other side gave you.
+- **I'm worried about someone** — nothing you choose there is stored or
+  sent.
 - **Reminders** — the time and a random case number. The notice says only
   "You set a reminder in WireBrake".
 - **Practice** — made-up stories run apart from your data and are not

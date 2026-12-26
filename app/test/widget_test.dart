@@ -73,7 +73,7 @@ void main() {
     );
     await tester.tap(find.text('Check it now'));
     await tester.pumpAndSettle();
-    expect(find.text('No clear signs found'), findsOneWidget);
+    expect(find.text('I can’t tell'), findsOneWidget);
     expect(find.textContaining('does not prove this is safe'), findsOneWidget);
   });
 
@@ -316,7 +316,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Remember past verdicts'), findsOneWidget);
-    expect(find.text('Ask a server for a second opinion'), findsOneWidget);
+    expect(find.text('For developers'), findsOneWidget);
     await scrollTo(tester, find.text('About WireBrake'));
     expect(find.textContaining('It can be wrong'), findsOneWidget);
     expect(find.text('Delete all my data'), findsOneWidget);

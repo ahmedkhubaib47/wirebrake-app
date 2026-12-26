@@ -15,6 +15,7 @@ import 'package:wirebrake/core/services/device_service.dart';
 import 'package:wirebrake/core/services/outside.dart';
 import 'package:wirebrake/core/storage/storage.dart';
 import 'package:wirebrake/features/cases/case_book.dart';
+import 'package:wirebrake/features/practice/practice_screen.dart';
 import 'package:wirebrake/features/practice/practice_world.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
@@ -643,12 +644,17 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('screens that could reach a server are closed', (t) async {
-      await pumpOffline(t);
-      await tapText(t, 'Practice');
-      await tapText(t, 'Nothing set up');
-      await tapText(t, 'Official numbers');
-      expect(find.text('Not in practice'), findsOneWidget);
+    test('screens that could reach a server or real data are closed', () {
+      for (final route in [
+        '/family-live',
+        '/settings',
+        '/protection',
+        '/cases',
+        '/family',
+        '/second-look',
+      ]) {
+        expect(practiceRoutes, isNot(contains(route)));
+      }
     });
 
     testWidgets('the comparison counts choices and can be deleted', (t) async {

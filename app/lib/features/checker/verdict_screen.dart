@@ -37,7 +37,12 @@ IconData _verdictIcon(AnalysisResult result) =>
     result.cantTell ? Icons.help_outline : riskIcon(result.level);
 
 String _verdictLabel(AnalysisResult result) =>
-    result.cantTell ? "We can't tell" : riskLabel(result.level);
+    _unsure(result) ? 'I can’t tell' : riskLabel(result.level);
+
+/// Nothing found, or nothing that settles it. Both mean the same to the
+/// user: this result must not reassure anyone (v6).
+bool _unsure(AnalysisResult result) =>
+    result.cantTell || result.level == RiskLevel.low;
 
 /// Ephemeral route data. The previous message is available only in this flow.
 class MessageDraft {
@@ -175,40 +180,45 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
               ),
               const SizedBox(height: 8),
               Text(
-                // The can't-tell headline repeats the label; say what
-                // it means instead of saying it twice.
-                result.cantTell
-                    ? 'Not enough evidence either way — please check '
-                          'before you act.'
+                _unsure(result)
+                    ? 'I found no known warning signs. That doesn’t make '
+                          'it safe.'
                     : result.headline,
                 style: textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 18),
-              RiskMeter(level: result.level),
-              const SizedBox(height: 14),
-              Text(
-                'Risk score: ${(result.score * 100).round()} out of 100',
-                style: textTheme.titleMedium,
-              ),
-            ],
-          ),
-        ),
-        SectionCard(
-          title: 'What to do next',
-          icon: Icons.flag_outlined,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              StepList(result.nextStep),
-              if (result.level == RiskLevel.danger) ...[
-                const SizedBox(height: 12),
-                const CallMyBank(),
+              // A low number reads as "safe", so none is shown.
+              if (!_unsure(result)) ...[
+                const SizedBox(height: 18),
+                RiskMeter(level: result.level),
+                const SizedBox(height: 14),
+                Text(
+                  'Risk score: ${(result.score * 100).round()} out of 100',
+                  style: textTheme.titleMedium,
+                ),
               ],
             ],
           ),
         ),
-        if (result.level != RiskLevel.danger) const CheckAnotherWay(),
+        if (_unsure(result))
+          const DoubtCard()
+        else ...[
+          SectionCard(
+            title: 'What to do next',
+            icon: Icons.flag_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                StepList(result.nextStep),
+                if (result.level == RiskLevel.danger) ...[
+                  const SizedBox(height: 12),
+                  const CallMyBank(),
+                ],
+              ],
+            ),
+          ),
+          if (result.level != RiskLevel.danger) const CheckAnotherWay(),
+        ],
         if (args.chatSigns.isNotEmpty)
           SectionCard(
             title: 'How this chat went',
@@ -458,6 +468,13 @@ class _BackendSecondOpinionState extends ConsumerState<_BackendSecondOpinion> {
             return Text(
               'The second-opinion service could not be reached. The '
               'on-device result above still stands.',
+              style: textTheme.bodyLarge,
+            );
+          }
+          if (verdict.level == RiskLevel.low.name) {
+            return Text(
+              'The online check found nothing either. That doesn’t make it '
+              'safe.',
               style: textTheme.bodyLarge,
             );
           }

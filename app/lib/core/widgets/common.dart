@@ -93,7 +93,7 @@ IconData riskIcon(RiskLevel level) => switch (level) {
 };
 
 String riskLabel(RiskLevel level) => switch (level) {
-  RiskLevel.low => 'No clear signs found',
+  RiskLevel.low => 'I can’t tell',
   RiskLevel.suspicious => 'Check before you act',
   RiskLevel.danger => 'Stop and verify',
 };
@@ -263,7 +263,7 @@ class StepList extends StatelessWidget {
   }
 }
 
-/// Segmented risk meter: three labelled segments (Low / Suspicious /
+/// Segmented risk meter: three labelled segments (Can't tell / Check /
 /// Danger) with the active segment filled and icon-marked. Replaces the
 /// old traffic-light lamps; [TrafficLight] remains as an alias.
 class RiskMeter extends StatelessWidget {
@@ -317,7 +317,7 @@ class RiskMeter extends StatelessWidget {
       label: 'Risk level: ${riskLabel(level)}',
       child: Row(
         children: [
-          segment(RiskLevel.low, 'Low'),
+          segment(RiskLevel.low, 'Can’t tell'),
           const SizedBox(width: WbSpace.sm),
           segment(RiskLevel.suspicious, 'Check before you act'),
           const SizedBox(width: WbSpace.sm),
@@ -548,12 +548,16 @@ class PickChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (selected) ...[
-                    ExcludeSemantics(
-                      child: Icon(Icons.check, size: 22, color: ink),
+                  // Always an icon, so picking one never changes its width and
+                  // moves the choices around it.
+                  ExcludeSemantics(
+                    child: Icon(
+                      selected ? Icons.check : Icons.circle_outlined,
+                      size: 22,
+                      color: ink,
                     ),
-                    const SizedBox(width: 8),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: DefaultTextStyle.merge(
                       style: TextStyle(

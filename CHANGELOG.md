@@ -2,6 +2,43 @@
 
 All notable changes to WireBrake are documented here.
 
+## [6.0.0] — release candidate
+
+An honest checker, help for a worried relative, and the weeks after a
+report. See [the 6.0 report](docs/v6-report.md).
+
+Changed
+- A message with no known warning signs now says "I can't tell". It used to
+  say "Low" with a score, which could reassure someone about to pay. Four
+  plain questions (money, a code, a new contact, pressure) decide what to do
+  next. No answer ever says a message is safe.
+- "Danger" needs at least one sign the app can show. The model alone can ask
+  the user to check, and it no longer judges texts under five words.
+- Choosing how the money went no longer moves the buttons. Advice appears
+  below, with a button that goes to it.
+- Server settings are folded away under "For developers".
+
+Added
+- I'm worried about someone: first words, questions, replies, and one small
+  step to agree on, by kind of scam. Nothing is saved and nobody is watched.
+- After the report: who was told, reference numbers, answers, what to ask
+  next, and a follow-up day with a private reminder. When a bank says no, it
+  gives the questions for a second review and how the CFPB complaint works.
+- Facts for a report form: one page to print, copy, or send to yourself. It
+  lists what is still missing.
+- 42 new warning-sign rules that describe the move a scam makes.
+- Steps for turning on Google's own scam warnings in Messages and Phone.
+- "Did they show you a registration, license or certificate?" in the
+  investment check. Registered is not the same as allowed.
+- A practice story, "The bank said no". Official numbers open in practice,
+  and still only pretend to dial.
+- Cases can hold a transaction number and how the other side made contact.
+
+Fixed
+- White clock and battery icons on the dark practice bar. The story can be
+  read again by its name.
+- The FBI source line now says what it is.
+
 ## [5.0.0] — release candidate
 
 Help with a payment decision while it is happening, and with money already

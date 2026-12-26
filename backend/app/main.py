@@ -86,7 +86,7 @@ from .family import router as family_router
 logger = logging.getLogger("wirebrake.backend")
 # Deliberately no request-body logging anywhere in this service.
 
-API_VERSION = "5.0.0"
+API_VERSION = "6.0.0"
 MAX_TEXT_LEN = 20000
 FAMILY_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{5,63}$")
 

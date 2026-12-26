@@ -290,8 +290,16 @@ class CaseBook extends Notifier<CaseBookState> {
   /// Leaves without keeping anything from an unsaved case.
   void forget() => startNew();
 
+  void _dropReportReminders(CaseFile? c) {
+    for (final r in c?.reports ?? const <CaseReport>[]) {
+      if (r.followUpOn == null) continue;
+      unawaited(ref.read(deviceServiceProvider).cancelReminder(r.id));
+    }
+  }
+
   void _dropReminderIfUnsaved() {
     final c = state.current;
+    if (!state.isSaved) _dropReportReminders(c);
     if (c?.wait != null && !state.isSaved) {
       unawaited(ref.read(deviceServiceProvider).cancelReminder(c!.id));
     }
@@ -301,6 +309,10 @@ class CaseBook extends Notifier<CaseBookState> {
   Future<void> delete(String id) async {
     await _load;
     unawaited(ref.read(deviceServiceProvider).cancelReminder(id));
+    _dropReportReminders(
+      state.saved.where((c) => c.id == id).firstOrNull ??
+          (state.current?.id == id ? state.current : null),
+    );
     unawaited(ref.read(deviceServiceProvider).clearShared());
     final saved = [
       for (final c in state.saved)
@@ -316,6 +328,26 @@ class CaseBook extends Notifier<CaseBookState> {
     unawaited(ref.read(deviceServiceProvider).cancelReminders());
     unawaited(ref.read(deviceServiceProvider).clearShared());
     state = const CaseBookState(loaded: true);
+  }
+
+  // ---- reports
+
+  /// Keeps [report] and sets or clears its reminder. True when the phone
+  /// will remind the user, null when no day was chosen.
+  Future<bool?> putReport(CaseReport report) async {
+    await change((c) => c.putReport(report));
+    final device = ref.read(deviceServiceProvider);
+    final day = report.followUpOn;
+    if (day == null || !day.isAfter(DateTime.now())) {
+      await device.cancelReminder(report.id);
+      return null;
+    }
+    return await device.setReminder(report.id, day) ?? false;
+  }
+
+  Future<void> removeReport(String id) async {
+    unawaited(ref.read(deviceServiceProvider).cancelReminder(id));
+    await change((c) => c.removeReport(id));
   }
 
   // ---- waiting

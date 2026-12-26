@@ -69,14 +69,37 @@ const ftcMoveMoney = GuidanceSource(
   '2026-12-25',
 );
 const ic3WithdrawalFees = GuidanceSource(
-  'FBI IC3, PSA I-031423-PSA',
+  'FBI warning about fake investment sites',
   'https://www.ic3.gov/PSA/2023/PSA230314',
   '2026-12-25',
 );
 const ic3Investment = GuidanceSource(
-  'FBI IC3, Investment fraud',
+  'FBI, Investment fraud',
   'https://www.ic3.gov/CrimeInfo/Investment',
   '2026-12-25',
+);
+
+const cfpbComplaint = GuidanceSource(
+  'CFPB, Submit a complaint',
+  'https://www.consumerfinance.gov/complaint/',
+  '2026-12-26',
+);
+const cfpbUnauthorized = GuidanceSource(
+  'CFPB, Electronic Fund Transfers FAQs',
+  'https://www.consumerfinance.gov/compliance/compliance-resources/'
+      'deposit-accounts-resources/electronic-fund-transfers/'
+      'electronic-fund-transfers-faqs/',
+  '2026-12-26',
+);
+const scamwatchTalk = GuidanceSource(
+  'Scamwatch (Australia), How to talk to a loved one',
+  'https://www.scamwatch.gov.au/node/1461',
+  '2026-12-26',
+);
+const aarpDenial = GuidanceSource(
+  'AARP, When a loved one refuses to see it',
+  'https://www.aarp.org/money/scams-fraud/victims-in-denial/',
+  '2026-12-26',
 );
 
 class RecoveryRoute {

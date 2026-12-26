@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **5.0.0 release candidate · Android first.** 3.0.0 was tried on one phone (Pixel 6a). The screens added since have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md) and [5.0 report](docs/v5-report.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
+> **6.0.0 release candidate · Android first.** 5.0.0 was tried on one phone (Pixel 6a). The 6.0 screens have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md) and [6.0 report](docs/v6-report.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -28,7 +28,10 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | One case | Requests, payments, returns, disputes, contacts, and the next step in one place. Stored only if saved |
 | Contact my bank | How to find a number you already had, words to say, and what to do if nobody answers |
 | I'll wait | A private reminder at a time you pick. Waiting is never treated as approval |
-| Practice | Ten made-up stories on the real screens. Nothing real is called, sent, or saved |
+| I'm worried about someone | Words for a relative or friend when the other person doesn't believe it. Nothing is saved, and nobody is watched |
+| After the report | Who was told, reference numbers, answers, what to ask next, and a private follow-up reminder. Includes "the bank said no" |
+| Facts for a report form | One page to copy into a bank, FTC, or FBI form, with what is still missing |
+| Practice | Eleven made-up stories on the real screens. Nothing real is called, sent, or saved |
 | Family alerts | Two linked phones. One tap asks for help; the answer is STOP or a call. Needs a server: [setup](docs/family-alerts.md) |
 | Ask someone I trust | A short text asking for a call, with no details unless you add them. You send it from your own texting app |
 | My bank's number | Saved once from the card, then one tap from serious warnings |
@@ -39,17 +42,18 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | Phone number check | Official listings, FTC complaint counts, faked and costly numbers. "No reports" is never shown as safe |
 | Investment and app check | Fake trading, crypto, betting, and job platforms. "Pay to withdraw" is always a stop |
 | Call warnings (Android 10+, off by default) | A notice when a reported or faked number calls. Never blocks, listens, or keeps a call list |
+| Google's own warnings | Steps for turning on the scam warnings already in Google Messages and the Pixel Phone app |
 | Phone check | Finds well-known screen-control apps (AnyDesk, TeamViewer, and others) and apps that can press your screen |
 | Official numbers | Callback numbers read from the organizations' own pages, with the source recorded in the code |
 | Screenshots and QR codes | Read on the phone through Google Play services |
 | Spanish | Common Spanish scam scripts are recognized, with a short answer in Spanish. The rest of the app is in English |
-| Conversation risk score | Traffic-light escalation (safe / suspicious / danger) with one clear next step |
+| Conversation risk score | Can't tell / check before you act / danger, with one clear next step |
 | Family safe-word protocol | Setup wizard, caller-says-it-first rule, callback ladder, printable fridge card that never shows the word |
 | Trusted-contact escalation | One-tap family alert when risk is high; alerts carry risk level and time, not message content |
 | Money-movement brake | Loss-weighted friction (policy 0.3.0, thresholds unchanged in v0.4): expected loss from the calibrated scam probability, amount, and payment-rail reversibility sets four levels, from a short note to a suggested 24-hour wait with trusted-contact and bank steps; never blocks. In simulation, legitimate-payment friction ≥L2 fell 0.473 (v0.2) → 0.310 (v0.3) → 0.154 (v0.4) at an equal prevented share (~0.79, under labeled effectiveness assumptions) |
 | Scam quiz | Short scam scenarios with a before-and-after quiz (scores stay on the device) |
 | Messages in a case | Add messages from one conversation; stages are named (first contact → payment request → secrecy), with a marker where risk turned red |
-| Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted; calibration 0.4.0); when the score is in the middle and no warning sign was found, the app says "We can't tell" instead of guessing (the v0.4 map leaves that band nearly empty on evaluation corpora — recorded, not hidden) |
+| Calibrated scores, honest "can't tell" | Scores are calibrated (isotonic, cross-fitted; calibration 0.4.0); when nothing is found, or the score is in the middle, the app says "I can't tell", shows no score, and asks four plain questions (the v0.4 map leaves that band nearly empty on evaluation corpora — recorded, not hidden) |
 | Explain this to me | Plain-words explanation of every verdict from quoted evidence, with read-aloud; generated text can never change the verdict or supply phone numbers/links |
 | Golden Hour recovery plan | Who to call first and what to say, then concrete steps if money was sent, a code was shared, or a link was clicked — bank, FTC, IC3, and elder-hotline routes, in order |
 | Elder mode | Large text, plain English, high contrast, calm guidance, minimal choices |
@@ -67,6 +71,11 @@ The layers are blended as `max(rules, ml)` (v0.4) so either layer alone can warn
 Full taxonomy: [docs/taxonomy.md](docs/taxonomy.md). Model details and limitations: [docs/model-card.md](docs/model-card.md).
 
 ## Evaluation
+
+> **6.0 changed the rules after these numbers were measured.** In a
+> check on a phone, 5.0 called a common "Hi Dad, new number" scam "Low".
+> See [the 6.0 report](docs/v6-report.md) for what was tried since, and why
+> it is still not an accuracy figure.
 
 Integrated Dart engine, exactly as shipped in v0.4. "Raw" is the
 ranking score at the 0.35/0.65 thresholds (what the eval harness

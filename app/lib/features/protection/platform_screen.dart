@@ -23,6 +23,7 @@ class _PlatformScreenState extends ConsumerState<PlatformScreen> {
     'Did they promise or guarantee a profit?',
     'Did you install it from a link instead of the app store?',
     'Do you pay in with crypto?',
+    'Did they show you a registration, license or certificate as proof?',
   ];
 
   final _name = TextEditingController();
@@ -56,6 +57,7 @@ class _PlatformScreenState extends ConsumerState<PlatformScreen> {
           guaranteed: _answers[3],
           installedFromLink: _answers[4],
           paysInCrypto: _answers[5],
+          shownPapers: _answers[6],
         ),
       );
     });

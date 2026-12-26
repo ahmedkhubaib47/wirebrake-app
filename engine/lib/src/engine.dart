@@ -182,7 +182,7 @@ class ScamEngine {
     // A bare link or number has no words for the model to judge.
     final wordCount =
         _letters.allMatches(text.replaceAll(linkPattern, ' ')).length;
-    if (ml != null && wordCount >= 3) {
+    if (ml != null && wordCount >= _minWords) {
       // Normalized text: de-obfuscation restores the words the scorer
       // was trained on; scoring raw obfuscated text collapses the ML
       // layer (measured 7.4pp detection drop). Leet copy is not used:
@@ -242,12 +242,17 @@ class ScamEngine {
     if (cantTell || nearMiss) {
       level = RiskLevel.suspicious;
     }
+    // v6: the model on its own never says "danger". Without one sign to
+    // show, the honest answer is to check first.
+    if (level == RiskLevel.danger && !strongHit && typologies.isEmpty) {
+      level = RiskLevel.suspicious;
+    }
     // Keep the number and the words in agreement.
     final shownScore = switch (level) {
       RiskLevel.danger => math.max(calibratedScore, dangerThreshold),
       RiskLevel.suspicious => inMiddleBand
           ? calibratedScore
-          : math.max(calibratedScore, suspiciousThreshold),
+          : calibratedScore.clamp(suspiciousThreshold, dangerThreshold - 0.01),
       RiskLevel.low => calibratedScore,
     };
 
@@ -258,7 +263,7 @@ class ScamEngine {
       level: level,
       hits: hits,
       typologies: typologies,
-      headline: cantTell ? "We can't tell" : _headline(level),
+      headline: cantTell ? 'I can’t tell if this is safe' : _headline(level),
       nextStep: cantTell
           ? _cantTellNextStep(amountUsd: effectiveAmountUsd)
           : _nextStep(level, amountUsd: effectiveAmountUsd, hits: hits),
@@ -269,6 +274,10 @@ class ScamEngine {
   /// A "low" result this close (in raw score) to a warning is reported as
   /// undecided instead (v3).
   static const double undecidedMargin = 0.08;
+
+  /// Fewer words than this say too little for the model (v6). It called
+  /// "Call me now" dangerous.
+  static const int _minWords = 5;
 
   static final RegExp _letters = RegExp(r'\p{L}{2,}', unicode: true);
 
@@ -287,6 +296,13 @@ class ScamEngine {
     for (final h in hits) {
       if (h.floor == RiskLevel.danger) return RiskLevel.danger;
       if (h.floor == RiskLevel.suspicious) cautions.add(h.type);
+    }
+    // v6: "keep this quiet" next to a request for money is enough to check.
+    bool has(Set<SignalType> types) =>
+        hits.any((h) => types.contains(h.type) && h.weight >= 0.12);
+    if (has(const {SignalType.secrecy}) &&
+        has(const {SignalType.moneyRequest, SignalType.unusualPayment})) {
+      cautions.add(SignalType.secrecy);
     }
     if (cautions.isEmpty) return RiskLevel.low;
     final pressured = hits.any(
@@ -346,7 +362,7 @@ class ScamEngine {
   String _headline(RiskLevel level) => switch (level) {
         RiskLevel.danger => 'This looks like a scam',
         RiskLevel.suspicious => 'Be careful — warning signs found',
-        RiskLevel.low => 'No strong warning signs found',
+        RiskLevel.low => 'I can’t tell if this is safe',
       };
 
   String _nextStep(

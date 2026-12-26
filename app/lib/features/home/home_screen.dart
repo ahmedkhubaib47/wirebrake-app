@@ -35,6 +35,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
     final started = await _speech.speak(
       'How can we help? Choose Help me now, Before I pay, '
       'I already paid or shared something, or Check a message, link or call. '
+      'If you are worried about someone else, choose I’m worried about someone. '
       'To check a WhatsApp or text message, select it, choose Share and then WireBrake, or copy and paste it. '
       'If someone is pressuring you right now, choose Help me now.',
     );
@@ -252,6 +253,11 @@ class _HomeState extends ConsumerState<HomeScreen> {
                           icon: const Icon(Icons.bookmark_outline),
                           label: const Text('Continue a saved case'),
                         ),
+                      TextButton.icon(
+                        onPressed: () => _open('/worried'),
+                        icon: const Icon(Icons.volunteer_activism_outlined),
+                        label: const Text('I’m worried about someone'),
+                      ),
                       Wrap(
                         alignment: WrapAlignment.spaceEvenly,
                         spacing: 6,

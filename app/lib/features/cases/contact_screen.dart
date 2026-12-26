@@ -352,6 +352,14 @@ class _AfterReached extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyLarge,
         ),
         const SizedBox(height: 12),
+        if (bank) ...[
+          BigButton(
+            label: 'Write down what they said',
+            icon: Icons.fact_check_outlined,
+            onPressed: () => context.push('/after-report'),
+          ),
+          const SizedBox(height: 10),
+        ],
         BigButton(
           label: 'Add a note or next step',
           icon: Icons.edit_note,
