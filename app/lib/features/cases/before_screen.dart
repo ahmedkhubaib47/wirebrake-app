@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/accessible.dart';
 import '../../core/widgets/common.dart';
+import '../guide/guide_screen.dart';
 import 'case_book.dart';
 
 /// Before a payment: review it, compare details, look back, or wait.
@@ -72,6 +73,7 @@ class BeforeScreen extends ConsumerWidget {
             filled: false,
             onPressed: () => context.push('/paid'),
           ),
+          const GuideLink(),
         ],
       ),
     );

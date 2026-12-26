@@ -14,6 +14,7 @@ import 'practice_world.dart';
 const practiceRoutes = {
   '/',
   '/help',
+  '/guide',
   '/before',
   '/more-money',
   '/paid',

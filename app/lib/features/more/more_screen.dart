@@ -45,6 +45,12 @@ class MoreScreen extends StatelessWidget {
           '/help',
         ),
         (
+          Icons.chat_outlined,
+          'Talk to WireBrake',
+          'Type or tap, one step at a time',
+          '/guide',
+        ),
+        (
           Icons.fact_check_outlined,
           'Before I pay',
           'Review, compare, or wait',

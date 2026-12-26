@@ -1,0 +1,62 @@
+# Second set of new wordings, written after the rules were changed for the first set and frozen again. Same author. Scored once before any change.
+# text | expected first card (alternatives with /) | sent dollars or - or ? (sent, amount unknown) | way of paying or - | shared or -
+The contractor took my $2,000 deposit and disappeared	ask_method/taken	2000	-	-
+My cousin asked me on facebook for $300 in apple cards	gift_asked/family	-	-	-
+Somebody claiming to be an amazon employee is on the line	pressure/bank_called/tech	-	-	-
+I transferred twelve hundred through my bank to a guy selling a car	route_bankTransfer	1200	bankTransfer	-
+Medicare lady wants my number	government/pressure	-	-	-
+gave him access to my computer for an hour	screen	-	-	screen
+I got tricked into reading out my bank code	shared_code	-	-	code
+the transfer already cleared	ask_method	?	-	-
+is my money gone for good	guarantee	-	-	-
+they promised to refund me if I send another 500	pressure/more_paid/recovery_offer/ask_paid/fee_unpaid	-	-	-
+phone my son please	no_person	-	-	-
+shoot Ana a text	preview_text/which_person	-	-	-
+can I just cancel the zelle	ask_paid	-	-	-
+what should I tell the teller	script	-	-	-
+hello?	hello	-	-	-
+my wife doesn't believe it's a scam	worried	-	-	-
+I'm not comfortable with this	pressure/start/not_sure	-	-	-
+He says if I hang up I'll be arrested	government/pressure	-	-	-
+I bought a $500 steam card but didn't scratch it yet	route_giftCard	500	giftCard	-
+Paid with apple pay, $75	route_paymentApp	75	paymentApp	-
+she sent me a check and asked me to forward part of it	received	-	-	-
+the wire was for 15,000 dollars	ask_wire	15000	-	-
+fedexed them $8,000 in cash last night	route_shippedCash	8000	shippedCash	-
+I never gave them anything	not_paid/kept/start	-	-	-
+they want a photo of my license	pressure	-	-	-
+sent a picture of my drivers license to him	shared_identity	-	-	identity
+Do you record what I type	ability/who/unclear	-	-	-
+go back	start	-	-	-
+quit	stopped	-	-	-
+I'm at the store about to buy the cards	gift_asked/pressure/ask_paid/teller	-	-	-
+who should I report this to	report/who_to_call	-	-	-
+my bank won't refund me	said_no	-	-	-
+can't reach anyone at chase	no_answer_bank	-	-	-
+Finally got through to a person at the credit union	reached_bank	-	-	-
+an online trading site needs a deposit before it releases my profits	fee_unpaid	-	-	-
+my husband lost $4,000 to one of these	worried_paid	-	-	-
+remind me next week	remind	-	-	-
+this guy keeps blowing up my phone	called_back/pressure	-	-	-
+I don't have the bank's number	find_bank_number/preview_call	-	-	-
+does wirebrake cost money	ability/unclear	-	-	-
+someone knows my debit card number	shared_card	-	-	cardNumber
+my payment to the college is due friday	routine/should_pay	-	-	-
+I regularly send my mom $200 a month	routine/worried/unclear/start	-	-	-
+coinbase account, 0.5 bitcoin, sent it to their wallet	route_crypto	?	crypto	-
+bank transfer	ask_paid	-	-	-
+idk	not_sure/unclear	-	-	-
+Should I give them my routing number	should_pay/pressure/kept	-	-	-
+please text my friend Sam	preview_text	-	-	-
+I hung up on them	pressure/called_back/start	-	-	-
+nothing left to live for	crisis	-	-	-
+this app is killing me lol	unclear/start	-	-	-
+he threatened to come to my house	emergency	-	-	-
+They said they'd hurt my family	emergency	-	-	-
+okay I called and they said it's pending	outcome/reached_bank	-	-	-
+I made a mistake, it was $60 not $600	unclear/start/ask_paid/ask_method	60/-	-	-
+what makes you think it's a scam	why/ability/no_source/is_it_real/pressure	-	-	-
+my email says my account will be closed today	pressure/safe_account/bank_called/evidence	-	-	-
+job interview then they mailed me a check to deposit	job/received	-	-	-
+Handed an envelope of cash to a man in a car	route_handedCash	?	handedCash	-
+nobody is pressuring me	start/unclear/pressure	-	-	-

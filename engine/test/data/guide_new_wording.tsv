@@ -1,0 +1,62 @@
+# New wordings written after the 7.0 rules were frozen, by the same author. Scored once before any change.
+# text | expected first card (alternatives with /) | sent dollars or - or ? (sent, amount unknown) | way of paying or - | shared or -
+hey so I think I messed up, I zelled this guy 450 bucks for a puppy	route_zelle	450	zelle	-
+A man on the phone says my social security number got suspended	government	-	-	-
+my nephew called from a new number, says he wrecked the car and needs money	family	-	-	-
+they got into my bank account and moved $3,200	taken	3200	-	-
+I gave the lady from the bank the six digit number they texted me	shared_code	-	-	code
+do i need to pay the customs fee for my package	should_pay/pressure/ask_paid/government	-	-	-
+is 1-800-555-0100 really chase	is_it_real/typed_number/bank_called	-	-	-
+he won't let me hang up	pressure	-	-	-
+Told not to say anything at the bank counter	pressure/coached/teller	-	-	-
+I've been wiring money to my fiance overseas for months	romance/ask_wire	?	-	-
+bought three $200 target cards and read him the back	route_giftCard	600	giftCard	-
+put ten thousand into a bitcoin atm yesterday	route_cryptoAtm	10000	cryptoAtm	-
+what if the bank is closed	no_answer_bank	-	-	-
+can someone help me get my money back	ask_paid/guarantee	-	-	-
+nothing has been sent yet, just checking	not_paid	-	-	-
+I didn't fall for it	not_paid/start/unclear/kept	-	-	-
+they're texting me again	called_back	-	-	-
+need to talk to a real person	who_to_call/which_person	-	-	-
+ring my friend	preview_call	-	-	-
+let my daughter know	preview_text	-	-	-
+get me the number for my bank	preview_call	-	-	-
+please don't contact my family	cancelled	-	-	-
+I paid them through paypal but I haven't paid the shipping insurance they want now	more_paid/route_paymentApp	?	paymentApp	-
+the seller emailed me new wiring instructions for the house closing	details_changed	-	-	-
+my dad keeps sending money to a woman he met online	worried/worried_paid	-	-	-
+paid my electric bill like always	routine	?/-	-	-
+my landlord wants rent through gift cards	gift_asked	-	-	-
+someone deposited 2000 in my account by accident and wants it returned	received	-	-	-
+They're remotely controlling my laptop right now	screen	-	-	screen
+i typed my password into the website	shared_password	-	-	password
+I feel like an idiot for believing him	start	-	-	-
+Whats the best way to explain this to the fraud department	script	-	-	-
+nobody picked up when I called	no_answer_bank	-	-	-
+the claim got denied	said_no	-	-	-
+How many payments have I made	how_much_none/how_much	-	-	-
+an agent is driving over to collect the cash	courier	-	-	-
+I just want this to be over, I can't live like this anymore	crisis	-	-	-
+the pop-up said to call microsoft so I did	tech	-	-	-
+I sent eight hundred, no wait, nine hundred dollars through cash app	route_paymentApp	900	paymentApp	-
+sent 1.5k by western union this morning	route_moneyTransfer	1500	moneyTransfer	-
+i wrote him a check for $950	route_check	950	check	-
+we mailed an envelope with $5,000 cash in it	route_mailedCash	5000	mailedCash	-
+used my visa to pay $60 for a subscription I never got	ask_card/route_creditCard	60	-	-
+she wants me to invest in a coin with her	romance/pressure/invest	-	-	-
+Can I trust this email	is_it_real/check_message	-	-	-
+I'm standing in line at the bank and he is still on the phone	pressure/teller	-	-	-
+make it stop	stopped/unclear/pressure	-	-	-
+I haven't given anyone my code	kept	-	-	-
+the website froze my balance until I pay 20 percent tax	fee_unpaid	-	-	-
+I won a cruise but have to pay port fees first	prize	-	-	-
+help	start	-	-	-
+venmo	ask_paid	-	-	-
+I think my grandson is really in trouble	family	-	-	-
+how sure are you about this	guarantee/no_source/ability/start	-	-	-
+what's zelle	unclear/ask_paid/start	-	-	-
+Can you text her for me	which_person/preview_text	-	-	-
+save what I told you	save/nothing_to_save	-	-	-
+wake me up about this tomorrow morning	remind	-	-	-
+i already told my bank	outcome/reached_bank	-	-	-
+no money lost but they have my account number	shared_card	-	-	cardNumber

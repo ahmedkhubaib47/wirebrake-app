@@ -1,6 +1,6 @@
 # WireBrake Privacy Policy
 
-**Draft for WireBrake 6.0.0.** Takes effect when 6.0.0 is released.
+**Draft for WireBrake 7.0.0.** Takes effect when 7.0.0 is released.
 
 WireBrake is a scam-prevention app. It is built so that checking a
 message does not require giving up your privacy: there is no account,
@@ -43,6 +43,14 @@ work for you:
   also deletes its messages and its reminders. From 6.0 a case can also
   hold who you told, their reference numbers and answers, transaction
   numbers, and the contact details the other side gave you.
+- **Talk to WireBrake** — what you type is read on the phone by fixed rules.
+  It is not sent anywhere, logged, or saved, and it is gone when you close
+  the screen. If you choose to save, only the facts are kept as a case:
+  amounts, dates, ways of paying, what was shared (never the code or password
+  itself), what the other side asked for, and calls you opened. WireBrake
+  hides codes and long numbers on screen but can miss some, so please leave
+  them out. A call or text you open is then in your phone's own apps, which
+  WireBrake cannot delete.
 - **I'm worried about someone** — nothing you choose there is stored or
   sent.
 - **Reminders** — the time and a random case number. The notice says only

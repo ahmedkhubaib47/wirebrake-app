@@ -2,6 +2,23 @@
 
 All notable changes to WireBrake are documented here.
 
+## [7.0.0] — release candidate
+
+Talk to WireBrake: an offline guide with prepared answers. See [the 7.0
+report](docs/v7-report.md).
+
+Added
+- Talk to WireBrake: type a few words or tap, and get one next step. It
+  remembers the talk, writes what to say to the bank, prepares a call or text
+  for the user to open, and asks what happened. No AI, server, or internet.
+- Corrections: "actually it was Venmo" changes the facts, the advice, and the
+  words to say, and cancels a call that was ready to open.
+- Danger to a person comes first, with 988 and 911 one press away.
+- Pasted text is asked about first. Numbers inside it are never dialed.
+- "Talk it through" from Before I pay, I already paid, and a case. The guide
+  asks before it uses the open case.
+- A practice story, "Talk it through".
+
 ## [6.0.0] — release candidate
 
 An honest checker, help for a worried relative, and the weeks after a

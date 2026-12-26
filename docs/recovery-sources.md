@@ -65,3 +65,12 @@ on the page itself before release.
 bank that said no. The FAQ does not directly cover a payment the person was
 talked into making themselves, so the app does not say it does. The app gives
 no legal deadline on purpose.
+
+## Added for 7.0 (2026-12-26)
+
+| Shown in the app | Page |
+|---|---|
+| 988 is free, open day and night, by call or text, in the United States | 988lifeline.org, checked through web search on 2026-12-26 |
+
+All other guide answers reuse the pages above. The full list, with a source
+or "own wording" for each, is in [guide content](guide-content.md).

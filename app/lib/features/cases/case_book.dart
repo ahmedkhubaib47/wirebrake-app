@@ -274,6 +274,16 @@ class CaseBook extends Notifier<CaseBookState> {
     return _persist(saved);
   }
 
+  /// Makes [facts] the open case. Not stored unless that case already is.
+  /// The caller asks first when an unsaved case would be dropped.
+  Future<void> adopt(CaseFile facts) async {
+    await _load;
+    if (state.current?.id != facts.id) _dropReminderIfUnsaved();
+    _blank = null;
+    _set(current: facts);
+    if (state.isSaved) await change((_) => facts);
+  }
+
   Future<void> open(String id) async {
     await _load;
     final c = state.saved.where((c) => c.id == id).firstOrNull;

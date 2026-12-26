@@ -7,6 +7,35 @@ import '../../core/widgets/accessible.dart';
 import '../../core/widgets/common.dart';
 import '../cases/case_book.dart';
 
+const _guideRow = (
+  Icons.chat_outlined,
+  'Talk to WireBrake',
+  '/guide',
+  Colors.white,
+);
+
+const _rows = [
+  (Icons.pan_tool_outlined, 'Help me now', '/help', WireBrakeColors.navyHeader),
+  (
+    Icons.account_balance_wallet_outlined,
+    'Before I pay',
+    '/before',
+    WireBrakeColors.amberLight,
+  ),
+  (
+    Icons.receipt_long_outlined,
+    'I already paid or shared something',
+    '/paid',
+    WireBrakeColors.dangerLight,
+  ),
+  (
+    Icons.forum_outlined,
+    'Check a message, link or call',
+    '/checker',
+    WireBrakeColors.tealLight,
+  ),
+];
+
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -33,7 +62,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
     }
     setState(() => _reading = true);
     final started = await _speech.speak(
-      'How can we help? Choose Help me now, Before I pay, '
+      'How can we help? Choose Help me now, Talk to WireBrake, Before I pay, '
       'I already paid or shared something, or Check a message, link or call. '
       'If you are worried about someone else, choose I’m worried about someone. '
       'To check a WhatsApp or text message, select it, choose Share and then WireBrake, or copy and paste it. '
@@ -154,31 +183,12 @@ class _HomeState extends ConsumerState<HomeScreen> {
                             : Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 14),
-                      for (final item in const [
-                        (
-                          Icons.pan_tool_outlined,
-                          'Help me now',
-                          '/help',
-                          WireBrakeColors.navyHeader,
-                        ),
-                        (
-                          Icons.account_balance_wallet_outlined,
-                          'Before I pay',
-                          '/before',
-                          WireBrakeColors.amberLight,
-                        ),
-                        (
-                          Icons.receipt_long_outlined,
-                          'I already paid or shared something',
-                          '/paid',
-                          WireBrakeColors.dangerLight,
-                        ),
-                        (
-                          Icons.forum_outlined,
-                          'Check a message, link or call',
-                          '/checker',
-                          WireBrakeColors.tealLight,
-                        ),
+                      for (final item in [
+                        _rows.first,
+                        // Large text: paying and paid stay on the first page.
+                        if (!compact) _guideRow,
+                        ..._rows.skip(1),
+                        if (compact) _guideRow,
                       ])
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10),

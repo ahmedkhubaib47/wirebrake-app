@@ -13,6 +13,7 @@ import '../features/conversation/conversation_screen.dart';
 import '../features/drills/drills_screen.dart';
 import '../features/family/family_screen.dart';
 import '../features/family_live/family_alerts_screen.dart';
+import '../features/guide/guide_screen.dart';
 import '../features/help/ask_family_screen.dart';
 import '../features/help/help_now_screen.dart';
 import '../features/help/worried_screen.dart';
@@ -110,6 +111,10 @@ GoRouter buildRouter({
       GoRoute(
         path: '/recovery',
         builder: (context, state) => const RecoveryScreen(),
+      ),
+      GoRoute(
+        path: '/guide',
+        builder: (c, s) => GuideScreen(offerCase: s.extra == true),
       ),
       GoRoute(path: '/help', builder: (c, s) => const HelpNowScreen()),
       GoRoute(

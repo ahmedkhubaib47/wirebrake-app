@@ -238,6 +238,15 @@ final practiceScenarios = <PracticeScenario>[
       _paid('b', 100, 1, to: 'two', currency: 'EUR'),
     ]),
   ),
+  const PracticeScenario(
+    id: 'talk',
+    title: 'Talk it through',
+    story: 'A caller says he is from Dee’s bank and wants her to move her '
+        'savings. Dee already sent \$800 with Zelle.',
+    tryThis: 'Type what happened in your own words, then ask to call the bank.',
+    expect: 'Tell me what happened in a few words.',
+    start: '/guide',
+  ),
 ];
 
 // -------------------------------------------------------------- evaluation

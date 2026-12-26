@@ -6,6 +6,7 @@ import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../core/widgets/common.dart';
 import '../../core/widgets/private_view.dart';
+import '../guide/guide_screen.dart';
 import 'case_book.dart';
 import 'case_widgets.dart';
 import 'entry_dialog.dart';
@@ -412,6 +413,7 @@ class _CaseFileScreenState extends ConsumerState<CaseFileScreen> {
               filled: false,
               onPressed: () => context.push('/summary'),
             ),
+            const GuideLink(),
             const KeepCaseCard(),
             if (book.isSaved)
               TextField(

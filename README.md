@@ -2,7 +2,7 @@
 
 **Put a brake on the scam before the money moves.**
 
-> **6.0.0 release candidate · Android first.** 5.0.0 was tried on one phone (Pixel 6a). The 6.0 screens have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md) and [6.0 report](docs/v6-report.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
+> **7.0.0 release candidate · Android first.** 5.0.0 was tried on one phone (Pixel 6a). The 6.0 and 7.0 screens have not been tested on a real phone yet. What is new: [changelog](CHANGELOG.md) and [7.0 report](docs/v7-report.md). What was measured: [v3 results](results/v3.0_decision_layer.md). The [v0.4 freeze](docs/release-freeze.md) describes a historical build; its evaluation results do not establish effectiveness for this release.
 
 WireBrake is a scam-prevention app for the United States (English), built with Flutter for Android first with an iOS-ready codebase from the same source. Instead of only identifying spam numbers or checking a message after the fact, it intervenes at the money-movement moment — the point where scam losses concentrate — by scoring conversations, quoting the exact red-flag words as evidence, coaching the user through identity verification, and adding friction before a wire, gift-card, crypto, or cash payment goes out. Detection runs on-device first, evaluation numbers are published with their caveats, and the app never blocks a call or a payment: it warns, explains, and escalates with consent.
 
@@ -22,8 +22,9 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 
 | Feature | What it does |
 |---|---|
-| Simple home | Help me now, Before I pay, I already paid or shared something, Check a message, link or call |
+| Simple home | Help me now, Talk to WireBrake, Before I pay, I already paid or shared something, Check a message, link or call |
 | Help me now | What to do first, then the choices. Also a home screen button and a quick settings tile |
+| Talk to WireBrake | Type a few words or tap. One next step at a time, words to say, and a call or text you open and send yourself. Prepared answers, no AI, works offline. It understands about two in three new messages and offers choices for the rest: [report](docs/v7-report.md) |
 | They want more money | One tap on the reason gives the first step. Optional amounts show what paying again would add up to |
 | One case | Requests, payments, returns, disputes, contacts, and the next step in one place. Stored only if saved |
 | Contact my bank | How to find a number you already had, words to say, and what to do if nobody answers |
@@ -31,7 +32,7 @@ WireBrake is designed to create that pause, verify identity rather than voice, a
 | I'm worried about someone | Words for a relative or friend when the other person doesn't believe it. Nothing is saved, and nobody is watched |
 | After the report | Who was told, reference numbers, answers, what to ask next, and a private follow-up reminder. Includes "the bank said no" |
 | Facts for a report form | One page to copy into a bank, FTC, or FBI form, with what is still missing |
-| Practice | Eleven made-up stories on the real screens. Nothing real is called, sent, or saved |
+| Practice | Twelve made-up stories on the real screens. Nothing real is called, sent, or saved |
 | Family alerts | Two linked phones. One tap asks for help; the answer is STOP or a call. Needs a server: [setup](docs/family-alerts.md) |
 | Ask someone I trust | A short text asking for a call, with no details unless you add them. You send it from your own texting app |
 | My bank's number | Saved once from the card, then one tap from serious warnings |

@@ -6,6 +6,7 @@ import 'package:wirebrake_engine/wirebrake_engine.dart';
 import '../../core/services/family_link.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/private_view.dart';
+import '../guide/guide_screen.dart';
 import '../family_live/family_status.dart';
 import 'case_book.dart';
 import 'case_widgets.dart';
@@ -158,6 +159,7 @@ class _PaidScreenState extends ConsumerState<PaidScreen> {
               filled: false,
               onPressed: () => context.push('/recovery'),
             ),
+            const GuideLink(),
             const KeepCaseCard(),
           ],
         ),
