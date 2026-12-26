@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/services/endpoint.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../cases/case_book.dart';
 import '../family_live/family_store.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -79,7 +80,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         content: const Text(
           'This removes your safe word, trusted contacts, linked phones, '
           'bank numbers, '
-          'money lists, saved cases, alert history, and settings from '
+          'saved cases, reminders, practice results, alert history, and '
+          'settings from '
           'this phone. '
           'It cannot be undone.',
         ),
@@ -105,6 +107,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(localStoreProvider).deleteAll();
     await ref.read(vaultProvider).deleteAll();
     await ref.read(safetyPackProvider.notifier).reset();
+    ref.read(caseBookProvider.notifier).reset();
     ref.read(settingsProvider.notifier).reset();
     ref.read(contactsProvider.notifier).reset();
     ref.read(alertsProvider.notifier).reset();
@@ -302,7 +305,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 Text(
                   'Everything WireBrake knows lives on this phone: '
-                  'settings, trusted contacts, alert history, and the '
+                  'settings, trusted contacts, saved cases, and the '
                   'safe word in secure storage. There are no accounts '
                   'and no ads or trackers.',
                   style: textTheme.bodyLarge,

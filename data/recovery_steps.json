@@ -1,7 +1,7 @@
 {
-  "version": "0.2.0",
-  "last_checked": "2026-12-16",
-  "description": "Golden Hour recovery steps by payment rail. Rail-specific urgent steps come first, then the steps for everyone. Sources checked 2026-12-16.",
+  "version": "0.3.0",
+  "last_checked": "2026-12-25",
+  "description": "Recovery steps by payment method. Method-specific urgent steps come first, then the steps for everyone. FTC and FBI pages read 2026-12-25; steps with an earlier last_checked date were not read again.",
   "referral_notes": [
     {
       "name": "Give an Hour",
@@ -12,17 +12,17 @@
     "wire": [
       {
         "id": "wire_recall",
-        "title": "Call your bank now and ask for a wire recall",
-        "detail": "Use the number on the back of your card or your bank statement, never a number the scammer gave you. Say it was fraud and ask the bank to request a recall from the receiving bank immediately. Ask for a reference number and write it down.",
+        "title": "Contact whoever sent the wire",
+        "detail": "If your bank sent it, call the bank on the number on your card. If a wire company sent it, call that company. Say it was a fraudulent transfer and ask them to reverse it. Ask for a reference number.",
         "urgent": true,
-        "source_label": "Consumer Financial Protection Bureau",
-        "source_url": "https://www.consumerfinance.gov/complaint/",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "wire_freeze",
-        "title": "Ask the bank to freeze further transfers",
-        "detail": "Ask for fraud monitoring, new online credentials, and a hold on new payees while this is investigated.",
+        "title": "Ask the bank to protect the account",
+        "detail": "Ask what they can do to watch the account, and change your online banking password.",
         "urgent": true,
         "source_label": "Consumer Financial Protection Bureau",
         "source_url": "https://www.consumerfinance.gov/complaint/",
@@ -32,12 +32,12 @@
     "p2p": [
       {
         "id": "p2p_dispute",
-        "title": "Contact the payment app and your bank now",
-        "detail": "Report the payment as fraud in the app (Zelle, Venmo, Cash App, or similar) and call your bank on the number on your card. Ask both to reverse or recall it and for a reference number.",
+        "title": "Report it to the payment app and your bank",
+        "detail": "Report the payment inside the app you used. If the app is linked to a card or bank account, call that bank or card company too. Ask both to reverse it, and ask for a reference number.",
         "urgent": true,
-        "source_label": "Consumer Financial Protection Bureau",
-        "source_url": "https://www.consumerfinance.gov/complaint/",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "p2p_secure",
@@ -52,12 +52,12 @@
     "giftCard": [
       {
         "id": "giftcard_freeze",
-        "title": "Call the gift card company immediately",
-        "detail": "Use the number on the back of the card. Ask them to freeze the balance and refund it. If you read the numbers to someone, assume the money is being spent now; every minute counts.",
+        "title": "Call the gift card company",
+        "detail": "Use the number on the back of the card. Say the card was used in a scam and ask for a refund.",
         "urgent": true,
-        "source_label": "Federal Trade Commission, ReportFraud",
-        "source_url": "https://reportfraud.ftc.gov",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "giftcard_keep",
@@ -72,12 +72,12 @@
     "crypto": [
       {
         "id": "crypto_exchange",
-        "title": "Contact the exchange or wallet service now",
-        "detail": "If the crypto went through an exchange, report fraud to that exchange immediately and ask them to freeze the receiving account. Crypto transfers usually cannot be reversed, but a fast report sometimes stops the money moving on.",
+        "title": "Contact the company you used to send it",
+        "detail": "Tell them it was a fraudulent transaction and ask them to reverse it. Crypto payments usually can't be reversed, so ask, and report it as well.",
         "urgent": true,
-        "source_label": "FBI Internet Crime Complaint Center (IC3)",
-        "source_url": "https://www.ic3.gov",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "crypto_txid",
@@ -92,8 +92,8 @@
     "cryptoAtm": [
       {
         "id": "cryptoatm_operator",
-        "title": "Call the crypto ATM operator now",
-        "detail": "Use the support number on the machine or your receipt. Ask them to freeze or reverse the transaction and give you a reference number. Act immediately; speed is the only real chance.",
+        "title": "Call the company that runs the machine",
+        "detail": "Use the number on the machine or your receipt. Ask whether they can stop or refund it, and ask for a reference number.",
         "urgent": true,
         "source_label": "Federal Trade Commission, ReportFraud",
         "source_url": "https://reportfraud.ftc.gov",
@@ -121,12 +121,12 @@
       },
       {
         "id": "courier_shipper",
-        "title": "Contact the shipper if a package was sent",
-        "detail": "If cash was mailed or shipped, contact the carrier (for example FedEx or UPS) immediately and ask them to intercept and return the package.",
+        "title": "If a package was sent, contact the shipper",
+        "detail": "If cash was mailed or shipped, contact the carrier (for example USPS, FedEx or UPS) and ask them to stop the package.",
         "urgent": true,
-        "source_label": "Federal Trade Commission, ReportFraud",
-        "source_url": "https://reportfraud.ftc.gov",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "courier_bank",
@@ -141,12 +141,12 @@
     "overnightMail": [
       {
         "id": "mail_intercept",
-        "title": "Contact the carrier or post office now",
-        "detail": "Ask them to intercept and return the package. For USPS, contact your local post office and the Postal Inspection Service as fast as possible.",
+        "title": "Contact the carrier or post office",
+        "detail": "Contact the delivery company you used and ask them to intercept the package. For USPS, contact the Postal Inspection Service.",
         "urgent": true,
-        "source_label": "Federal Trade Commission, ReportFraud",
-        "source_url": "https://reportfraud.ftc.gov",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "mail_police",
@@ -162,11 +162,11 @@
       {
         "id": "card_dispute",
         "title": "Call the card company and dispute the charge",
-        "detail": "Use the number on the back of the card. Ask for a fraud dispute, a new card number, and a reference number. Card payments are often reversible if you act fast.",
+        "detail": "Use the number on the back of the card. Say it was a fraudulent charge, ask them to reverse it, and ask for a reference number.",
         "urgent": true,
-        "source_label": "Consumer Financial Protection Bureau",
-        "source_url": "https://www.consumerfinance.gov/complaint/",
-        "last_checked": "2026-12-16"
+        "source_label": "FTC, What To Do if You Were Scammed",
+        "source_url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed",
+        "last_checked": "2026-12-25"
       },
       {
         "id": "card_watch",
@@ -201,8 +201,8 @@
     "other": [
       {
         "id": "other_bank",
-        "title": "Call your bank or payment provider now",
-        "detail": "Use a number you already trust, explain it was fraud, and ask what can be stopped or reversed. Get a reference number.",
+        "title": "Call your bank or payment company",
+        "detail": "Use a number you already had. Explain what happened and ask what can be stopped or reversed. Get a reference number.",
         "urgent": true,
         "source_label": "Consumer Financial Protection Bureau",
         "source_url": "https://www.consumerfinance.gov/complaint/",
@@ -259,8 +259,8 @@
       },
       {
         "id": "everyone_tell_family",
-        "title": "Tell a family member or trusted friend",
-        "detail": "Scammers often come back pretending to recover your money for a fee. Telling someone makes that second scam much harder.",
+        "title": "Tell someone you trust",
+        "detail": "Someone may offer to get your money back for a fee. The FBI says not to pay for that. Telling someone helps you spot it.",
         "urgent": false,
         "source_label": "Federal Trade Commission, ReportFraud",
         "source_url": "https://reportfraud.ftc.gov",

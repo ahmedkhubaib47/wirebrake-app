@@ -10,8 +10,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay"));
-    await tester.pumpAndSettle();
+    await openBrake(tester);
     await scrollTo(tester, find.text('A few quick questions'));
     final unsure = find.widgetWithText(ChoiceChip, 'Unsure').first;
     await tester.tap(unsure);

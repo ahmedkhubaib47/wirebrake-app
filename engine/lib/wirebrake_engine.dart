@@ -27,6 +27,11 @@
 /// Pure Dart, no runtime dependencies, no network access.
 library;
 
+export 'src/case_file.dart';
+export 'src/case_summary.dart';
+export 'src/evaluation.dart';
+export 'src/guidance.dart';
+export 'src/recovery_routes.dart';
 export 'src/chat_pattern.dart'
     show ChatPattern, ChatSign, ChatSignHit, raiseForChat, readChat;
 export 'src/check.dart' show CheckReason, CheckResult, CheckStatus;

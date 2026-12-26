@@ -4,15 +4,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../app/providers.dart';
 import '../../core/services/brake_policy.dart';
 import '../../core/services/counters.dart';
 import '../../core/services/family_link.dart';
+import '../../core/services/phone_actions.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../cases/case_book.dart';
 import '../family_live/family_status.dart';
 import '../family_live/family_store.dart';
 import '../help/ask_family_screen.dart';
@@ -57,9 +58,7 @@ String paymentWarning(PaymentType type) => switch (type) {
   PaymentType.giftCard =>
     'No real company or agency takes gift cards as payment. If '
         'someone asks for gift card numbers, it is a scam.',
-  PaymentType.crypto =>
-    'Crypto payments cannot be undone and cannot be traced back '
-        'easily. Scammers love crypto for that reason.',
+  PaymentType.crypto => 'Crypto payments usually can’t be reversed.',
   PaymentType.cryptoAtm =>
     'No real agency or company asks you to feed cash into a crypto '
         'ATM. That is a known scam pattern.',
@@ -84,6 +83,18 @@ PaymentType? paymentTypeForRail(PaymentRail? rail) {
   if (rail == null) return null;
   return PaymentType.values.where((t) => t.name == rail.name).firstOrNull;
 }
+
+/// Asked before anything else on this screen.
+const brakeContextQuestions = <(String, String)>[
+  ('newRecipient', 'Is this going to someone new?'),
+  ('secrecy', 'Did they tell you to keep it secret?'),
+  ('stayOnCall', 'Did they tell you to stay on the phone?'),
+  ('lieToBank', 'Did they tell you what to say to the bank?'),
+  ('suppliedContact', 'Did you check using a link or number they gave you?'),
+  ('moveSavings', 'Did they ask you to move savings?'),
+  ('giftCardCodes', 'Did they ask for gift card codes?'),
+  ('payToUnlock', 'Must you pay to unlock money?'),
+];
 
 /// The three questions at friction level 1 and above.
 const brakeQuestions = <String>[
@@ -129,6 +140,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   final TextEditingController _amountController = TextEditingController();
   final List<bool?> _answers = List.filled(brakeQuestions.length, null);
   BrakePolicy _policy = BrakePolicy.defaultPolicy;
+  final String _requestId = 'ask-${newId()}';
   Timer? _timer;
   Timer? _autoTimer;
   Duration? _remaining;
@@ -154,8 +166,16 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
 
   AnalysisResult? get _result => widget.args.result;
 
+  /// Every question answered "No". An expected bill should not get the
+  /// strongest warning only because it is large.
+  bool get _calm =>
+      !widget.args.earlierConcern &&
+      brakeContextQuestions.every(
+        (q) => _context.containsKey(q.$1) && _context[q.$1] == false,
+      );
+
   /// Without a checked message, use a cautious middle score and say so.
-  double get _riskScore => _result?.score ?? 0.5;
+  double get _riskScore => _result?.score ?? (_calm ? 0.05 : 0.5);
 
   double get _amount =>
       double.tryParse(
@@ -189,8 +209,12 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
       _type = extractedType;
       _typeChosen = true;
     }
+    // Something already typed in the open case is not asked for again.
+    final open = ref.read(caseBookProvider.notifier).current.openRequests;
     if (extraction?.amountUsd != null) {
       _amountController.text = extraction!.amountUsd!.toStringAsFixed(0);
+    } else if (open.lastOrNull case CaseEntry(:final minor?, currency: 'USD')) {
+      _amountController.text = formatMoney(minor).replaceAll(r'$', '');
     }
     loadBrakePolicy().then((policy) {
       if (mounted) setState(() => _policy = policy);
@@ -279,6 +303,27 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
           ),
     );
     if (!mounted) return;
+    if (outcome == 'postponed') {
+      // The wait belongs to a request, so the case remembers which one.
+      final minor = parseMoney(_amountController.text);
+      await ref
+          .read(caseBookProvider.notifier)
+          .change(
+            (c) => c.openRequests.isNotEmpty
+                ? c
+                : c.put(
+                    CaseEntry(
+                      id: _requestId,
+                      kind: EntryKind.request,
+                      minor: minor,
+                      at: DateTime.now(),
+                      method: _typeChosen ? methodForRail(_type.name) : null,
+                    ),
+                  ),
+          );
+      if (!mounted) return;
+      unawaited(context.push('/wait'));
+    }
     setState(() => _outcomeRecorded = outcome);
   }
 
@@ -288,7 +333,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
     // and keep the instruction on screen.
     var launched = false;
     try {
-      launched = await launchUrl(Uri.parse('tel:'));
+      launched = await ref.read(uriOpenerProvider)(Uri(scheme: 'tel'));
     } catch (_) {
       launched = false;
     }
@@ -349,7 +394,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
 
   Future<void> _callElderFraudHotline() async {
     try {
-      await launchUrl(Uri.parse('tel:1-833-372-8311'));
+      await ref.read(uriOpenerProvider)(Uri.parse('tel:1-833-372-8311'));
     } catch (_) {
       // Number stays visible on the button.
     }
@@ -364,7 +409,6 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final decision = _decision;
     final level = _effectiveLevel;
     _watchForAutoAlert(level);
     final extraction = _result?.extraction;
@@ -372,7 +416,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
     final contacts = ref.watch(contactsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Start the brake')),
+      appBar: AppBar(title: const Text('Review a payment')),
       body: ListView(
         cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
@@ -447,19 +491,7 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (key, q) in [
-                  ('newRecipient', 'Is this going to someone new?'),
-                  ('secrecy', 'Did they tell you to keep it secret?'),
-                  ('stayOnCall', 'Did they tell you to stay on the phone?'),
-                  ('lieToBank', 'Did they tell you what to say to the bank?'),
-                  (
-                    'suppliedContact',
-                    'Did you check using a link or number they gave you?',
-                  ),
-                  ('moveSavings', 'Did they ask you to move savings?'),
-                  ('giftCardCodes', 'Did they ask for gift card codes?'),
-                  ('payToUnlock', 'Must you pay to unlock money?'),
-                ]) ...[
+                for (final (key, q) in brakeContextQuestions) ...[
                   Text(q, style: textTheme.bodyLarge),
                   Wrap(
                     spacing: 8,
@@ -487,6 +519,17 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                 const Text(
                   'Your answers can make the brake stronger. A low '
                   'message score never cancels reported pressure.',
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'None of these is happening',
+                  icon: Icons.check,
+                  filled: false,
+                  onPressed: () => setState(() {
+                    for (final (key, _) in brakeContextQuestions) {
+                      _context[key] = false;
+                    }
+                  }),
                 ),
               ],
             ),
@@ -572,23 +615,16 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                 }, style: textTheme.bodyLarge),
                 const SizedBox(height: 8),
                 Text(
-                  _result == null
+                  _result == null && _calm
+                      ? 'You reported no pressure. WireBrake still can’t '
+                            'confirm who is asking.'
+                      : _result == null
                       ? 'No message was checked, so WireBrake uses a '
                             'cautious middle risk.'
                       : 'Based on the checked message, the amount, '
                             'and how hard this payment is to undo.',
                   style: textTheme.bodyMedium,
                 ),
-                if (decision.expectedLoss != null && level >= 1) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Money at risk if this is a scam: about '
-                    '\$${decision.expectedLoss!.toStringAsFixed(0)} '
-                    'of the amount, given how hard this payment is '
-                    'to undo.',
-                    style: textTheme.bodyLarge,
-                  ),
-                ],
                 if (_anyYes) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -637,9 +673,8 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Take a breath. Put the phone down, make a cup of '
-                    'tea, and let ten minutes pass. Nothing real is '
-                    'lost by waiting; scams depend on you not waiting.',
+                    'Put the phone down for ten minutes. Use the time to '
+                    'check with someone who isn’t part of this.',
                     style: textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 12),
@@ -665,8 +700,8 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
                   ],
                   if (_timerDone)
                     Text(
-                      'Ten minutes are up. If you verified everything, '
-                      'the decision is yours.',
+                      'Ten minutes have passed. That doesn’t show the '
+                      'request is real. Did you check it another way?',
                       style: textTheme.bodyLarge,
                     ),
                   const SizedBox(height: 8),
@@ -754,14 +789,12 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
           if (_outcomeRecorded != null) ...[
             Text(switch (_outcomeRecorded) {
               'stopped' =>
-                'Recorded: you decided not to pay. That pause is '
-                    'exactly what the brake is for.',
-              'postponed' =>
-                'Recorded: you will decide later. Waiting is a '
-                    'strong protection.',
+                'You decided not to pay. If you sent money earlier, you '
+                    'can ask for help with it.',
+              'postponed' => 'You will decide later.',
               _ =>
-                'Recorded: you chose to continue. Please still '
-                    'verify through a number you already trust.',
+                'You chose to continue. You can still check with a number '
+                    'you already had.',
             }, style: textTheme.bodyLarge),
             const SizedBox(height: 12),
           ],
@@ -783,6 +816,13 @@ class _BrakeScreenState extends ConsumerState<BrakeScreen> {
             icon: Icons.arrow_forward,
             filled: false,
             onPressed: () => _recordOutcome('continued'),
+          ),
+          const SizedBox(height: 12),
+          BigButton(
+            label: 'I already sent money',
+            icon: Icons.receipt_long_outlined,
+            filled: false,
+            onPressed: () => context.push('/paid'),
           ),
           const SizedBox(height: 12),
           Text(

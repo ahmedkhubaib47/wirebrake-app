@@ -31,4 +31,6 @@
     <string name="family_stop_sent">STOP was sent</string>
     <string name="family_stop_failed">STOP could not be sent</string>
     <string name="family_call_now">Now call them. A call works better than a message.</string>
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_title">You set a reminder in WireBrake</string>
 </resources>

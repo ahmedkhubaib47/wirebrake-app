@@ -110,6 +110,17 @@ class DeviceService {
   /// phone cannot.
   Future<bool> offerTile() async => await _ask<bool>('offerTile') ?? false;
 
+  /// Shows a private reminder at [at]. Its text never mentions money, a
+  /// name, or a case. False when notifications are off; null when this
+  /// phone cannot remind.
+  Future<bool?> setReminder(String id, DateTime at) =>
+      _ask<bool>('setReminder', {'id': id, 'at': at.millisecondsSinceEpoch});
+
+  Future<void> cancelReminder(String id) =>
+      _ask<void>('cancelReminder', {'id': id});
+
+  Future<void> cancelReminders() => _ask<void>('cancelReminders');
+
   /// Gives Android the links to check while the app is closed. An empty
   /// list stops the check. True when alerts can be shown; null when this
   /// phone cannot check in the background.
@@ -136,6 +147,7 @@ class DeviceService {
     '/brake',
     '/recovery',
     '/family-live',
+    '/cases',
   };
 
   void onOpenRoute(void Function(String route)? handler) {

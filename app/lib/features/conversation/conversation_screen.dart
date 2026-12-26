@@ -56,6 +56,31 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       setState(() => _error = 'Paste the conversation first.');
       return;
     }
+    final (AnalysisResult, List<String>, ChatPattern) checked;
+    try {
+      checked = _analyze(text);
+    } catch (_) {
+      await context.push('/unchecked');
+      return;
+    }
+    final (result, notes, pattern) = checked;
+    if (ref.read(settingsProvider).storeVerdicts) {
+      await ref.read(verdictsProvider.notifier).record(result);
+    }
+    if (!mounted) return;
+    await context.push(
+      '/verdict',
+      extra: VerdictArgs(
+        result: result,
+        checkedText: text,
+        sourceLabel: 'Conversation check',
+        perMessageNotes: notes,
+        chatSigns: pattern.signs.length >= 2 ? pattern.signs : const [],
+      ),
+    );
+  }
+
+  (AnalysisResult, List<String>, ChatPattern) _analyze(String text) {
     final engine = ref.read(engineProvider);
     // The slow pattern across the chat can raise the result, never lower it.
     final pattern = readChat(text);
@@ -86,21 +111,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         );
       }
     }
-
-    if (ref.read(settingsProvider).storeVerdicts) {
-      await ref.read(verdictsProvider.notifier).record(result);
-    }
-    if (!mounted) return;
-    await context.push(
-      '/verdict',
-      extra: VerdictArgs(
-        result: result,
-        checkedText: text,
-        sourceLabel: 'Conversation check',
-        perMessageNotes: notes,
-        chatSigns: pattern.signs.length >= 2 ? pattern.signs : const [],
-      ),
-    );
+    return (result, notes, pattern);
   }
 
   @override

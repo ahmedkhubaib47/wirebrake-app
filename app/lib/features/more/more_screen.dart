@@ -41,14 +41,14 @@ class MoreScreen extends StatelessWidget {
         (
           Icons.pan_tool_outlined,
           'Help me now',
-          'Three steps when someone is pushing you',
+          'When someone is pushing you',
           '/help',
         ),
         (
-          Icons.savings_outlined,
-          'Money I have sent',
-          'Add up payments to one site or person',
-          '/money-out',
+          Icons.fact_check_outlined,
+          'Before I pay',
+          'Review, compare, or wait',
+          '/before',
         ),
         (
           Icons.badge_outlined,
@@ -119,41 +119,54 @@ class MoreScreen extends StatelessWidget {
         (
           Icons.folder_outlined,
           'Saved cases',
-          'Case timeline on this phone',
-          '/case',
+          'What you chose to keep on this phone',
+          '/cases',
         ),
-        (Icons.school_outlined, 'Practice', 'Practice drills', '/drills'),
+        (
+          Icons.school_outlined,
+          'Practice',
+          'Made-up stories. Nothing real is called or sent',
+          '/practice',
+        ),
+        (Icons.quiz_outlined, 'Scam quiz', null, '/drills'),
         (Icons.settings_outlined, 'Settings', null, '/settings'),
       ],
     ),
   ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('More')),
-    body: ListView(
-      cacheExtent: 10000,
-      padding: const EdgeInsets.all(20),
-      children: [
-        for (final (heading, rows) in _groups) ...[
-          Semantics(
-            header: true,
-            child: Text(heading, style: Theme.of(context).textTheme.titleLarge),
-          ),
-          const SizedBox(height: 10),
-          for (final (icon, label, subtitle, route) in rows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: ChoiceRow(
-                icon: icon,
-                label: label,
-                subtitle: subtitle,
-                onTap: () => context.push(route),
+  Widget build(BuildContext context) {
+    // Second lines doubled the scrolling at large text sizes.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    return Scaffold(
+      appBar: AppBar(title: const Text('More')),
+      body: ListView(
+        cacheExtent: 10000,
+        padding: const EdgeInsets.all(20),
+        children: [
+          for (final (heading, rows) in _groups) ...[
+            Semantics(
+              header: true,
+              child: Text(
+                heading,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            for (final (icon, label, subtitle, route) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ChoiceRow(
+                  icon: icon,
+                  label: label,
+                  subtitle: large ? null : subtitle,
+                  onTap: () => context.push(route),
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

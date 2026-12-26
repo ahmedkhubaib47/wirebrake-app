@@ -32,6 +32,12 @@ fun main(args: Array<String>) {
     check(HelpEntry.allowed(null) == null)
 
     familyChecks()
+    check(HelpEntry.allowed("/cases") == "/cases")
+    check(Reminders.jobId("a") != Reminders.jobId("b"))
+    check(Reminders.jobId("polygenelubricants") >= 1000) // hashCode is Int.MIN_VALUE
+    check(Reminders.delay(2000, 1000) == 1000L)
+    check(Reminders.delay(1000, 1000) == null)
+    check(Reminders.delay(Long.MAX_VALUE, 0) == null)
 
     val pair = KeyPairGenerator.getInstance("EC").run {
         initialize(ECGenParameterSpec("secp256r1"))

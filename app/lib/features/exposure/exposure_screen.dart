@@ -48,7 +48,7 @@ class ExposureScreen extends StatelessWidget {
         BigButton(
           label: 'I also sent money',
           icon: Icons.receipt_long_outlined,
-          onPressed: () => c.push('/recovery'),
+          onPressed: () => c.push('/paid'),
         ),
         const SizedBox(height: 12),
         BigButton(

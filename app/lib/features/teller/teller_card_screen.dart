@@ -2,33 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/common.dart';
+import '../../core/widgets/private_view.dart';
 
-/// Teller Card (v0.6): private content and navigation removed. Show this
-/// screen to bank or store staff. Exact reviewed wording; no amounts,
-/// names, or case details.
+/// The card to turn toward bank or store staff. No amounts, names, case
+/// details, sound, or spoken label beyond the text itself.
 class TellerCardScreen extends StatelessWidget {
   const TellerCardScreen({super.key});
 
   static const cardText =
-      'I may be under pressure to send money. Could we speak privately '
-      'before I continue?';
+      'Could I speak with you privately before I make this payment?';
+  static const quietText = 'Please don’t read this aloud.';
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context) => PrivateView(
+    child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(23),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Expanded(
+              // First, and always on screen, so it can be reached fast.
+              BigButton(
+                label: 'Hide',
+                icon: Icons.visibility_off_outlined,
+                onPressed: () => context.pushReplacement('/quiet'),
+              ),
+              Expanded(
                 child: Center(
                   child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Column(
                       children: [
-                        Text(
+                        const Text(
                           cardText,
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -36,42 +43,38 @@ class TellerCardScreen extends StatelessWidget {
                             fontSize: 40,
                             height: 1.3,
                             fontWeight: FontWeight.w700,
-                            color: WireBrakeColors.textPrimary,
+                            color: Colors.black,
                           ),
                         ),
-                        SizedBox(height: 24),
-                        Text(
-                          'Please do not ask me about this in front of other '
-                          'people.',
+                        const SizedBox(height: 24),
+                        const Text(
+                          quietText,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 30,
                             height: 1.35,
-                            color: WireBrakeColors.textSecondary,
+                            color: Colors.black,
                           ),
+                        ),
+                        const SizedBox(height: 40),
+                        TextButton(
+                          onPressed: () => context.push('/bank-staff'),
+                          child: const Text('For bank or store staff'),
+                        ),
+                        Text(
+                          'If your screen is being shared, this card can be seen.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              BigButton(
-                label: 'For bank or store staff',
-                icon: Icons.support_agent_outlined,
-                filled: false,
-                onPressed: () => context.push('/bank-staff'),
-              ),
-              const SizedBox(height: 12),
-              BigButton(
-                label: 'Close',
-                icon: Icons.close,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

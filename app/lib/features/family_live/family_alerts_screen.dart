@@ -2,11 +2,11 @@ import 'package:barcode/barcode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../app/providers.dart';
 import '../../core/services/endpoint.dart';
 import '../../core/services/family_link.dart';
+import '../../core/services/outside.dart';
 import '../../core/services/phone_actions.dart';
 import '../../core/widgets/common.dart';
 import 'family_status.dart';
@@ -563,7 +563,7 @@ class _Waiting extends ConsumerWidget {
                 await openText(ref, link.number, message)) {
               return;
             }
-            await Share.share(message);
+            await ref.read(outsideProvider).shareText(message);
           },
         ),
         const SizedBox(height: 8),

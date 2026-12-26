@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
+import '../../core/services/outside.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 
@@ -41,14 +40,9 @@ class FamilyScreen extends ConsumerWidget {
       path: contact.phone,
       queryParameters: {'body': text},
     );
-    var launched = false;
-    try {
-      launched = await launchUrl(smsUri);
-    } catch (_) {
-      launched = false;
-    }
-    if (!launched) {
-      await Share.share(text, subject: 'WireBrake alert');
+    final outside = ref.read(outsideProvider);
+    if (!await outside.open(smsUri)) {
+      await outside.shareText(text, subject: 'WireBrake alert');
     }
     await ref
         .read(alertsProvider.notifier)

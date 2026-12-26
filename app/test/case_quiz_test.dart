@@ -3,35 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wirebrake/core/storage/storage.dart';
-import 'package:wirebrake/features/case/case_store.dart';
 import 'package:wirebrake/features/drills/quiz.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import 'helpers.dart';
 
 void main() {
-  group('CaseStore', () {
-    test('saves, loads in date order, and deletes the whole case', () async {
-      final vault = MemoryVault();
-      final store = CaseStore(vault);
-      final later = DateTime(2026, 12, 3);
-      final earlier = DateTime(2026, 12, 1);
-      await store.add(CaseMessage(text: 'second', date: later));
-      await store.add(CaseMessage(text: 'first', date: earlier));
-
-      final loaded = await store.load();
-      expect(loaded.map((m) => m.text), ['first', 'second']);
-
-      await store.deleteCase();
-      expect(await store.load(), isEmpty);
-    });
-
-    test('corrupt stored data reads as an empty case', () async {
-      final store = CaseStore(MemoryVault({'case_messages_v1': 'not json'}));
-      expect(await store.load(), isEmpty);
-    });
-  });
-
   group('QuizStore', () {
     test('records results locally and returns the latest per phase', () async {
       final store = QuizStore(MemoryVault());
@@ -98,22 +75,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saved cases'));
     await tester.pumpAndSettle();
+    // Messages saved by 4.0 are now part of a case.
+    await tapLabel(tester, 'Continue');
+    await tapLabel(tester, 'Messages in this case (2)');
 
     expect(find.text('Whole case: Stop and verify'), findsOneWidget);
     expect(find.text('First contact'), findsWidgets);
     expect(find.text('Asking for payment'), findsWidgets);
     expect(find.textContaining('where it turned red'), findsOneWidget);
 
-    await scrollTo(tester, find.text('Delete this case'));
-    await tester.tap(find.text('Delete this case'));
-    await tester.pumpAndSettle();
-    expect(find.text('Delete this case?'), findsOneWidget);
-    // The confirm button in the dialog.
-    await tester.tap(find.widgetWithText(FilledButton, 'Delete case'));
-    await tester.pumpAndSettle();
-
+    await tapLabel(tester, 'Remove all messages');
     expect(find.text('No messages yet'), findsOneWidget);
     expect(await vault.read('case_messages_v1'), isNull);
+    expect(await vault.read('cases_v5'), isNot(contains('gift cards')));
   });
 
   testWidgets('adding a message puts it on the timeline', (tester) async {
@@ -122,6 +96,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saved cases'));
     await tester.pumpAndSettle();
+    await tapLabel(tester, 'Start a new case');
+    await tapLabel(tester, 'Add messages to this case');
     expect(find.text('No messages yet'), findsOneWidget);
 
     await tester.enterText(
@@ -133,22 +109,25 @@ void main() {
 
     expect(find.text('Pay today with gift cards.'), findsOneWidget);
     expect(find.textContaining('where it turned red'), findsOneWidget);
-    expect(await vault.read('case_messages_v1'), isNotNull);
+    // Kept only once the user saves the case.
+    expect(await vault.read('cases_v5'), isNull);
+    await tapLabel(tester, 'Save this case');
+    expect(await vault.read('cases_v5'), contains('gift cards'));
   });
 
   testWidgets('checker can add the checked text to the case', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
       'Pay today with gift cards.',
     );
-    await scrollTo(tester, find.text('Add to case timeline'));
-    await tester.tap(find.text('Add to case timeline'));
+    await scrollTo(tester, find.text('Add to my case'));
+    await tester.tap(find.text('Add to my case'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Case timeline'), findsOneWidget);
+    expect(find.text('Messages in my case'), findsOneWidget);
     expect(find.text('Pay today with gift cards.'), findsOneWidget);
   });
 
@@ -158,6 +137,7 @@ void main() {
     final vault = await pumpApp(tester);
     await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
+    await tapLabel(tester, 'Scam quiz');
 
     await tester.tap(find.text('Before the drills quiz'));
     await tester.pumpAndSettle();

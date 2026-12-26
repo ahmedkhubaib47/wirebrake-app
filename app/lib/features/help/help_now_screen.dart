@@ -10,10 +10,10 @@ import '../../core/services/phone_actions.dart';
 import '../../core/widgets/common.dart';
 import '../family_live/family_status.dart';
 import '../family_live/family_store.dart';
-import 'my_bank_screen.dart';
 
-/// "Help me now": one page for the worst minute. Three steps, large
-/// words, no questions to answer first. Opened from home, the home screen
+/// "Help me now": one page for the worst minute. What to do is said first,
+/// and nothing has to be answered. No account, checker, saved number or
+/// internet is needed. Opened from home, the home screen
 /// button, the quick settings tile, or a call warning.
 class HelpNowScreen extends ConsumerStatefulWidget {
   const HelpNowScreen({super.key});
@@ -84,72 +84,60 @@ class _HelpNowScreenState extends ConsumerState<HelpNowScreen> {
                 ),
                 child: Text(
                   _onCall
-                      ? 'You are on a call. Hang up now.'
-                      : 'Good. The call has ended. Do not answer if they '
-                            'call back.',
+                      ? 'You are on a call. Hang up if it is safe.'
+                      : 'The call has ended. You don’t have to answer if '
+                            'they call back.',
                   style: textTheme.titleLarge,
                 ),
               ),
             ),
+          Text(
+            'End the call if you can. Keep your money where it is. Check '
+            'with someone you choose.',
+            style: textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 16),
+          for (final (i, (icon, label, route)) in const [
+            (
+              Icons.request_page_outlined,
+              'They want more money',
+              '/more-money',
+            ),
+            (Icons.receipt_long_outlined, 'I already paid', '/paid'),
+            (Icons.badge_outlined, 'Show bank staff', '/teller'),
+            (Icons.account_balance_outlined, 'Contact my bank', '/contact'),
+            (Icons.people_outline, 'Ask someone I trust', '/ask-family'),
+          ].indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            BigButton(
+              label: label,
+              icon: icon,
+              filled: i == 0,
+              onPressed: () => context.push(route),
+            ),
+          ],
           const FamilyStatus(kind: FamilyKinds.help),
-          const _Step(
-            number: 1,
-            title: 'Hang up, or stop typing',
-            text:
-                'You do not owe them a goodbye. If it is real, it will '
-                'still be real in an hour.',
-          ),
-          _Step(
-            number: 2,
-            title: 'Do not pay. Do not read out a code.',
-            text:
-                'No real bank, police officer, or family member will mind '
-                'if you wait.',
-            child: BigButton(
-              label: 'I already paid',
-              icon: Icons.receipt_long_outlined,
-              filled: false,
-              onPressed: () => context.push('/recovery'),
-            ),
-          ),
-          _Step(
-            number: 3,
-            title: 'Call someone you know',
-            text: 'Use a number from here, not one they gave you.',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final contact in contacts.take(3)) ...[
-                  BigButton(
-                    label: 'Call ${contact.name}',
-                    icon: Icons.call_outlined,
-                    onPressed: () => openDialer(context, ref, contact.phone),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                BigButton(
-                  label: contacts.isEmpty
-                      ? 'Add someone I trust'
-                      : 'Text my family for help',
-                  icon: contacts.isEmpty
-                      ? Icons.person_add_outlined
-                      : Icons.sms_outlined,
+          if (contacts.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text('People you saved', style: textTheme.titleLarge),
+            const SizedBox(height: 10),
+            for (final contact in contacts.take(3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: BigButton(
+                  label: 'Call ${contact.name}',
+                  icon: Icons.call_outlined,
                   filled: false,
-                  onPressed: () => context.push(
-                    contacts.isEmpty ? '/family' : '/ask-family',
-                  ),
+                  onPressed: () => openDialer(context, ref, contact.phone),
                 ),
-                const SizedBox(height: 10),
-                const CallMyBank(),
-                const SizedBox(height: 10),
-                BigButton(
-                  label: 'Official numbers',
-                  icon: Icons.phone_forwarded_outlined,
-                  filled: false,
-                  onPressed: () => context.push('/official'),
-                ),
-              ],
-            ),
+              ),
+          ],
+          const SizedBox(height: 10),
+          BigButton(
+            label: 'Official numbers',
+            icon: Icons.phone_forwarded_outlined,
+            filled: false,
+            onPressed: () => context.push('/official'),
           ),
           const SizedBox(height: 8),
           Text(
@@ -165,47 +153,6 @@ class _HelpNowScreenState extends ConsumerState<HelpNowScreen> {
               onPressed: () => context.go('/'),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _Step extends StatelessWidget {
-  const _Step({
-    required this.number,
-    required this.title,
-    required this.text,
-    this.child,
-  });
-
-  final int number;
-  final String title;
-  final String text;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StepNumber(number),
-                const SizedBox(width: 12),
-                Expanded(child: Text(title, style: textTheme.headlineSmall)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(text, style: textTheme.bodyLarge),
-            if (child != null) ...[const SizedBox(height: 14), child!],
-          ],
-        ),
       ),
     );
   }

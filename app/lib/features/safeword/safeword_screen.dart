@@ -3,10 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../app/providers.dart';
 import '../../core/services/device_service.dart';
+import '../../core/services/outside.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
 
@@ -76,7 +76,8 @@ class _SafeWordScreenState extends ConsumerState<SafeWordScreen> {
     });
   }
 
-  Future<void> _shareCardText() => Share.share(fridgeCardText());
+  Future<void> _shareCardText() =>
+      ref.read(outsideProvider).shareText(fridgeCardText());
 
   Future<void> _shareCardImage() async {
     try {
@@ -85,17 +86,16 @@ class _SafeWordScreenState extends ConsumerState<SafeWordScreen> {
       final image = await boundary.toImage(pixelRatio: 3);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) throw StateError('no image bytes');
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
+      await ref
+          .read(outsideProvider)
+          .shareFile(
             byteData.buffer.asUint8List(),
             name: 'wirebrake-fridge-card.png',
-            mimeType: 'image/png',
-          ),
-        ],
-        text:
-            'Our family safe word rules (the word itself is not on the card).',
-      );
+            type: 'image/png',
+            subject:
+                'Our family safe word rules (the word itself is not on the '
+                'card).',
+          );
     } catch (_) {
       await _shareCardText();
     }

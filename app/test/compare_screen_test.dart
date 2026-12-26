@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wirebrake/app/theme.dart';
 import 'package:wirebrake/features/compare/compare_screen.dart';
@@ -16,9 +17,11 @@ Future<void> _open(
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildTheme(elderMode: true),
-      home: CompareScreen(earlier: earlier, latest: latest),
+    ProviderScope(
+      child: MaterialApp(
+        theme: buildTheme(elderMode: true),
+        home: CompareScreen(earlier: earlier, latest: latest),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -75,7 +78,9 @@ void main() {
     expect(find.text('Payment details differ'), findsOneWidget);
     expect(find.text('Dollar amount differs.'), findsOneWidget);
     expect(find.text('Account ending differs.'), findsOneWidget);
-    expect(find.textContaining('1444'), findsNothing);
+    // Old and new are shown, never more than the last four digits.
+    expect(find.text('Earlier: ending in 1222'), findsOneWidget);
+    expect(find.text('New: ending in 1444'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     expect(tester.takeException(), isNull);
 
@@ -96,7 +101,7 @@ void main() {
     expect(find.text('No clear change found'), findsOneWidget);
     expect(find.text('Pause before paying.'), findsOneWidget);
     expect(find.textContaining('do not prove'), findsOneWidget);
-    expect(find.text('I already paid'), findsOneWidget);
+    expect(find.text('I already sent money'), findsOneWidget);
     expect(find.text('Ask for private help'), findsOneWidget);
   });
 }

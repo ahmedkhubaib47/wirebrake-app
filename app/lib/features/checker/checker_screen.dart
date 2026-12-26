@@ -7,7 +7,7 @@ import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../app/providers.dart';
 import '../../core/widgets/common.dart';
-import '../case/case_store.dart';
+import '../cases/case_book.dart';
 import '../protection/check_result_view.dart';
 import 'verdict_screen.dart';
 
@@ -139,7 +139,14 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
       '',
     );
     final amount = amountText.isEmpty ? null : double.tryParse(amountText);
-    final result = ref.read(engineProvider).analyze(text, amountUsd: amount);
+    final AnalysisResult result;
+    try {
+      result = ref.read(engineProvider).analyze(text, amountUsd: amount);
+    } catch (_) {
+      // Never show a failed check as a low risk, and never stop here.
+      await context.push('/unchecked');
+      return;
+    }
     if (ref.read(settingsProvider).storeVerdicts) {
       await ref.read(verdictsProvider.notifier).record(result);
     }
@@ -161,10 +168,9 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
       setState(() => _error = 'Paste or type something first.');
       return;
     }
-    final result = ref.read(engineProvider).analyze(text);
     await ref
-        .read(caseStoreProvider)
-        .add(CaseMessage.fromAnalysis(text, DateTime.now(), result));
+        .read(caseBookProvider.notifier)
+        .addMessage(ref.read(engineProvider), text, DateTime.now());
     if (!mounted) return;
     await context.push('/case');
   }
@@ -173,7 +179,7 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Check a message')),
+      appBar: AppBar(title: const Text('Check something')),
       body: ListView(
         cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
@@ -285,6 +291,22 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
             onPressed: _check,
           ),
           const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.push('/call-aftercare'),
+              icon: const Icon(Icons.phone_in_talk_outlined),
+              label: const Text('Someone just called me'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.push('/platform'),
+              icon: const Icon(Icons.trending_up),
+              label: const Text('Check an investment or app'),
+            ),
+          ),
           if (_kind == CheckKind.message) ...[
             BigButton(
               label: 'Compare payment requests',
@@ -310,7 +332,7 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
               ],
             ),
             BigButton(
-              label: 'Add to case timeline',
+              label: 'Add to my case',
               icon: Icons.timeline_outlined,
               filled: false,
               onPressed: _addToCase,
@@ -319,8 +341,8 @@ class _CheckerScreenState extends ConsumerState<CheckerScreen> {
           const SizedBox(height: 12),
           Text(
             'The check happens on your phone. What you paste is not stored '
-            'and not sent anywhere, unless you add it to your case '
-            'timeline, which also stays on this phone.',
+            'and not sent anywhere, unless you add it to a case and save '
+            'the case, which also stays on this phone.',
             style: textTheme.bodyMedium,
           ),
         ],

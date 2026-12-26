@@ -4,12 +4,16 @@ import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../app/providers.dart';
 import '../../core/widgets/common.dart';
-import 'case_store.dart';
+import '../../core/widgets/private_view.dart';
+import '../cases/case_book.dart';
+import '../cases/case_widgets.dart';
+import '../checker/unchecked_screen.dart';
 
 /// Case timeline: messages from one sender, in order, with the stage
 /// each one resembles and a marker where the risk turned red.
 ///
-/// Everything stays on this phone (secure storage, see [CaseStore]).
+/// The messages belong to the open case (see CaseBook) and are stored only
+/// when that case is saved.
 /// Plain words, big tap targets, and risk always shown as word + icon +
 /// color so elder mode and color-blind users lose nothing.
 class CaseScreen extends ConsumerStatefulWidget {
@@ -22,29 +26,14 @@ class CaseScreen extends ConsumerStatefulWidget {
 class _CaseScreenState extends ConsumerState<CaseScreen> {
   final TextEditingController _textController = TextEditingController();
   DateTime _date = DateTime.now();
-  List<CaseMessage> _messages = const [];
-  bool _loading = true;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  CaseBook get _book => ref.read(caseBookProvider.notifier);
 
   @override
   void dispose() {
     _textController.dispose();
     super.dispose();
-  }
-
-  Future<void> _load() async {
-    final messages = await ref.read(caseStoreProvider).load();
-    if (!mounted) return;
-    setState(() {
-      _messages = messages;
-      _loading = false;
-    });
   }
 
   Future<void> _addMessage() async {
@@ -59,15 +48,9 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
     final date = _isSameDay(_date, now)
         ? now
         : DateTime(_date.year, _date.month, _date.day, 12);
-    final analyzed = CaseMessage.fromAnalysis(
-      text,
-      date,
-      ref.read(engineProvider).analyze(text),
-    );
-    final messages = await ref.read(caseStoreProvider).add(analyzed);
+    await _book.addMessage(ref.read(engineProvider), text, date);
     if (!mounted) return;
     setState(() {
-      _messages = messages;
       _error = null;
       _date = DateTime.now();
     });
@@ -86,37 +69,9 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
     if (picked != null && mounted) setState(() => _date = picked);
   }
 
-  Future<void> _deleteCase() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this case?'),
-        content: const Text(
-          'All messages in this case will be removed from this phone. '
-          'This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep case'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete case'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await ref.read(caseStoreProvider).deleteCase();
-    if (!mounted) return;
-    setState(() => _messages = const []);
-  }
-
-  Future<void> _removeMessage(int index) async {
-    final messages = await ref.read(caseStoreProvider).removeAt(index);
-    if (!mounted) return;
-    setState(() => _messages = messages);
+  Future<void> _remove(List<Map<String, Object?>> left, String said) async {
+    await _book.change((c) => c.copyWith(messages: left));
+    if (mounted) showUndo(context, ref, said);
   }
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -157,134 +112,144 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final analysis = analyzeCase(_messages, engine: ref.watch(engineProvider));
+    final stored =
+        ref.watch(caseBookProvider).current?.messages ??
+        const <Map<String, Object?>>[];
+    final messages = [for (final m in stored) CaseMessage.fromJson(m)];
+    CaseAnalysis? analysis;
+    try {
+      analysis = analyzeCase(messages, engine: ref.watch(engineProvider));
+    } catch (_) {
+      // The messages stay readable without the checker.
+    }
+    final shown = analysis?.messages ?? messages;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Case timeline')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              cacheExtent: 10000,
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  'Keep the messages from one sender together and see '
-                  'how the story unfolded. Everything stays on this '
-                  'phone.',
+    return PrivateView(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Messages in my case')),
+        body: ListView(
+          cacheExtent: 10000,
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              'Keep the messages from one sender together. Leave out '
+              'codes and passwords.',
+              style: textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 16),
+            if (messages.isEmpty)
+              SectionCard(
+                title: 'No messages yet',
+                icon: Icons.timeline_outlined,
+                child: Text(
+                  'Add the first message below, exactly as you got '
+                  'it. Add more as they arrive.',
                   style: textTheme.bodyLarge,
                 ),
-                const SizedBox(height: 16),
-                if (_messages.isEmpty)
-                  SectionCard(
-                    title: 'No messages yet',
-                    icon: Icons.timeline_outlined,
-                    child: Text(
-                      'Add the first message below, exactly as you got '
-                      'it. Add more as they arrive. WireBrake will '
-                      'label each step and mark where the risk turned '
-                      'red.',
-                      style: textTheme.bodyLarge,
+              )
+            else ...[
+              if (analysis != null)
+                _scoreCard(context, analysis)
+              else
+                const CheckAnotherWay(),
+              const SizedBox(height: 8),
+              for (var i = 0; i < shown.length; i++) ...[
+                if (analysis?.firstRedIndex == i)
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 4),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: WireBrakeColors.dangerLight,
+                      borderRadius: BorderRadius.circular(WbRadius.md),
+                      border: Border.all(
+                        color: WireBrakeColors.danger,
+                        width: 1.6,
+                      ),
                     ),
-                  )
-                else ...[
-                  _scoreCard(context, analysis),
-                  const SizedBox(height: 8),
-                  for (var i = 0; i < analysis.messages.length; i++) ...[
-                    if (analysis.firstRedIndex == i)
-                      Container(
-                        margin: const EdgeInsets.only(top: 12, bottom: 4),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: WireBrakeColors.dangerLight,
-                          borderRadius: BorderRadius.circular(WbRadius.md),
-                          border: Border.all(
-                            color: WireBrakeColors.danger,
-                            width: 1.6,
-                          ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.dangerous,
+                          color: WireBrakeColors.danger,
+                          size: 28,
                         ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.dangerous,
-                              color: WireBrakeColors.danger,
-                              size: 28,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'This is where it turned red. From here '
+                            'on, do not pay, and check with family '
+                            'or your bank on a number you trust.',
+                            style: textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'This is where it turned red. From here '
-                                'on, do not pay, and check with family '
-                                'or your bank on a number you trust.',
-                                style: textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    _messageCard(context, analysis.messages[i], i),
-                  ],
-                ],
-                const SizedBox(height: 20),
-                SectionCard(
-                  title: 'Add a message',
-                  icon: Icons.add_comment_outlined,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextField(
-                        controller: _textController,
-                        minLines: 3,
-                        maxLines: 8,
-                        style: textTheme.bodyLarge,
-                        decoration: const InputDecoration(
-                          labelText: 'Paste the message here',
-                          hintText: 'Exactly as you got it.',
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: _pickDate,
-                        icon: const Icon(Icons.calendar_month_outlined),
-                        label: Text('Date it arrived: ${_dateLabel(_date)}'),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          _error!,
-                          style: textTheme.bodyLarge?.copyWith(
-                            color: WireBrakeColors.danger,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 14),
-                      BigButton(
-                        label: 'Add to timeline',
-                        icon: Icons.add,
-                        onPressed: _addMessage,
-                      ),
-                    ],
+                    ),
                   ),
+                _messageCard(
+                  context,
+                  shown[i],
+                  checked: analysis != null,
+                  onRemove: () => _remove([
+                    for (final (n, m) in stored.indexed)
+                      if (n != i) m,
+                  ], 'Message removed.'),
                 ),
-                if (_messages.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  BigButton(
-                    label: 'Delete this case',
-                    icon: Icons.delete_outline,
-                    filled: false,
-                    onPressed: _deleteCase,
+              ],
+            ],
+            const SizedBox(height: 20),
+            SectionCard(
+              title: 'Add a message',
+              icon: Icons.add_comment_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _textController,
+                    minLines: 3,
+                    maxLines: 8,
+                    style: textTheme.bodyLarge,
+                    decoration: const InputDecoration(
+                      labelText: 'Paste the message here',
+                      hintText: 'Exactly as you got it.',
+                      alignLabelWithHint: true,
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Deleting removes every message in this case from '
-                    'this phone. Nothing was ever sent anywhere.',
-                    style: textTheme.bodyMedium,
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text('Date it arrived: ${_dateLabel(_date)}'),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _error!,
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: WireBrakeColors.danger,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  BigButton(
+                    label: 'Add to timeline',
+                    icon: Icons.add,
+                    onPressed: _addMessage,
                   ),
                 ],
-              ],
+              ),
             ),
+            const KeepCaseCard(),
+            if (messages.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => _remove(const [], 'Messages removed.'),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove all messages'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -355,7 +320,12 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
     );
   }
 
-  Widget _messageCard(BuildContext context, CaseMessage message, int index) {
+  Widget _messageCard(
+    BuildContext context,
+    CaseMessage message, {
+    required bool checked,
+    required VoidCallback onRemove,
+  }) {
     final textTheme = Theme.of(context).textTheme;
     final stage = message.stage ?? ScamStage.firstContact;
     return Card(
@@ -369,18 +339,20 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                StatusPill(
-                  label: stage.label,
-                  icon: _stageIcon(stage),
-                  color: WireBrakeColors.steel,
-                  background: WireBrakeColors.surfaceHigh,
-                ),
-                StatusPill(
-                  label: riskLabel(message.level),
-                  icon: riskIcon(message.level),
-                  color: riskColor(message.level),
-                  background: riskBackground(message.level),
-                ),
+                if (checked) ...[
+                  StatusPill(
+                    label: stage.label,
+                    icon: _stageIcon(stage),
+                    color: WireBrakeColors.steel,
+                    background: WireBrakeColors.surfaceHigh,
+                  ),
+                  StatusPill(
+                    label: riskLabel(message.level),
+                    icon: riskIcon(message.level),
+                    color: riskColor(message.level),
+                    background: riskBackground(message.level),
+                  ),
+                ],
                 StatusPill(
                   label: _dateLabel(message.date),
                   icon: Icons.calendar_today_outlined,
@@ -417,7 +389,7 @@ class _CaseScreenState extends ConsumerState<CaseScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                onPressed: () => _removeMessage(index),
+                onPressed: onRemove,
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Remove'),
               ),

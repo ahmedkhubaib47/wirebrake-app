@@ -1,9 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- INTERNET: safety list updates and the optional second opinion,
          both off until the user turns them on. POST_NOTIFICATIONS: asked
-         only when the user turns on call warnings or links a family
-         phone. ACCESS_NETWORK_STATE and RECEIVE_BOOT_COMPLETED: let the
-         family alert check run only when online, and after a restart. No
+         only when the user turns on call warnings, links a family
+         phone, or sets a reminder. ACCESS_NETWORK_STATE and RECEIVE_BOOT_COMPLETED: let the
+         family alert check run only when online, and keep it and any
+         reminder after a restart. No
          SMS, call-log, contacts, camera, microphone, or location access. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -99,6 +100,10 @@
         <!-- Family alerts. All three do nothing until a phone is linked. -->
         <service
             android:name=".FamilyJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service
+            android:name=".ReminderJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".FamilyReply" android:exported="false"/>

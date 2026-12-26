@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../core/widgets/common.dart';
+import '../cases/case_book.dart';
+import '../cases/contact_screen.dart';
 import 'payment_comparison.dart';
 
 /// Route arguments must stay in memory. Never put message bodies in a URL.
-class CompareScreen extends StatefulWidget {
+class CompareScreen extends ConsumerStatefulWidget {
   const CompareScreen({super.key, this.earlier = '', this.latest = ''});
 
   final String earlier;
   final String latest;
 
   @override
-  State<CompareScreen> createState() => _CompareScreenState();
+  ConsumerState<CompareScreen> createState() => _CompareScreenState();
 }
 
-class _CompareScreenState extends State<CompareScreen> {
+class _CompareScreenState extends ConsumerState<CompareScreen> {
   late final _earlier = TextEditingController(text: widget.earlier);
   late final _latest = TextEditingController(text: widget.latest);
   final _scroll = ScrollController();
@@ -146,7 +149,17 @@ class _CompareScreenState extends State<CompareScreen> {
           icon: Icons.compare_arrows,
           onPressed: () {
             if (_form.currentState!.validate()) {
-              _show(compareRequests(_earlier.text, _latest.text));
+              final result = compareRequests(_earlier.text, _latest.text);
+              if (result.containsValue(Difference.changed)) {
+                ref
+                    .read(caseBookProvider.notifier)
+                    .change(
+                      (c) => c.reason == null
+                          ? c.copyWith(reason: DemandReason.detailsChanged)
+                          : c,
+                    );
+              }
+              _show(result);
             }
           },
         ),
@@ -162,6 +175,7 @@ class _CompareScreenState extends State<CompareScreen> {
 
   Widget _review(TextTheme type, Map<PaymentDetail, Difference> result) {
     final changed = result.containsValue(Difference.changed);
+    final values = maskedDetails(_earlier.text, _latest.text);
     final heading = changed
         ? 'Payment details differ'
         : result.isNotEmpty
@@ -201,18 +215,25 @@ class _CompareScreenState extends State<CompareScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final entry in result.entries)
+                for (final entry in result.entries) ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: WbSpace.sm),
+                    padding: const EdgeInsets.only(top: WbSpace.sm),
                     child: Text(
                       '${entry.key.label} ${switch (entry.value) {
                         Difference.changed => 'differs.',
                         Difference.added => 'found only in the new message.',
                         Difference.missing => 'found only in the earlier message.',
                       }}',
-                      style: type.bodyLarge,
+                      style: type.titleMedium,
                     ),
                   ),
+                  if (values[entry.key] case (final before, final after)) ...[
+                    if (before.isNotEmpty)
+                      Text('Earlier: $before', style: type.bodyLarge),
+                    if (after.isNotEmpty)
+                      Text('New: $after', style: type.bodyLarge),
+                  ],
+                ],
               ],
             ),
           ),
@@ -226,16 +247,26 @@ class _CompareScreenState extends State<CompareScreen> {
         ),
         const SizedBox(height: WbSpace.md),
         BigButton(
+          label: 'Check another way',
+          icon: Icons.call_outlined,
+          onPressed: () => context.push(
+            '/contact',
+            extra: const ContactArgs(kind: ContactKind.knownContact),
+          ),
+        ),
+        const SizedBox(height: WbSpace.sm),
+        BigButton(
           label: 'Ask for private help',
           icon: Icons.support_agent,
+          filled: false,
           onPressed: () => context.push('/teller'),
         ),
         const SizedBox(height: WbSpace.sm),
         BigButton(
-          label: 'I already paid',
+          label: 'I already sent money',
           icon: Icons.receipt_long_outlined,
           filled: false,
-          onPressed: () => context.push('/recovery'),
+          onPressed: () => context.push('/paid'),
         ),
         const SizedBox(height: WbSpace.sm),
         BigButton(

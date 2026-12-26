@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
+
+import 'outside.dart';
 
 /// Opens the dialer or texting app. Replaced in tests.
 final uriOpenerProvider = Provider<Future<bool> Function(Uri uri)>(
-  (ref) => launchUrl,
+  (ref) => ref.watch(outsideProvider).open,
 );
 
 /// Digits and a leading plus only: nothing else belongs in a phone link.
@@ -21,16 +22,20 @@ String showPhone(String raw) {
 }
 
 /// Opens the dialer with [phone] filled in. Never places the call.
-Future<void> openDialer(
+/// True when the dialer opened, which is not the same as a call.
+Future<bool> openDialer(
   BuildContext context,
   WidgetRef ref,
   String phone,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  if (await _open(ref, Uri(scheme: 'tel', path: cleanPhone(phone)))) return;
+  if (await _open(ref, Uri(scheme: 'tel', path: cleanPhone(phone)))) {
+    return true;
+  }
   messenger.showSnackBar(
     SnackBar(content: Text('Dial ${showPhone(phone)} yourself.')),
   );
+  return false;
 }
 
 /// Opens the texting app with [body] written. The user presses send.

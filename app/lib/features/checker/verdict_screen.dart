@@ -15,6 +15,7 @@ import '../../core/widgets/common.dart';
 import '../brake/brake_screen.dart';
 import '../help/ask_family_screen.dart';
 import '../help/my_bank_screen.dart';
+import 'unchecked_screen.dart';
 
 /// Verdict presentation: word + icon + color, never color alone.
 ///
@@ -207,6 +208,7 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
             ],
           ),
         ),
+        if (result.level != RiskLevel.danger) const CheckAnotherWay(),
         if (args.chatSigns.isNotEmpty)
           SectionCard(
             title: 'How this chat went',
@@ -344,7 +346,7 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
           _BackendSecondOpinion(text: args.checkedText),
         const SizedBox(height: 12),
         BigButton(
-          label: 'Alert a trusted contact',
+          label: 'Ask someone I trust',
           icon: Icons.people_outline,
           onPressed: () => context.push(
             '/ask-family',
@@ -356,7 +358,7 @@ class _VerdictViewState extends ConsumerState<VerdictView> {
         ),
         const SizedBox(height: 12),
         BigButton(
-          label: 'Start the brake before paying',
+          label: 'Before I pay',
           icon: Icons.pan_tool_outlined,
           filled: false,
           onPressed: () => context.push(

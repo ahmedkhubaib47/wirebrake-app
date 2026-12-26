@@ -1,5 +1,9 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/services/outside.dart';
+import '../core/services/phone_actions.dart';
 import '../features/compare/compare_screen.dart';
 import '../features/brake/brake_screen.dart';
 import '../features/case/case_screen.dart';
@@ -13,11 +17,22 @@ import '../features/help/ask_family_screen.dart';
 import '../features/help/help_now_screen.dart';
 import '../features/help/my_bank_screen.dart';
 import '../features/home/home_screen.dart';
-import '../features/money/money_out_screen.dart';
+import '../features/cases/before_screen.dart';
+import '../features/cases/case_file_screen.dart';
+import '../features/cases/cases_screen.dart';
+import '../features/cases/contact_screen.dart';
+import '../features/cases/more_money_screen.dart';
+import '../features/cases/paid_screen.dart';
+import '../features/cases/summary_screen.dart';
+import '../features/cases/wait_screen.dart';
+import '../features/checker/unchecked_screen.dart';
+import '../features/practice/evaluation_screen.dart';
+import '../features/practice/practice_screen.dart';
 import '../features/more/more_screen.dart';
 import '../features/exposure/exposure_screen.dart';
 import '../features/trusted/call_aftercare_screen.dart';
 import '../features/teller/bank_staff_screen.dart';
+import '../features/teller/quiet_screen.dart';
 import '../features/teller/teller_card_screen.dart';
 import '../features/trusted/second_look_screen.dart';
 import '../features/trusted/payment_rules_screen.dart';
@@ -30,9 +45,20 @@ import '../features/recovery/recovery_screen.dart';
 import '../features/safeword/safeword_screen.dart';
 import '../features/settings/settings_screen.dart';
 
-GoRouter buildRouter() {
+/// Used by the app. The practice session passes [start] and the [only]
+/// screens it may open.
+GoRouter buildRouter({
+  String start = '/',
+  GlobalKey<NavigatorState>? navigator,
+  Set<String>? only,
+}) {
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: start,
+    navigatorKey: navigator,
+    redirect: only == null
+        ? null
+        : (context, state) =>
+              only.contains(state.matchedLocation) ? null : '/not-in-practice',
     routes: [
       GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
       GoRoute(
@@ -94,12 +120,37 @@ GoRouter buildRouter() {
         builder: (c, s) => const FamilyAlertsScreen(),
       ),
       GoRoute(path: '/my-bank', builder: (c, s) => const MyBankScreen()),
-      GoRoute(path: '/money-out', builder: (c, s) => const MoneyOutScreen()),
+      GoRoute(path: '/before', builder: (c, s) => const BeforeScreen()),
+      GoRoute(path: '/more-money', builder: (c, s) => const MoreMoneyScreen()),
+      GoRoute(path: '/paid', builder: (c, s) => const PaidScreen()),
+      GoRoute(
+        path: '/contact',
+        builder: (c, s) =>
+            ContactScreen(args: s.extra as ContactArgs? ?? const ContactArgs()),
+      ),
+      GoRoute(path: '/wait', builder: (c, s) => const WaitScreen()),
+      GoRoute(path: '/case-file', builder: (c, s) => const CaseFileScreen()),
+      GoRoute(path: '/cases', builder: (c, s) => const CasesScreen()),
+      GoRoute(path: '/summary', builder: (c, s) => const SummaryScreen()),
+      GoRoute(path: '/unchecked', builder: (c, s) => const UncheckedScreen()),
+      GoRoute(path: '/quiet', builder: (c, s) => const QuietScreen()),
+      if (only != null)
+        GoRoute(
+          path: '/not-in-practice',
+          builder: (c, s) => const NotInPracticeScreen(),
+        ),
+      GoRoute(path: '/practice', builder: (c, s) => const PracticeScreen()),
+      GoRoute(path: '/evaluation', builder: (c, s) => const EvaluationScreen()),
       GoRoute(path: '/bank-staff', builder: (c, s) => const BankStaffScreen()),
       GoRoute(path: '/teller', builder: (c, s) => const TellerCardScreen()),
       GoRoute(
         path: '/second-look',
-        builder: (c, s) => const SecondLookScreen(),
+        builder: (c, s) => Consumer(
+          builder: (context, ref, _) => SecondLookScreen(
+            chooseApp: ref.watch(outsideProvider).chooseApp,
+            openUri: ref.watch(uriOpenerProvider),
+          ),
+        ),
       ),
       GoRoute(
         path: '/payment-rules',

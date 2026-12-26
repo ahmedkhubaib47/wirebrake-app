@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/widgets/accessible.dart';
 import '../../core/widgets/common.dart';
+import '../cases/case_book.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -32,8 +33,8 @@ class _HomeState extends ConsumerState<HomeScreen> {
     }
     setState(() => _reading = true);
     final started = await _speech.speak(
-      'How can we help? Choose Help me now, I am about to pay, I already paid, '
-      'I shared a code or personal details, or Check a message. '
+      'How can we help? Choose Help me now, Before I pay, '
+      'I already paid or shared something, or Check a message, link or call. '
       'To check a WhatsApp or text message, select it, choose Share and then WireBrake, or copy and paste it. '
       'If someone is pressuring you right now, choose Help me now.',
     );
@@ -71,8 +72,18 @@ class _HomeState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    // Only that a case exists. Never its name or an amount.
+    final hasCase = ref.watch(
+      caseBookProvider.select((b) => b.saved.isNotEmpty),
+    );
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final compact = scale > 1.35 || MediaQuery.sizeOf(context).width < 350;
+    final reading = ReadingBar(
+      onReadAloud: _listen,
+      speaking: _reading,
+      onTextSize: () =>
+          ref.read(settingsProvider.notifier).setElderMode(!settings.elderMode),
+    );
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -126,13 +137,8 @@ class _HomeState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ),
-              ReadingBar(
-                onReadAloud: _listen,
-                speaking: _reading,
-                onTextSize: () => ref
-                    .read(settingsProvider.notifier)
-                    .setElderMode(!settings.elderMode),
-              ),
+              // Large text: the choices come before the reading tools.
+              if (!compact) reading,
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Padding(
@@ -142,7 +148,9 @@ class _HomeState extends ConsumerState<HomeScreen> {
                     children: [
                       Text(
                         'How can we help?',
-                        style: Theme.of(context).textTheme.headlineMedium,
+                        style: compact
+                            ? Theme.of(context).textTheme.titleMedium
+                            : Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 14),
                       for (final item in const [
@@ -154,25 +162,19 @@ class _HomeState extends ConsumerState<HomeScreen> {
                         ),
                         (
                           Icons.account_balance_wallet_outlined,
-                          "I'm about to pay",
-                          '/brake',
+                          'Before I pay',
+                          '/before',
                           WireBrakeColors.amberLight,
                         ),
                         (
                           Icons.receipt_long_outlined,
-                          'I already paid',
-                          '/recovery',
+                          'I already paid or shared something',
+                          '/paid',
                           WireBrakeColors.dangerLight,
                         ),
                         (
-                          Icons.key_outlined,
-                          'I shared a code or personal details',
-                          '/exposure',
-                          WireBrakeColors.surfaceHigh,
-                        ),
-                        (
                           Icons.forum_outlined,
-                          'Check a message',
+                          'Check a message, link or call',
                           '/checker',
                           WireBrakeColors.tealLight,
                         ),
@@ -230,15 +232,6 @@ class _HomeState extends ConsumerState<HomeScreen> {
                                                 color: Colors.white,
                                               ),
                                             ),
-                                          if (item.$3 == '/checker')
-                                            const Text(
-                                              'WhatsApp, texts or email',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                color: WireBrakeColors
-                                                    .textSecondary,
-                                              ),
-                                            ),
                                         ],
                                       ),
                                     ),
@@ -252,29 +245,24 @@ class _HomeState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ),
+                      if (compact) reading,
+                      if (hasCase)
+                        TextButton.icon(
+                          onPressed: () => _open('/cases'),
+                          icon: const Icon(Icons.bookmark_outline),
+                          label: const Text('Continue a saved case'),
+                        ),
                       Wrap(
                         alignment: WrapAlignment.spaceEvenly,
                         spacing: 6,
                         runSpacing: 8,
                         children: [
                           TextButton(
-                            onPressed: () => _open('/platform'),
-                            child: const Text('Check an investment or app'),
-                          ),
-                          TextButton(
-                            onPressed: () => _open('/official'),
-                            child: const Text('Official numbers'),
-                          ),
-                          TextButton(
                             onPressed: () => _open('/family'),
                             child: const Text('People I trust'),
                           ),
                           TextButton(
-                            onPressed: () => _open('/money-out'),
-                            child: const Text('Money I have sent'),
-                          ),
-                          TextButton(
-                            onPressed: () => _open('/drills'),
+                            onPressed: () => _open('/practice'),
                             child: const Text('Practice'),
                           ),
                         ],

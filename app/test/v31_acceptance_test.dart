@@ -68,13 +68,13 @@ const _sara = TrustedContact(
 );
 
 void main() {
-  testWidgets('help now is one tap from home and shows three steps', (t) async {
+  testWidgets('help now is one tap from home and says what to do', (t) async {
     await pumpApp(t);
     await t.tap(find.text('Help me now'));
     await t.pumpAndSettle();
-    expect(find.text('Hang up, or stop typing'), findsOneWidget);
-    expect(find.text('Do not pay. Do not read out a code.'), findsOneWidget);
-    expect(find.text('Call someone you know'), findsOneWidget);
+    expect(find.textContaining('End the call if you can.'), findsOneWidget);
+    expect(find.text('They want more money'), findsOneWidget);
+    expect(find.text('Ask someone I trust'), findsOneWidget);
     expect(find.textContaining('call 911'), findsOneWidget);
   });
 
@@ -131,7 +131,7 @@ void main() {
     expect(opened.single.toString(), 'tel:4045550123');
   });
 
-  testWidgets('family text asks for STOP or a call, then waits', (t) async {
+  testWidgets('family text has details only when asked, then waits', (t) async {
     final opened = await _pumpScreen(
       t,
       const AskFamilyScreen(
@@ -144,6 +144,8 @@ void main() {
       ),
       contacts: const [_sara],
     );
+    expect(find.textContaining(r'$2000'), findsNothing);
+    await tapLabel(t, 'Add details');
     await t.tap(find.text('Text Sara'));
     await t.pumpAndSettle();
     final uri = opened.single;
@@ -157,25 +159,24 @@ void main() {
     expect(find.text('Do not pay while you wait'), findsOneWidget);
     await t.tap(find.text('No answer yet'));
     await t.pumpAndSettle();
-    expect(find.textContaining('the answer is to wait'), findsOneWidget);
+    expect(find.textContaining('No answer isn’t a yes'), findsOneWidget);
   });
 
   testWidgets('first-hour help says who to call and what to say', (t) async {
     await pumpApp(t);
-    await t.tap(find.text('I already paid'));
-    await t.pumpAndSettle();
+    await openRecovery(t);
     await t.tap(find.text('Gift cards'));
     await t.pump();
     await t.tap(find.text('Show my recovery steps'));
     await t.pumpAndSettle();
     expect(find.text('Call the gift card company first'), findsOneWidget);
     expect(find.textContaining('I was tricked into sending'), findsOneWidget);
+    await tapLabel(t, 'Save this case');
 
     // Leaving and coming back keeps the place.
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    await t.tap(find.text('I already paid'));
-    await t.pumpAndSettle();
+    await tapLabel(t, 'Step-by-step recovery plan');
     expect(find.text('Call the gift card company first'), findsOneWidget);
     await t.tap(find.text('Start over'));
     await t.pumpAndSettle();
@@ -205,26 +206,6 @@ void main() {
     expect(text, isNot(contains('When')));
   });
 
-  testWidgets('money tracker adds up payments and keeps them', (t) async {
-    final vault = await pumpApp(t);
-    await _open(t, 'Money I have sent');
-    await t.enterText(find.byType(TextField).first, 'Golden Trade');
-    await t.tap(find.text('Start a list'));
-    await t.pumpAndSettle();
-    for (final amount in ['500', '1500']) {
-      await t.enterText(find.byType(TextField).last, amount);
-      await t.tap(find.text('Add this payment'));
-      await t.pumpAndSettle();
-    }
-    expect(find.text(r'$2,000 sent'), findsOneWidget);
-    expect(find.text('2 payments'), findsOneWidget);
-    // "Do they want a fee before you can take money out?" Yes.
-    await t.tap(find.widgetWithText(ChoiceChip, 'Yes').at(1));
-    await t.pumpAndSettle();
-    expect(find.text('What to do after paying'), findsOneWidget);
-    expect(await vault.read('money_tracks_v1'), contains('Golden Trade'));
-  });
-
   testWidgets('a slow chat pattern is shown across messages', (t) async {
     await pumpApp(t);
     await _open(t, 'Check a whole conversation');
@@ -247,14 +228,13 @@ void main() {
     await _open(t, 'Show the private help card');
     await t.tap(find.text('For bank or store staff'));
     await t.pumpAndSettle();
-    expect(find.text('Ask in private'), findsOneWidget);
-    expect(find.textContaining('These are suggestions'), findsOneWidget);
+    expect(find.text('You could ask'), findsOneWidget);
+    expect(find.textContaining('own institution’s'), findsOneWidget);
   });
 
   testWidgets('nothing is chosen for you on the brake', (t) async {
     await pumpApp(t);
-    await t.tap(find.text("I'm about to pay"));
-    await t.pumpAndSettle();
+    await openBrake(t);
     final wire = t.widget<ChoiceChip>(
       find.widgetWithText(ChoiceChip, 'Wire transfer'),
     );
@@ -269,7 +249,7 @@ void main() {
 
   testWidgets('a number you typed is shown readably', (t) async {
     await pumpApp(t);
-    await t.tap(find.text('Check a message'));
+    await t.tap(find.text('Check a message, link or call'));
     await t.pumpAndSettle();
     await t.tap(find.text('Phone'));
     await t.pumpAndSettle();
@@ -292,7 +272,9 @@ void main() {
 
   for (final row in [
     "My bank's number",
-    'Money I have sent',
+    'Saved cases',
+    'Before I pay',
+    'Practice',
     'Ask my family',
     'Show the private help card',
     'Check a whole conversation',

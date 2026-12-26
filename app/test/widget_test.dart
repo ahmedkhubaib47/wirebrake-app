@@ -8,11 +8,10 @@ import 'helpers.dart';
 void main() {
   testWidgets('home shows the main actions and elder toggle', (tester) async {
     await pumpApp(tester);
-    // The three doors are the primary actions.
-    expect(find.text('Check a message'), findsOneWidget);
-    expect(find.text("I'm about to pay"), findsOneWidget);
-    expect(find.text('I already paid'), findsOneWidget);
-    expect(find.text('I shared a code or personal details'), findsOneWidget);
+    // The primary actions.
+    expect(find.text('Check a message, link or call'), findsOneWidget);
+    expect(find.text('Before I pay'), findsOneWidget);
+    expect(find.text('I already paid or shared something'), findsOneWidget);
     // Secondary entries are still reachable.
     expect(find.text('How can we help?'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
@@ -37,7 +36,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
@@ -60,13 +59,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('What to do next'), findsOneWidget);
-    expect(find.text('Alert a trusted contact'), findsOneWidget);
-    expect(find.text('Start the brake before paying'), findsOneWidget);
+    expect(find.text('Ask someone I trust'), findsOneWidget);
+    expect(find.text('Before I pay'), findsOneWidget);
   });
 
   testWidgets('checker shows a low-risk verdict honestly', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
@@ -80,7 +79,7 @@ void main() {
 
   testWidgets('checker asks for input when empty', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check it now'));
     await tester.pumpAndSettle();
@@ -108,8 +107,7 @@ void main() {
 
   testWidgets('brake: policy level, questions, timer, outcome', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay"));
-    await tester.pumpAndSettle();
+    await openBrake(tester);
 
     // $5,000 wire at cautious-middle risk is friction level 2.
     await tester.enterText(find.byType(TextField).first, '5000');
@@ -123,7 +121,10 @@ void main() {
     await tester.tap(find.text('Start the ten-minute timer'));
     await tester.pump();
     expect(find.textContaining('10:00 left'), findsOneWidget);
-    expect(find.textContaining('Take a breath'), findsOneWidget);
+    expect(
+      find.textContaining('Put the phone down for ten minutes'),
+      findsOneWidget,
+    );
     await scrollTo(tester, find.text('Words you can use'));
     expect(find.textContaining('call you back on the number'), findsOneWidget);
 
@@ -131,7 +132,7 @@ void main() {
     await scrollTo(tester, find.text("I won't pay"));
     await tester.tap(find.text("I won't pay"));
     await tester.pump();
-    expect(find.textContaining('you decided not to pay'), findsOneWidget);
+    expect(find.textContaining('You decided not to pay'), findsOneWidget);
 
     // Dispose the screen so the periodic timer does not leak.
     await tester.pumpWidget(const SizedBox.shrink());
@@ -141,8 +142,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay"));
-    await tester.pumpAndSettle();
+    await openBrake(tester);
     await tester.enterText(find.byType(TextField).first, '20000');
     await tester.pump();
     await scrollTo(tester, find.textContaining('Level 3'));
@@ -155,7 +155,7 @@ void main() {
 
   testWidgets('verdict explain this to me with read aloud', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).first,
@@ -178,8 +178,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('I already paid'));
-    await tester.pumpAndSettle();
+    await openRecovery(tester);
     expect(find.textContaining('Beware the second scam'), findsWidgets);
     await tester.tap(find.text('Gift cards'));
     await tester.pump();
@@ -196,7 +195,7 @@ void main() {
       find.textContaining('URGENT: Call the gift card company'),
       findsOneWidget,
     );
-    expect(find.textContaining('when recall'), findsOneWidget);
+    expect(find.textContaining('Contact them now'), findsOneWidget);
     await scrollTo(tester, find.textContaining('Report it to the FTC'));
     expect(find.textContaining('Report it to the FTC'), findsOneWidget);
     await scrollTo(tester, find.text('Share incident report PDF'));
@@ -225,6 +224,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
+    await tapLabel(tester, 'Scam quiz');
     expect(find.textContaining('Completed 0 of'), findsOneWidget);
 
     await tester.tap(find.text('The grandchild emergency'));
@@ -247,10 +247,9 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('I already paid'));
-    await tester.pumpAndSettle();
+    await openRecovery(tester);
     expect(find.text('Golden Hour recovery plan'), findsOneWidget);
-    expect(find.text('The first hours matter most'), findsOneWidget);
+    expect(find.text('Contact them as soon as you can'), findsOneWidget);
     expect(find.text('I already sent money'), findsOneWidget);
     expect(find.text('I bought gift cards'), findsOneWidget);
     await scrollTo(tester, find.text('National Elder Fraud Hotline'));

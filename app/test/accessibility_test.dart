@@ -38,7 +38,7 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     await expectGuidelines(tester, 'checker');
     await tester.enterText(
@@ -54,8 +54,7 @@ void main() {
   testWidgets('brake meets accessibility guidelines', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
-    await tester.tap(find.text("I'm about to pay"));
-    await tester.pumpAndSettle();
+    await openBrake(tester);
     await tester.enterText(find.byType(TextField).first, '5000');
     await tester.pump();
     await expectGuidelines(tester, 'brake');
@@ -65,8 +64,7 @@ void main() {
   testWidgets('recovery meets accessibility guidelines', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
-    await tester.tap(find.text('I already paid'));
-    await tester.pumpAndSettle();
+    await openRecovery(tester);
     await expectGuidelines(tester, 'recovery');
     handle.dispose();
   });
@@ -121,8 +119,7 @@ void main() {
 
   testWidgets('elder mode big buttons are at least 56dp tall', (tester) async {
     await pumpApp(tester, settings: const AppSettings(elderMode: true));
-    await tester.tap(find.text("I'm about to pay"));
-    await tester.pumpAndSettle();
+    await openBrake(tester);
     final button = find.byType(BigButton).first;
     await scrollTo(tester, button);
     expect(tester.getSize(button).height, greaterThanOrEqualTo(56));
@@ -132,9 +129,9 @@ void main() {
     await pumpApp(tester, textScale: 2, viewSize: const Size(420, 900));
     expect(tester.takeException(), isNull, reason: 'home at 200%');
 
-    await scrollTo(tester, find.text('Check a message'));
+    await scrollTo(tester, find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'checker at 200%');
     await tester.enterText(
@@ -151,18 +148,14 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    await scrollTo(tester, find.text("I'm about to pay"));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text("I'm about to pay"), warnIfMissed: false);
-    await tester.pumpAndSettle();
+    await openBrake(tester);
     expect(tester.takeException(), isNull, reason: 'brake at 200%');
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
 
-    await scrollTo(tester, find.text('I already paid'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('I already paid'));
-    await tester.pumpAndSettle();
+    await openRecovery(tester);
     expect(tester.takeException(), isNull, reason: 'recovery at 200%');
   });
 
@@ -178,7 +171,7 @@ void main() {
       isTrue,
     );
     // Navigation still works with animations disabled.
-    await tester.tap(find.text('Check a message'));
+    await tester.tap(find.text('Check a message, link or call'));
     await tester.pumpAndSettle();
     expect(find.text('What would you like to check?'), findsOneWidget);
   });

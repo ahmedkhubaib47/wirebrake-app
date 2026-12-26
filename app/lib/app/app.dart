@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/services/family_link.dart';
 import '../core/services/share_intake.dart';
+import '../features/cases/case_book.dart';
 import '../features/checker/verdict_screen.dart';
 import '../features/family_live/family_status.dart';
 import '../features/family_live/family_store.dart';
@@ -32,6 +33,7 @@ class _WireBrakeAppState extends ConsumerState<WireBrakeApp> {
     _router = buildRouter();
     // Never delays the first screen, and never fails out loud.
     unawaited(ref.read(safetyPackProvider.notifier).start());
+    unawaited(ref.read(caseBookProvider.notifier).start());
     // Family alerts: nothing happens until a phone is linked.
     unawaited(ref.read(familyLiveProvider.notifier).start());
     // The home screen button or tile was tapped while the app was open.

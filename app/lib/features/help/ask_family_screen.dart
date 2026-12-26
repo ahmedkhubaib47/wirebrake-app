@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wirebrake_engine/wirebrake_engine.dart';
 
 import '../../app/providers.dart';
 import '../../core/services/family_link.dart';
 import '../../core/services/phone_actions.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
+import '../cases/case_book.dart';
+import '../cases/case_widgets.dart';
 import '../family_live/family_status.dart';
 
 /// What the family text is about. Never holds the scammer's message.
@@ -33,8 +36,13 @@ class AskFamilyArgs {
   final String? level;
 }
 
-/// The text a trusted person receives. It asks for one of two clear
-/// answers, because "looks ok?" gets a quick "sure".
+/// The text a trusted person receives. No amount, story, name or result:
+/// the phone may be shared, and details can wait for the call.
+String privateFamilyText({bool alreadyPaid = false}) =>
+    '${alreadyPaid ? 'I sent someone money and I need help.' : 'Someone is asking me to send money.'}'
+    ' Please call me on the number you already have for me.';
+
+/// The same request with details, only if the user turns them on.
 String familyQuestion(AskFamilyArgs args) {
   if (args.alreadyPaid) {
     return 'I think I was tricked into sending money. I am calling the '
@@ -75,7 +83,41 @@ class AskFamilyScreen extends ConsumerStatefulWidget {
 }
 
 class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
-  late final _text = TextEditingController(text: familyQuestion(widget.args));
+  late final _text = TextEditingController(
+    text: privateFamilyText(alreadyPaid: widget.args.alreadyPaid),
+  );
+  bool _details = false;
+
+  /// One attempt per message opened, so a changed answer is not a new one.
+  String? _attempt;
+
+  void _setDetails(bool on) => setState(() {
+    _details = on;
+    _text.text = on
+        ? familyQuestion(widget.args)
+        : privateFamilyText(alreadyPaid: widget.args.alreadyPaid);
+  });
+
+  void _answered(_Answer answer) {
+    setState(() => _answer = answer);
+    final id = _attempt;
+    if (id == null) return;
+    ref
+        .read(caseBookProvider.notifier)
+        .change(
+          (c) => c.putContact(
+            ContactAttempt(
+              id: id,
+              kind: ContactKind.trustedPerson,
+              at: DateTime.now(),
+              outcome: answer == _Answer.waiting
+                  ? ContactOutcome.noAnswer
+                  : ContactOutcome.reached,
+            ),
+          ),
+        );
+  }
+
   TrustedContact? _asked;
   _Answer _answer = _Answer.none;
   String? _error;
@@ -101,6 +143,7 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
       );
       return;
     }
+    _attempt = newId();
     setState(() {
       _asked = contact;
       _answer = _Answer.none;
@@ -123,7 +166,7 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
     final contacts = ref.watch(contactsProvider);
     final asked = _asked;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ask my family')),
+      appBar: AppBar(title: const Text('Ask someone I trust')),
       body: ListView(
         cacheExtent: 10000,
         padding: const EdgeInsets.all(20),
@@ -151,6 +194,13 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
                     counterText: '',
                   ),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Add details'),
+                  subtitle: const Text('Other people may see their phone.'),
+                  value: _details,
+                  onChanged: _setDetails,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'Your texting app opens with this written. Nothing goes '
@@ -170,8 +220,8 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
           const SizedBox(height: 12),
           if (contacts.isEmpty) ...[
             Text(
-              'You have not added anyone yet. Choose someone who would tell '
-              'you the truth.',
+              'You haven’t added anyone yet. You can also call someone '
+              'yourself, from your own contacts.',
               style: textTheme.bodyLarge,
             ),
             const SizedBox(height: 12),
@@ -180,6 +230,7 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
               icon: Icons.person_add_outlined,
               onPressed: () => context.push('/family'),
             ),
+            const ActionButton(NextAction.contactBank, filled: false),
           ] else
             for (final (i, contact) in contacts.indexed) ...[
               BigButton(
@@ -219,7 +270,7 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
                 ChoiceChip(
                   label: Text(label),
                   selected: _answer == value,
-                  onSelected: (_) => setState(() => _answer = value),
+                  onSelected: (_) => _answered(value),
                 ),
             ],
           ),
@@ -230,13 +281,15 @@ class _AskFamilyScreenState extends ConsumerState<AskFamilyScreen> {
                 'Listen to them. Do not pay, and stop answering the person '
                     'who asked for money.',
               _Answer.called =>
-                'Good. Make sure it was their usual number and their own '
-                    'voice telling you something only they would know.',
+                'Talking it over helps. It doesn’t show that the request is '
+                    'real. Check that with the bank or company yourself.',
               _ =>
-                'Then the answer is to wait. Call them, or text someone '
-                    'else. A real bill can wait for a phone call.',
+                'No answer isn’t a yes. Call them, ask someone else, or '
+                    'contact your bank.',
             }, style: textTheme.bodyLarge),
           ],
+          if (_answer == _Answer.waiting)
+            const ActionButton(NextAction.contactBank),
           const SizedBox(height: 12),
           BigButton(
             label: 'Call ${contact.name}',

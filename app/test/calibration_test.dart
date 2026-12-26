@@ -98,17 +98,18 @@ void main() {
     // the level underneath stays suspicious by design.)
     expect(find.text("We can't tell"), findsOneWidget);
     expect(find.byIcon(Icons.help_outline), findsOneWidget);
+    expect(find.textContaining('I can’t confirm who sent this.'), findsOne);
     // Honest next step, and the brake is still offered.
     expect(
       find.textContaining('Check using a number you already trust'),
       findsOneWidget,
     );
     await tester.scrollUntilVisible(
-      find.text('Start the brake before paying'),
+      find.text('Before I pay'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Start the brake before paying'), findsOneWidget);
+    expect(find.text('Before I pay'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -127,7 +127,7 @@ void main() {
   group('recovery steps data', () {
     test('every rail has urgent-first steps plus everyone steps', () async {
       final data = await loadRecoverySteps();
-      expect(data.lastChecked, '2026-12-16');
+      expect(data.lastChecked, '2026-12-25');
       for (final rail in [
         'wire',
         'p2p',

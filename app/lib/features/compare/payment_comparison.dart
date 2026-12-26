@@ -13,6 +13,31 @@ enum PaymentDetail {
 
 enum Difference { changed, added, missing }
 
+/// The details found in each message, for showing side by side. Phone
+/// numbers are cut to their last four digits. Nothing here is a link or a
+/// button, so a number from a message can't be tapped by mistake.
+Map<PaymentDetail, (String, String)> maskedDetails(
+  String earlier,
+  String latest,
+) {
+  final before = _details(earlier);
+  final after = _details(latest);
+  String show(PaymentDetail field, Set<String> values) => [
+    for (final v in values.take(4))
+      switch (field) {
+        PaymentDetail.amount =>
+          '\$${v.endsWith('.00') ? v.substring(0, v.length - 3) : v}',
+        PaymentDetail.account => 'ending in $v',
+        PaymentDetail.phone => 'number ending in ${v.substring(6)}',
+        _ => v,
+      },
+  ].join(', ');
+  return {
+    for (final f in PaymentDetail.values)
+      f: (show(f, before[f]!), show(f, after[f]!)),
+  };
+}
+
 /// Returns field names only. No raw values are stored or rendered as actions.
 /// A field in just one message may simply have been omitted in the other.
 Map<PaymentDetail, Difference> compareRequests(String earlier, String latest) {

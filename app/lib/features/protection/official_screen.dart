@@ -1,23 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wirebrake_engine/wirebrake_engine.dart';
 
+import '../../core/services/phone_actions.dart';
 import '../../core/widgets/common.dart';
 import '../help/my_bank_screen.dart';
 
 /// Real callback numbers. Only numbers read on an official page are
 /// listed; everything else points to the user's own card or statement.
-class OfficialScreen extends StatelessWidget {
+class OfficialScreen extends ConsumerWidget {
   const OfficialScreen({super.key});
 
-  Future<void> _dial(BuildContext context, OfficialOrg org) async {
-    var opened = false;
-    try {
-      // Opens the dialer with the number filled in. Never places a call.
-      opened = await launchUrl(Uri(scheme: 'tel', path: '+1${org.phone}'));
-    } catch (_) {
-      opened = false;
-    }
+  Future<void> _dial(
+    BuildContext context,
+    WidgetRef ref,
+    OfficialOrg org,
+  ) async {
+    // Opens the dialer with the number filled in. Never places a call.
+    final opened = await ref.read(uriOpenerProvider)(
+      Uri(scheme: 'tel', path: '+1${org.phone}'),
+    );
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Dial ${formatUsNumber(org.phone!)}.')),
@@ -26,7 +28,7 @@ class OfficialScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final listed = officialOrgs.where((o) => o.phone != null).toList();
     final groups = {for (final o in listed) o.group};
@@ -57,7 +59,7 @@ class OfficialScreen extends StatelessWidget {
                         label: '${org.name}\n${formatUsNumber(org.phone!)}',
                         icon: Icons.call_outlined,
                         filled: false,
-                        onPressed: () => _dial(context, org),
+                        onPressed: () => _dial(context, ref, org),
                       ),
                     ),
                 ],

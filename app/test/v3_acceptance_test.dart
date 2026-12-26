@@ -28,7 +28,7 @@ Future<void> _open(WidgetTester t, String row) async {
 }
 
 Future<void> _checkAs(WidgetTester t, String kind, String text) async {
-  await t.tap(find.text('Check a message'));
+  await t.tap(find.text('Check a message, link or call'));
   await t.pumpAndSettle();
   await t.tap(find.text(kind));
   await t.pumpAndSettle();
@@ -126,14 +126,13 @@ void main() {
   testWidgets('the brake says to hang up during a call', (t) async {
     _mockDevice(t, {'onCall': true});
     await pumpApp(t);
-    await t.tap(find.text("I'm about to pay"));
-    await t.pumpAndSettle();
+    await openBrake(t);
     expect(find.text('You are on a call right now'), findsOneWidget);
   });
 
   testWidgets('a Spanish message gets a Spanish answer', (t) async {
     await pumpApp(t);
-    await t.tap(find.text('Check a message'));
+    await t.tap(find.text('Check a message, link or call'));
     await t.pumpAndSettle();
     await t.enterText(
       find.byType(TextField).first,

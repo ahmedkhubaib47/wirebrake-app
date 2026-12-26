@@ -100,9 +100,12 @@ Future<MemoryVault> pumpApp(
 /// Scrolls the page ListView (not a TextField's inner scrollable) until
 /// [finder] is visible.
 Future<void> scrollTo(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
-    await tester.pumpAndSettle();
+  // Down first, then back up past where the page was.
+  for (final step in const [-400.0, 400.0]) {
+    for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(Scrollable).first, Offset(0, step));
+      await tester.pumpAndSettle();
+    }
   }
   if (finder.evaluate().isNotEmpty) {
     await tester.ensureVisible(finder.first);
@@ -113,4 +116,23 @@ Future<void> scrollTo(WidgetTester tester, Finder finder) async {
       await tester.pumpAndSettle();
     }
   }
+}
+
+/// Taps [label], scrolling to it first.
+Future<void> tapLabel(WidgetTester tester, String label) async {
+  await scrollTo(tester, find.text(label));
+  await tester.tap(find.text(label).first);
+  await tester.pumpAndSettle();
+}
+
+/// Home, then Before I pay, then the review.
+Future<void> openBrake(WidgetTester tester) async {
+  await tapLabel(tester, 'Before I pay');
+  await tapLabel(tester, 'Review a payment');
+}
+
+/// Home, then I already paid, then the step-by-step plan.
+Future<void> openRecovery(WidgetTester tester) async {
+  await tapLabel(tester, 'I already paid or shared something');
+  await tapLabel(tester, 'Step-by-step recovery plan');
 }

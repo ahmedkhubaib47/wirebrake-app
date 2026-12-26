@@ -33,7 +33,7 @@ class CallAftercareScreen extends StatelessWidget {
         BigButton(
           label: 'Yes — help me pause',
           icon: Icons.pan_tool_outlined,
-          onPressed: () => c.push('/brake'),
+          onPressed: () => c.push('/more-money'),
         ),
         const SizedBox(height: 12),
         BigButton(

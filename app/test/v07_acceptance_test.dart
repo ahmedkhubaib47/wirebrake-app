@@ -10,7 +10,10 @@ void main() {
     await t.tap(find.text('Ask for a second look'));
     await t.pumpAndSettle();
     expect(find.textContaining('Nothing is sent'), findsOneWidget);
-    expect(find.textContaining('safe word is only an extra check'), findsOneWidget);
+    expect(
+      find.textContaining('safe word is only an extra check'),
+      findsOneWidget,
+    );
   });
   testWidgets('07 call aftercare manual route', (t) async {
     await pumpApp(t);

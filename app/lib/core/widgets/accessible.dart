@@ -22,7 +22,10 @@ class ReadingBar extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onReadAloud,
             icon: Icon(speaking ? Icons.stop : Icons.volume_up),
-            label: Text(speaking ? 'Stop' : 'Read aloud', style: const TextStyle(fontSize: 19)),
+            label: Text(
+              speaking ? 'Stop' : 'Read aloud',
+              style: const TextStyle(fontSize: 19),
+            ),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(60, 60),
               foregroundColor: WireBrakeColors.steel,
@@ -77,7 +80,14 @@ class ChoiceRow extends StatelessWidget {
         child: Row(
           children: [
             ExcludeSemantics(
-              child: Icon(icon, size: 58, color: WireBrakeColors.steel),
+              child: Icon(
+                icon,
+                // Large text needs the width more than the picture does.
+                size: MediaQuery.textScalerOf(context).scale(1) > 1.35
+                    ? 30
+                    : 58,
+                color: WireBrakeColors.steel,
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(

@@ -1,24 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
 import '../../core/storage/storage.dart';
 import '../../core/widgets/common.dart';
-
-Future<ShareResultStatus> _chooseApp(String note, Rect origin) async {
-  final result = await Share.share(note, sharePositionOrigin: origin);
-  return result.status;
-}
 
 /// A new local draft, deliberately independent of the message under review.
 /// No recipient or incident data goes into the system share sheet.
 class SecondLookScreen extends ConsumerStatefulWidget {
   const SecondLookScreen({
     super.key,
-    this.chooseApp = _chooseApp,
-    this.openUri = launchUrl,
+    required this.chooseApp,
+    required this.openUri,
   });
 
   final Future<ShareResultStatus> Function(String, Rect) chooseApp;

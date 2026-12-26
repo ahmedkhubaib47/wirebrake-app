@@ -119,7 +119,12 @@ class TrustedContact {
 /// The bank's own phone number, typed by the user from their card. Only a
 /// name and a public phone number: never a card or account number.
 class SavedBank {
-  const SavedBank({required this.id, required this.name, required this.phone});
+  const SavedBank({
+    required this.id,
+    required this.name,
+    required this.phone,
+    this.savedAt,
+  });
 
   final String id;
   final String name;
@@ -127,12 +132,22 @@ class SavedBank {
   /// Ten digits.
   final String phone;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'phone': phone};
+  /// When the user typed it in from a card or statement. Null for numbers
+  /// saved before 5.0.
+  final DateTime? savedAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'phone': phone,
+    'savedAt': savedAt?.toIso8601String(),
+  };
 
   factory SavedBank.fromJson(Map<String, dynamic> json) => SavedBank(
     id: json['id'] as String,
     name: json['name'] as String,
     phone: json['phone'] as String,
+    savedAt: DateTime.tryParse(json['savedAt'] as String? ?? ''),
   );
 }
 

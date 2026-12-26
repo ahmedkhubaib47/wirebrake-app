@@ -48,10 +48,12 @@ void main() {
   test('Android can only open screens the app accepts, and all of them', () {
     final entry = File('$native/HelpEntry.kt').readAsStringSync();
     final watch = File('$native/FamilyWatch.kt').readAsStringSync();
+    final reminders = File('$native/Reminders.kt').readAsStringSync();
     final block = entry.split('ROUTES = setOf(')[1].split(')')[0];
     final kotlin = {
       '/help',
       RegExp('ROUTE = "([^"]+)"').firstMatch(watch)![1]!,
+      RegExp('ROUTE = "([^"]+)"').firstMatch(reminders)![1]!,
       for (final m in RegExp('"([^"]+)"').allMatches(block)) m[1]!,
     };
     expect(kotlin, DeviceService.openableRoutes);

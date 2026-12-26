@@ -46,6 +46,22 @@ internal class DeviceBridge(private val activity: Activity) : MethodChannel.Meth
                 "readPictures" -> pickPicture(result, many = true)
                 "offerWidget" -> result.success(HelpEntry.offerWidget(activity))
                 "offerTile" -> result.success(HelpEntry.offerTile(activity))
+                "setReminder" -> {
+                    val id = call.argument<String>("id").orEmpty()
+                    val at = call.argument<Number>("at")?.toLong() ?: 0L
+                    val set = Reminders.set(activity, id, at)
+                    val able = FamilyWatch.canNotify(activity)
+                    if (set && !able) askForNotices()
+                    result.success(set && able)
+                }
+                "cancelReminder" -> {
+                    Reminders.cancel(activity, call.argument<String>("id").orEmpty())
+                    result.success(null)
+                }
+                "cancelReminders" -> {
+                    Reminders.cancelAll(activity)
+                    result.success(null)
+                }
                 "familyWatch" -> {
                     val on = familyWatch(call.argument<List<Map<String, String>>>("links") ?: emptyList())
                     result.success(on)

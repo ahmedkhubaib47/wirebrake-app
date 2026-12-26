@@ -34,8 +34,8 @@ class FirstCall {
 FirstCall firstCall(PaymentType type) => switch (type) {
   PaymentType.wire => const FirstCall(
     'Call your bank first',
-    'Say "wire recall". If you used a wire service, call that company '
-        'using the number on your receipt.',
+    'If you used a wire company instead, call that company using the '
+        'number on your receipt.',
     bank: true,
   ),
   PaymentType.p2p => const FirstCall(

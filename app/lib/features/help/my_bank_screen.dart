@@ -96,6 +96,7 @@ class _MyBankScreenState extends ConsumerState<MyBankScreen> {
             id: DateTime.now().microsecondsSinceEpoch.toString(),
             name: name,
             phone: ten!,
+            savedAt: DateTime.now(),
           ),
         );
     if (!mounted) return;
